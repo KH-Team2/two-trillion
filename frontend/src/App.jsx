@@ -548,7 +548,17 @@ export default function App() {
                         조건을 바꿔 계산하면 기존 결과와 비교해 볼 수 있어요.
                       </NeedResult>
                     ))}
-                  {page === 'benefits' && <BenefitsPage data={data} normalInput={normalInput} />}
+                  {page === 'benefits' && (
+                    <BenefitsPage
+                      data={data}
+                      normalInput={normalInput}
+                      // [추가 11/30 · TT-211] 「자격 정보 수정」 → 마이페이지 개인정보 탭 (판정에 쓰는 값이 저장되는 곳)
+                      editProfile={() => {
+                        setProfileTab('개인정보');
+                        go('profile');
+                      }}
+                    />
+                  )}
                   {page === 'stats' && serverResult && (
                     <StatisticsPage
                       data={data}
