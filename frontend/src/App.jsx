@@ -9,7 +9,13 @@ import { fetchGroupStats } from '@/api/statistics-service.js';
 import { AUTH_EXPIRED_EVENT } from '@/api/api-client.js';
 import { notificationFromEvent, openNotificationStream } from '@/api/notification-stream.js';
 import { fetchNotifications, markNotificationsRead, toAlert } from '@/api/notification-service.js';
-import { cardTotalsByMethod, fetchCardTotals, simulate } from '@/api/prediction-service.js';
+import {
+  cardTotalsByMethod,
+  fetchCardTotals,
+  homelessHeadToInput,
+  simulate,
+} from '@/api/prediction-service.js';
+import { memberApi } from '@/api/member-api.js';
 import { fetchIncome, incomeToInput } from '@/api/income-service.js';
 import { accountService, newPrototypeId } from '@/api/account-service.js';
 import { CheckCircle2, X } from 'lucide-react';
@@ -165,6 +171,12 @@ export default function App() {
       ...initial,
       ...(session
         ? {
+            // [수정 11/29 고은] 로그인 회원이 아직 입력한 적 없으면 총급여 · 기납부세액은 빈칸(NaN)으로 시작
+            // 이유: initial의 예시값(36,000,000 · 1,523,000)이 내 값처럼 미리 채워져 있었음
+            //   → 정보 입력 화면에서는 예시 문구(placeholder)만 보이고, 비어 있으면 다음 단계로 못 넘어감
+            //   (initial 자체는 그대로 둠: 화면 테스트가 예시값이 채워진 데이터로 계산을 확인함)
+            salary: NaN,
+            paid: NaN,
             name: session.username || '사용자',
             // 서버 로그인 회원은 이메일 · 생년월일 · 성별이 없음 → 빈 값 (undefined로 두면 화면 계산에서 오류)
             email: session.email || '',
@@ -285,6 +297,16 @@ export default function App() {
       start = { ...data, ...incomeToInput(await fetchIncome(data.taxYear)) };
     } catch {
       // 서버 소득이 없으면 브라우저 입력값으로 시작
+    }
+    // [추가 11/27 · TT-188] 무주택 세대주 여부도 서버 회원정보(마이페이지 저장값)에서 출발
+    // 이유: 실제 계산은 MEMBER 값을 쓰는데 시뮬레이션은 화면 값만 써서, 마이페이지에 「예」로 저장해도
+    //   시뮬레이션에서는 주택청약 · 월세 공제가 빠진 채 계산됐음
+    // 회원정보를 불러오지 못하면 브라우저 입력값 그대로 시작해요.
+    try {
+      const profile = await memberApi.getMyProfile();
+      start = { ...start, ...homelessHeadToInput(profile?.homelessHeadYn) };
+    } catch {
+      // 회원정보를 못 불러오면 브라우저 입력값으로 시작
     }
     // 카드 사용액도 기준 계산과 같은 서버 합계에서 출발 (브라우저 거래 목록은 다른 PC · 새 브라우저에서 비어 있음)
     // 서버 기준 결과가 있을 때만
