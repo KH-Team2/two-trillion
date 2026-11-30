@@ -2,6 +2,45 @@
 
 최신 작업이 맨 위에 오도록 기록한다.
 
+### [2026-11-30] DB 문서 표기 정리 · README 노션 페이지 이름 v4.6 · 계정 스크립트 테이블 수 22 (TT-209 · PR #77)
+- **작업 내용**:
+  - `database/README.md` 4 · 13줄: 노션 「DB 작업 파일」 페이지 이름 (v4.1) → (v4.6)
+  - `database/계정_1_생성.sql` 20줄 주석: 「테이블 24개」 → 「22개」 (v4.5에서 챗봇 대화 테이블 2개 삭제)
+- **변경 사유**:
+  - ERD v4.6 최종(11/30 · 11/29 DB 변경 요청 마감 · 추가 요청 없음)에 맞춰 문서에 남은 옛 버전 표기 정리 · 코드 · 스키마 변경 없음
+- **검증 결과**:
+  - 문서 · 주석만 수정 · 11/30 공용 · 로컬 DB 초기화 결과 테이블 22개 확인
+
+### [2026-11-30] 계산 서버 권한 스크립트 동의어 OR REPLACE · 초기화 뒤 권한은 주인 계정에서 GRANT만 (TT-210 · PR #78)
+- **작업 내용**:
+  - `database/계정_2_계산서버_권한.sql`: `CREATE SYNONYM` 5줄 → `CREATE OR REPLACE SYNONYM` (이미 있어도 다시 실행 가능) · 「처음 세팅 때 한 번만 실행 · 초기화(00) 뒤에는 주인 계정에서 GRANT SELECT 5줄만」 주석
+  - `database/README.md`: 계정 · 권한 스크립트는 처음 세팅 때 한 번만 (강사님 11/30 안내 · 공용 서버는 다른 팀도 사용) · 초기화 뒤 주인 계정에서 실행할 `GRANT SELECT` 5줄(DEDUCTION_TYPE · TAX_BRACKET · BENEFIT_CONDITION · MERCHANT_LIST · SPEND_CATEGORY) · DEFINE 두 줄로 계정 이름 넣는 방법 · 예시 SQL도 OR REPLACE
+- **변경 사유**:
+  - `00_초기화.sql`로 테이블을 지우면 계산 서버 계정에 준 SELECT 권한도 같이 사라짐 · 동의어는 계산 서버 계정에 남아 있어 기존 스크립트를 다시 돌리면 「이미 있음」이 날 수 있는 구조였음
+  - 강사님 안내(11/30): 공용 서버에서 계정 생성 · 권한은 처음에만, 이후는 테이블 · 다른 DB 객체만 작업
+- **검증 결과**:
+  - 11/30 공용 DB 초기화(00 → 01 → 02 → 03) 뒤 권한 다시 부여 · `DBA_TAB_PRIVS` 5줄 확인
+  - 로컬 DB(C##TEST_OWNER · C##TEST_CALC)도 같은 순서로 초기화 · 테이블 22 · 시퀀스 20 · 트리거 3 · IX 인덱스 27 확인
+
+### [2026-11-27] 시뮬레이션 출발값에 회원정보의 무주택 세대주 여부 반영 (TT-188 · F-04-01 · PR #72)
+- **작업 내용**:
+  - `frontend/src/App.jsx` `startSim()`: 시뮬레이션을 시작할 때 내 회원정보(`GET /api/members/me`)도 불러와 「주택 보유 상태」 · 「무주택 세대주 여부」 두 칸의 출발값으로 사용 · 불러오지 못하면 지금처럼 브라우저 입력값으로 시작
+  - `frontend/src/api/prediction-service.js`: `homelessHeadToInput(yn)` 추가 · Y → 「무주택」 + 「예」 · N → 「아니요」 · 값이 없으면 바꾸지 않음
+  - `frontend/tests/prediction-service.mjs`: `homelessHeadToInput` 검사 추가
+  - `frontend/docs/api_integ_logs/TT-105_시뮬레이션_결과이력.md`: 출발값 설명 한 줄 수정
+- **변경 사유**:
+  - 실제 계산은 `MEMBER.HOMELESS_HEAD_YN`을 쓰는데 시뮬레이션은 화면 값만 써서, 마이페이지에 「예」로 저장해도 시뮬레이션에서는 주택청약 · 월세 공제가 빠진 채 계산 · 저장됐음 (11/27 TAX-14 테스트 중 확인)
+- **검증 결과**:
+  - 11/30 develop(#72 병합) 기준 `npm test` 통과 · 로컬 브라우저: 마이페이지 무주택 세대주 「아니요」 회원으로 시뮬레이션 시작 → 「아니요」로 채워짐 확인 (DASH-12)
+
+### [2026-11-27] 시뮬레이션 시나리오 이름 입력 칸 16자 제한 · 안내 문구 (TT-192 · F-04-01 · PR #73)
+- **작업 내용**:
+  - `frontend/src/pages/tax/TaxInfoForm.jsx`: 시뮬레이션 6단계 「시나리오 이름」 칸에 `maxLength={SCENARIO_NAME_MAX}`(16 · `prediction-service.js`) · 아래에 「16자까지 입력할 수 있어요. (지금 글자 수/16)」 안내
+- **변경 사유**:
+  - `PREDICTION.SCENARIO_NAME`은 서버 검사가 16자까지인데 화면은 제한이 없어서, 넘으면 계산 때 알림만 잠깐 떠서 놓치기 쉬웠음
+- **검증 결과**:
+  - 11/30 develop(#73 병합) 기준 `npm test` 통과 · 로컬 브라우저에서 입력 칸 `maxLength` 16 확인 · 서버에 17자로 보내면 400 「시나리오 이름은 16자까지예요」 확인 (DASH-13)
+
 ### [2026-11-27] 맞춤 절세 가이드 구현
 - **작업 내용**:
   - Spring Boot에서 계산 결과를 기반으로 주택청약종합저축·연금저축·IRP 추천 조건 판정 구현
@@ -71,6 +110,16 @@
 - **변경 사유**: 팀 노션 DB 변경 요청(김동석 · 11/26) · 절세 가이드는 `RECOMMENDATION`만 쓰고 두 테이블을 쓰는 코드가 없음 (팀 깃 전체 브랜치에서 확인)
 - **검증 결과**: 백엔드 · 계산 서버 · 화면 코드 변경 없음 · 다른 테이블이 두 테이블을 가리키는 FK 없음 · 이미 만든 계정(공용 DB)은 DB 담당이 `75_v4.4에서_v4.5로.sql`로 적용
 
+### [2026-11-25] ERD v4.4 · 기준값 변경 이력 테이블 CRITERIA_HISTORY · 트리거 3개 (TT-177 · PR #57)
+- **작업 내용**:
+  - `database/01_schema.sql`: `CRITERIA_HISTORY`(바뀐 테이블 · 행 · 칸 · 이전 값 · 새 값 · 바꾼 관리자 `CHANGED_BY` · 시각) · `CK_CRITERIA_HISTORY_TABLE`(DEDUCTION_TYPE · TAX_BRACKET · BENEFIT_CONDITION만) · 인덱스 2개 · `SEQ_CRITERIA_HISTORY`
+  - 트리거 3개 `TRG_DEDUCTION_TYPE_HISTORY` · `TRG_TAX_BRACKET_HISTORY` · `TRG_BENEFIT_CONDITION_HISTORY` (AFTER UPDATE · 바뀐 칸마다 1행 · 바꾼 관리자 = `UPDATED_BY`)
+  - `database/00_초기화.sql` · `계정_1_생성.sql`(주인 계정에 `CREATE TRIGGER`) · `README.md` 수정
+- **변경 사유**:
+  - 기준값은 연도별 한 행이라 관리자가 고치면 이전 값이 사라졌음 → 팀 결정(11/24 D-13): 버전 칸 대신 이력 테이블(기존 테이블 · SQL · 계산 서버 그대로) · 강사님 의견으로 이력 INSERT는 트리거로
+- **검증 결과**:
+  - 공용 DB 적용 · 관리자 기준값 수정 → 이력 1행 확인 (11/27 TAX-13 · 관리자 기준값 화면)
+
 ### [2026-11-25] 구조도에 알림 · 상담 채팅 추가 · ERD 버전 표기 v4.5 (TT-185)
 - **작업 내용**:
   - `README.md`(루트) 구조도: 백엔드 `notification/` · `consult/` 패키지 · 매퍼 XML · 테스트 폴더 추가 · 화면 `api/`에 계산 · 혜택 진단 · 시뮬레이션 · 통계 · 알림 · 상담 호출 파일 9개 · `pages/support/ConsultChat.jsx` · 화면 테스트 5개 추가
@@ -123,6 +172,15 @@
   - `mvnw.cmd -B clean verify` 245개 통과 · `npm test` 통과
   - 실사용(공용 DB · 회원 test1234 ↔ 관리자 admin): 실시간 주고받기 · 방을 안 보고 있을 때 종 알림 · 안 읽은 알림 중복 안 쌓임 · 방을 보고 있으면 알림 없음 · 관리자 답장 시 회원 알림
   - 
+### [2026-11-24] ERD v4.3 · 상담 채팅 테이블 CONSULT_ROOM · CONSULT_MESSAGE (TT-163 · PR #56)
+- **작업 내용**:
+  - `database/01_schema.sql`: `CONSULT_ROOM`(회원당 방 1개 · `UQ_CONSULT_ROOM_MEMBER`) · `CONSULT_MESSAGE`(보낸 사람 `SENDER_ID` · 내용 1000자 · 방 삭제 시 메시지도 삭제 `ON DELETE CASCADE`) · 인덱스 2개(방별 지난 메시지 · 보낸 사람) · 시퀀스 2개
+  - `database/00_초기화.sql` · `계정_1_생성.sql` · `README.md` 테이블 수 · 버전 표기
+- **변경 사유**:
+  - 2차 미션 관리자 상담 채팅 저장 · 관리자 여러 명이 같은 방에 답하므로 참여자 테이블은 두지 않음
+- **검증 결과**:
+  - 공용 DB 적용 · 상담 채팅(PR #58) 회원 ↔ 관리자 실사용 확인
+
 ### [2026-11-24] 재설정 코드 발송 횟수 제한 · 입사일 미래 날짜 막기 (리뷰 의견 반영)
 - **작업 내용**:
   - `PasswordResetService.sendCode`: 최근 60분 동안 받은 코드가 5개 이상이면 429 `RESET_SEND_LIMIT` 「인증 코드를 너무 많이 요청했어요. 1시간 뒤에 다시 시도해 주세요」 · 메일 · 저장 안 함
@@ -147,6 +205,15 @@
   - 테스트: `LoginServiceTest` 3건 추가
 - **변경 사유**: 기능명세서 결정 필요 항목 D-15(IP 차단 기능 없음) · D-16(1분 50번 → 12시간) 확정
 - **검증 결과**: `mvnw verify` 325건 통과 · SCREEN 조건 추가 후 Oracle에서 `countIpBlockTriggers` 실행 확인 · SQL로 로그인 실패 기록 50건을 넣은 뒤 Talend 로그인 시도 → 429 `LOGIN_IP_BLOCKED` · `DENIED` 기록 · 차단 판단 숫자 그대로(차단 시간 안 늘어남) · 회원 실패 횟수 그대로 · 실패 시각을 13시간 전으로 바꾸면 정상 로그인 확인
+
+### [2026-11-23] ERD v4.2 · 알림 테이블 NOTIFICATION (PR #47)
+- **작업 내용**:
+  - `database/01_schema.sql`: `NOTIFICATION`(종류 CALCULATION · DEADLINE · CHAT · 문구 300자 · 이동 화면 · 읽음 `READ_YN` · `READ_AT`) · CHECK 3개(종류 · 읽음 · 읽음 시각) · `IX_NOTIFICATION_MEMBER` · `SEQ_NOTIFICATION`
+  - `database/00_초기화.sql`: 테이블 21개 · 시퀀스 19개 · `계정_1_생성.sql` · `README.md` · 루트 · backend · calc 문서 ERD v4.2 · 기능명세서 v1.14 표기
+- **변경 사유**:
+  - PR #46 알림은 서버 메모리에만 있어서 접속하지 않은 동안 생긴 알림이 사라짐 → 강사님 SSE 교안(알림은 DB에 먼저 저장) · 팀 의견(읽은 알림은 일정 기간 뒤 정리 → `READ_AT`)
+- **검증 결과**:
+  - 공용 DB 적용 · 알림 저장 · 목록 · 읽음(PR #51)에서 사용 확인
 
 ### [2026-11-23] 관리자 회원 관리 · 권한 부여/해제 (F-20 · F-01-06 · F-08-02 ① · TT-156 · TT-157)
 - **작업 내용** (`feature/admin-2`의 홍은님 코드를 바탕으로 고침)
@@ -364,6 +431,15 @@
 - **검증 결과**: `mvnw clean verify` 195건 통과 · 로그인 후 화면에서 CSV 업로드 · 업로드 목록 · 삭제 동작 확인
   - 참고: 처음 `verify`에서 `contextLoads` 1건 실패 → 다른 브랜치(feature/admin)에서 빌드한 `target/classes/mapper/admin/*.xml`이 남아 있던 것 · `mvnw clean verify`로 해결 (코드 문제 아님)
   
+### [2026-11-18] DB 계정 용도 정리 · 계산 서버 계정에 분류 목록 읽기 권한 (PR #38)
+- **작업 내용**:
+  - `database/계정_2_계산서버_권한.sql`: 계산 서버 계정에 `MERCHANT_LIST` · `SPEND_CATEGORY` SELECT + 동의어 추가 (기준값 3개 + 분류 목록 2개 · 5개만)
+  - `database/README.md`: 계정 2개 용도 정리
+- **변경 사유**:
+  - 계산 서버 카드 파일 분류(`POST /card/parse` · 11/17)가 분류 목록 2개를 읽어야 해서
+- **검증 결과**:
+  - 문서 · 권한 스크립트 수정 · 11/30 공용 DB 초기화 뒤 권한 5개(`DBA_TAB_PRIVS`) 확인
+
 ### [2026-11-18] 계산 결과 환급 · 추가 납부 색 · 표기 구분 (TT-126 · PR #42)
 - **작업 내용**: 화면 `services.js` · `DeductionDetails.jsx` · `Dashboard.jsx` · `SimulationPage.jsx` · `globals.css` · 환급 파랑 · 추가 납부 빨강 + 글자 표기 · 결과 이력 「환급 ○원 / 추가 납부 ○원」 · 변경 조건 표 연도 · 명 · 개월 · 원
 - **변경 사유**: 11/18 중간 시연 피드백
@@ -447,6 +523,17 @@
   - `npm run format:check`: 이 PC에서 전부터 114개 파일 실패 (CRLF 줄바꿈) · 고친 파일은 통과
   - 미검증: 실제 서버 실행 후 호출 · 로그인 화면 연결 전이라 화면에서는 401
 
+### [2026-11-16] DB 계정 생성 스크립트 · 분류 함수 · 계정 2개 권한 정리 (PR #28)
+- **작업 내용**:
+  - `database/계정_1_생성.sql`: 주인 계정(CREATE SESSION · TABLE · SEQUENCE · PROCEDURE · USERS 2GB) · 계산 서버 계정(CREATE SESSION) 만들기
+  - `database/계정_2_계산서버_권한.sql`: 계산 서버 계정에 기준값 테이블 읽기 권한 + 동의어
+  - `database/04_분류함수.sql`: 가게 이름 정리 함수 `FN_NORMALIZE_NAME`
+  - `database/README.md`: 실행 순서 · 권한 표
+- **변경 사유**:
+  - 저장소 파일만으로 새 계정을 처음부터 세팅할 수 있게 · 계정마다 필요한 권한만 주기(최소 권한)
+- **검증 결과**:
+  - 문서 · 스크립트 추가 · 11/30 로컬 DB(C##TEST_OWNER · C##TEST_CALC)를 이 스크립트로 다시 만들어 확인
+
 ### [2026-11-16] 시뮬레이션 화면 서버 연결 · 결과 이력 (TT-105 · PR #30)
 - **작업 내용**: 화면 `prediction-service.js`(새 파일) · `income-service.js` · `SimulationPage.jsx` · `App.jsx` · 가상 입력 → `POST /api/simulations/{taxYear}` · 결과 이력 `GET /api/predictions` · 열기는 누른 줄 아래 펼침 · 출발값은 서버 소득
 - **변경 사유**: PR #27(시뮬레이션 · 결과 이력 API)의 화면 연결 · 11/17 사용자 흐름 테스트에서 시크릿 창 출발값 0 문제 발견 → 서버 소득으로
@@ -510,6 +597,15 @@
 - **검증 결과**:
   - 테스트 4개 추가 · curl mock 모드 200 · 404 · 400
   - 학원 PC에서 계산 서버(http) + 저장: 회원 81 기준 결과 3번 → 시나리오 6번 · `PREDICTION_INPUT` 월세 60만 · `INCOME` 월세는 그대로
+
+### [2026-11-13] DB 작업 파일 추가 · ERD v4.1 스키마 · 기준데이터 · 초기화 · README (PR #20)
+- **작업 내용**:
+  - `database/00_초기화.sql`(기존 테이블 · 시퀀스 삭제) · `01_schema.sql`(테이블 20개 · 제약조건 · 시퀀스 · 인덱스) · `02_기준데이터.sql`(세법 기준값 · 세율 구간 · 혜택 조건 · 분류 · 그룹 통계) · `README.md`(실행 순서 · SQL Developer 한글 인코딩 안내)
+  - `03_데이터적재.sql`(가맹점 공공 데이터 · 가상 회원 · 소득 · 카드 내역)은 크기 때문에 저장소에 두지 않고 팀 노션 zip에만 둠
+- **변경 사유**:
+  - ERD v4.1 기준 DB를 저장소 파일로 누구나 같은 모양으로 만들 수 있게
+- **검증 결과**:
+  - 공용 DB는 이 파일로 적재된 상태 · 이후 버전 변경은 각 버전 기록 참고
 
 ### [2026-11-13] 예상 세액 계산 + 결과 저장 · 청년 혜택 진단 API (F-03-01 · F-03-02 · TT-73 · TT-74 · PR #22)
 - **작업 내용**:
