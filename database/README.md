@@ -37,6 +37,18 @@
 - 설정을 바꾸기 어려우면 노션 zip의 `cp949/` 복사본(한글 Windows용 · 내용 같음)을 쓰세요.
 - 공용 DB(CDB 루트)에서는 계정 이름이 `C##`으로 시작해야 해요 (아니면 ORA-65096)
 - `03_데이터적재.sql`은 18MB라 편집창에 열지 말고 `@"경로\03_데이터적재.sql"`로 실행하세요.
+- 계정 만들기 · 권한 스크립트(`계정_1` · `계정_2`)는 **처음 한 번만** 실행해요. 공용 DB 서버는 다른 조와 같이 쓰기 때문에 DB 관리자 계정 작업은 처음 세팅 때만 해요 (11/30 강사님 안내).
+- 초기화(`00`)를 다시 했을 때는 `01` ~ `03` 뒤에 **주인 계정에서** 아래 5줄만 다시 실행하세요. 테이블을 지우면 계산 서버 계정의 읽기 권한이 같이 사라져요 (안 하면 계산 서버에서 ORA-00942). 자기 테이블의 권한은 주인 계정이 줄 수 있어서 DB 관리자 계정이 필요 없고, 동의어는 계산 서버 계정에 남아 있어서 다시 만들지 않아도 돼요.
+
+  ```sql
+  GRANT SELECT ON DEDUCTION_TYPE    TO <계산서버계정>;
+  GRANT SELECT ON TAX_BRACKET       TO <계산서버계정>;
+  GRANT SELECT ON BENEFIT_CONDITION TO <계산서버계정>;
+  GRANT SELECT ON MERCHANT_LIST     TO <계산서버계정>;
+  GRANT SELECT ON SPEND_CATEGORY    TO <계산서버계정>;
+  ```
+
+- 계정 스크립트의 입력 창이 값을 제대로 받지 못하면(빈 값 · 같은 값이 두 번 들어감 → ORA-01917 · ORA-01471), 새 워크시트에 `DEFINE owner_user = <주인계정>` · `DEFINE calc_user = <계산서버계정>` 두 줄을 먼저 적고 그 아래에 `GRANT` · `CREATE OR REPLACE SYNONYM` 문장을 붙여 F5로 실행하세요 (`ACCEPT` 두 줄은 빼고).
 
 ## DB 계정 (용도별 2개 · 둘 다 최소 권한)
 
@@ -123,12 +135,12 @@ GRANT SELECT ON <주인계정>.BENEFIT_CONDITION TO <계산서버계정>;
 GRANT SELECT ON <주인계정>.MERCHANT_LIST     TO <계산서버계정>;
 GRANT SELECT ON <주인계정>.SPEND_CATEGORY    TO <계산서버계정>;
 
--- 계산 서버 코드가 테이블 이름만 쓰기 때문에 동의어로 연결 (코드 수정 없음)
-CREATE SYNONYM <계산서버계정>.DEDUCTION_TYPE    FOR <주인계정>.DEDUCTION_TYPE;
-CREATE SYNONYM <계산서버계정>.TAX_BRACKET       FOR <주인계정>.TAX_BRACKET;
-CREATE SYNONYM <계산서버계정>.BENEFIT_CONDITION FOR <주인계정>.BENEFIT_CONDITION;
-CREATE SYNONYM <계산서버계정>.MERCHANT_LIST     FOR <주인계정>.MERCHANT_LIST;
-CREATE SYNONYM <계산서버계정>.SPEND_CATEGORY    FOR <주인계정>.SPEND_CATEGORY;
+-- 계산 서버 코드가 테이블 이름만 쓰기 때문에 동의어로 연결 (코드 수정 없음 · 다시 실행해도 되게 OR REPLACE)
+CREATE OR REPLACE SYNONYM <계산서버계정>.DEDUCTION_TYPE    FOR <주인계정>.DEDUCTION_TYPE;
+CREATE OR REPLACE SYNONYM <계산서버계정>.TAX_BRACKET       FOR <주인계정>.TAX_BRACKET;
+CREATE OR REPLACE SYNONYM <계산서버계정>.BENEFIT_CONDITION FOR <주인계정>.BENEFIT_CONDITION;
+CREATE OR REPLACE SYNONYM <계산서버계정>.MERCHANT_LIST     FOR <주인계정>.MERCHANT_LIST;
+CREATE OR REPLACE SYNONYM <계산서버계정>.SPEND_CATEGORY    FOR <주인계정>.SPEND_CATEGORY;
 ```
 
 확인 (새 계정으로 접속): 기준값 3개 · 분류 목록 2개 `SELECT COUNT(*)`는 숫자가 나오고, `<주인계정>.MEMBER` 조회는 ORA-00942, `DELETE`/`UPDATE`는 ORA-01031이 나오면 정상이에요.
