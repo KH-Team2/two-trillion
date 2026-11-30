@@ -1,7 +1,7 @@
 # DB 작업 파일 — Oracle 적재용 (ERD v4.6)
 
 희망환급 DB(ERD v4.6 · ERDCloud 기준)를 새 Oracle 계정에 만들고 기준값을 넣는 SQL이에요.
-팀 노션 「DB 작업 파일 — Oracle 적재용 (v4.1)」의 `DB_v4.6.zip`에서 스키마 · 기준데이터만 저장소에 둬요.
+팀 노션 「DB 작업 파일 — Oracle 적재용 (v4.6)」의 `DB_v4.6.zip`에서 스키마 · 기준데이터만 저장소에 둬요.
 
 - 공용 DB에는 03(데이터 적재)까지 이미 적재되어 있어요. 팀원은 따로 실행하지 않아도 돼요.
 - v4.2(11/20): 알림 테이블 `NOTIFICATION` 추가 (계산 완료 · 마감 안내 · 채팅 알림 · 읽음 여부 `READ_YN` Y/N + 읽은 시각 `READ_AT` · 문구에 금융 정보 X). 이미 만든 계정은 DB 담당이 `78_v4.1에서_v4.2로.sql`로 올려요 (교육원 공용 DB는 11/20 적용 완료).
@@ -10,7 +10,7 @@
 - v4.5(11/26): AI 챗봇 대화 테이블 `CHAT_SESSION` · `CHAT_MESSAGE` 삭제 (절세 가이드는 `RECOMMENDATION`만 써서 쓰는 코드가 없었음 · 인덱스 3개 · 시퀀스 2개도 같이 삭제 · 다른 테이블 · SQL · 계산 서버는 그대로 · Jira TT-186). 이미 만든 계정은 DB 담당이 `75_v4.4에서_v4.5로.sql`로 올려요. 로컬 DB는 그대로 둬도 동작에 문제없어요 (안 쓰는 테이블 2개가 남을 뿐). `00_초기화.sql`에는 두 테이블 · 시퀀스 삭제 줄을 남겨 뒀어요 (v4.4 이하로 만든 계정을 비울 때 필요).
 - v4.6(11/26): 안 쓰는 칸 7개 삭제 — `MEMBER.NAME`(v3.5부터 실명 안 받음) · `GROUP_STAT`의 `TOTAL_SALARY_MIL` · `AVG_WITHHELD_TAX` · `AVG_PAYABLE_TAX` · `AVG_CARD_DEDUCTION` · `AVG_RENT_CREDIT` · `AVG_SME_REDUCTION`(그룹 비교는 인원 · 평균 급여 · 결정세액 · 환급세액만 씀) · `CK_GROUP_STAT_AMOUNT`는 남는 4칸으로 · `STAT_FILE` · `MERCHANT_LIST.EXCLUDE_ITEM` · `BASE_DATE`는 출처 · 근거 기록이라 남김 · 백엔드 · 계산 서버 · 화면은 그대로 · Jira TT-187. 이미 만든 계정은 DB 담당이 `74_v4.5에서_v4.6로.sql`로 올려요. 로컬 DB는 그대로 둬도 동작에 문제없어요 (안 쓰는 칸이 남을 뿐).
 - `03_데이터적재.sql`(가맹점 공공 데이터 · 가상 회원 · 소득 · 카드 내역 · 약 9만 줄)과 `cp949/` 복사본은 크기 때문에 저장소에 올리지 않고 팀 노션 zip으로만 공유해요.
-- 다운로드: 팀 노션 [🗄️ DB 작업 파일 — Oracle 적재용 (v4.1)](https://app.notion.com/p/3f899fb7397c80e3b37ef5308d3489a5)의 `DB_v4.6.zip`
+- 다운로드: 팀 노션 [🗄️ DB 작업 파일 — Oracle 적재용 (v4.6)](https://app.notion.com/p/3f899fb7397c80e3b37ef5308d3489a5)의 `DB_v4.6.zip`
 
 ## 파일
 
