@@ -13,7 +13,15 @@ import {
 import { normalizeTaxData, validateTaxData } from '@/api/services.js';
 import { uploadTotals, uploadBlocker } from '@/api/expense-service.js';
 import { ExpenseUpload } from '@/components/expense/ExpenseUpload.jsx';
+// [추가 11/27 고은] 내 회원정보 조회(GET /api/members/me)와 성별 코드표 (TT-131)
+import { memberApi, GENDER_CODE } from '@/api/member-api.js';
 const steps = ['기본 정보', '소득 정보', '지출 정보', '부양가족', '주거 정보', '공제·감면'];
+// [추가 11/27 고은] 서버 성별 코드(M/F) → 화면 선택지(남성/여성)
+// GENDER_CODE는 {남성: 'M', 여성: 'F'} → Object.entries로 [['남성','M'], ...]을 만든 뒤
+//   [코드, 이름] 순서로 뒤집어 {M: '남성', F: '여성'}을 만듦 (Object.fromEntries: [키, 값] 목록 → 객체)
+const GENDER_LABEL = Object.fromEntries(
+  Object.entries(GENDER_CODE).map(([label, code]) => [code, label]),
+);
 function Field({ label, children, hint }) {
   return (
     <label className="field">
@@ -39,16 +47,47 @@ export default function TaxInfoForm({
   onSubmit,
   onCancel,
   onTaxYearChange,
+  serverMember = false, // [추가 11/27 고은] 서버 로그인 회원이면 true (TaxInputPage가 넘겨줌)
 }) {
   // 편집 중인 값은 임시 상태입니다. 완료할 때만 App의 저장/계산 처리에 전달합니다.
   const [d, setD] = useState(() => normalizeTaxData(data)),
     [step, setStep] = useState(0),
+    [profileError, setProfileError] = useState(''), // [추가 11/27 고은] 회원정보를 못 불러왔을 때 안내 문구
     [err, setErr] = useState('');
   // [추가 11/20 고은] 입력 폼(<form>)을 가리키는 손잡이
   // 이유: 위쪽 단계 버튼은 폼 바깥에 있어서, 눌러도 브라우저의 「이 입력란을 작성하세요」 검사가 돌지 않음
   //   → 단계 버튼을 누를 때 이 손잡이로 폼을 찾아 검사를 직접 시킴
   // useRef: 화면이 다시 그려져도 바뀌지 않는 상자 · .current에 실제 <form> 요소가 들어감
   const formRef = useRef(null);
+  // [추가 11/27 고은] 기본 정보(생년월일 · 성별 · 이메일)를 서버 회원정보에서 불러오기 (TT-131 · F-01-04 API)
+  // 이유: 로그인 응답에는 아이디 · 권한만 있어서, 서버 로그인 회원은 이 세 칸이 비어 있었음
+  // - 화면이 처음 나타날 때 한 번 GET /api/members/me 를 부름 ([serverMember]: 이 값이 바뀔 때만 다시 실행)
+  // - setD((prev) => ...): 응답이 늦게 와도 그사이 입력한 다른 칸은 그대로 두고 세 칸만 바꿈
+  // - 이메일은 서버가 일부를 가려서(maskedEmail · 예: ab****@gmail.com) 줌 · 세 칸 모두 읽기 전용
+  // - active: 응답이 오기 전에 화면을 떠났으면 상태를 바꾸지 않음 (닫힌 화면을 고치려다 나는 경고 방지)
+  useEffect(() => {
+    if (!serverMember) return undefined; // 서버 로그인 회원이 아니면(로그인 전 · 테스트 화면) 부르지 않음
+    let active = true;
+    memberApi
+      .getMyProfile()
+      .then((profile) => {
+        if (!active) return;
+        setProfileError('');
+        setD((prev) => ({
+          ...prev,
+          birth: profile.birthDate || '',
+          gender: GENDER_LABEL[profile.gender] || '',
+          email: profile.maskedEmail || '',
+        }));
+      })
+      .catch(() => {
+        if (active) setProfileError('회원정보를 불러오지 못했어요. 마이페이지에서 확인해 주세요.');
+      });
+    // 정리 함수: 화면이 사라질 때 실행 → 늦게 온 응답 무시
+    return () => {
+      active = false;
+    };
+  }, [serverMember]);
   const [tx, setTx] = useState(() => structuredClone(transactions)),
     [uploadMeta, setUploadMeta] = useState(() => structuredClone(upload));
   // 파일 추가·삭제 또는 귀속 연도 변경 시 업로드 거래에서만 실제 지출 합계를 갱신합니다.
@@ -94,43 +133,57 @@ export default function TaxInfoForm({
     setErr('');
     setStep(next);
   };
-  const f = (key, label, type = 'number', hint = '', unit = '원') => (
+  // [수정 11/29 고은] 금액 칸(type 'number')은 쉼표를 찍어 보여 주는 글자 칸으로 바꿈
+  // 이유: <input type="number">는 쉼표를 표시할 수 없어서 36000000처럼 읽기 어려웠음
+  //   - 화면에는 36,000,000으로 보이고, 저장되는 값(d[key])은 지금처럼 숫자 36000000
+  //   - type="text" + inputMode="numeric": 글자 칸이지만 휴대폰에서는 숫자 키패드가 뜸
+  //   - placeholder: 비어 있을 때 흐리게 보이는 예시 문구 (값이 아님 · 지우지 않아도 됨)
+  const f = (key, label, type = 'number', hint = '', unit = '원', placeholder = '') => (
     <Field label={label} hint={hint}>
       <input
         required
-        type={type}
-        min={type === 'number' ? 0 : undefined}
-        step={type === 'number' ? 1 : undefined}
+        type={type === 'number' ? 'text' : type}
+        inputMode={type === 'number' ? 'numeric' : undefined}
+        placeholder={placeholder || undefined}
         readOnly={
           ['name', 'birth', 'email'].includes(String(key)) ||
           (mode === 'simulation' && key === 'employed')
         }
-        value={typeof d[key] === 'number' && !Number.isFinite(d[key]) ? '' : String(d[key] ?? '')}
-        // [추가 11/20 고은] 소수를 넣었을 때 브라우저 기본 문구 대신 우리 문구로 안내
-        // 이유: 기본 문구 「유효한 값을 입력해 주세요. 가장 근접한 유효 값 2개는…」가 어렵고 길어서
-        // onInvalid: 입력값이 규칙(step=1 → 정수만)에 안 맞을 때 브라우저가 부르는 함수
-        // validity.stepMismatch: 「step 간격에 안 맞음」 = 정수 칸에 소수를 넣었다는 뜻
-        // setCustomValidity(문구): 브라우저 말풍선에 띄울 문구를 바꿈
-        onInvalid={(e) => {
-          if (e.target.validity.stepMismatch)
-            e.target.setCustomValidity('소수는 입력할 수 없어요.');
-        }}
+        // [수정 11/29 고은] 금액은 쉼표를 찍어 보여 줌 (toLocaleString('ko-KR'): 36000000 → '36,000,000')
+        //   값이 없으면(NaN · null) 빈칸 → placeholder가 보임
+        value={
+          type === 'number'
+            ? Number.isFinite(d[key])
+              ? d[key].toLocaleString('ko-KR')
+              : ''
+            : String(d[key] ?? '')
+        }
+        // [수정 11/29 고은] 칸을 벗어나면 남아 있는 안내 문구를 지움 (지우지 않으면 제출이 계속 막힘)
+        onBlur={(e) => e.target.setCustomValidity('')}
         onChange={(e) => {
           // [추가 11/20 고은] 다시 입력하면 바꿔 둔 문구를 지움
           // 이유: 지우지 않으면 정수로 고쳐도 브라우저가 계속 「틀린 값」으로 보고 넘어가지 못함
           e.target.setCustomValidity('');
+          // [수정 11/29 고은] 금액 칸: 쉼표를 뺀 뒤 숫자만 들어왔는지 확인
+          //   replace(/,/g, ''): 모든 쉼표 지우기 (g = 전부) · /^\d*$/: 처음부터 끝까지 숫자(0~9)만
+          //   숫자가 아닌 글자(소수점 · 빼기 · 글자)가 있으면 값을 바꾸지 않고 말풍선으로 안내
+          //   → 「1.5」를 「15」로 몰래 바꾸는 일 없이 아예 입력이 안 됨 (소수 막기는 11/20부터 같은 규칙)
+          const raw = type === 'number' ? e.target.value.replace(/,/g, '') : e.target.value;
+          if (type === 'number' && !/^\d*$/.test(raw)) {
+            e.target.setCustomValidity(
+              raw.includes('.') ? '소수는 입력할 수 없어요.' : '숫자만 입력할 수 있어요.',
+            );
+            e.target.reportValidity(); // 말풍선을 바로 띄움
+            return;
+          }
           setD({
             ...d,
             ...(key === 'rent' ? { legacyRentNeedsReview: false } : {}),
             ...(['nationalPension', 'healthEmploymentInsurance'].includes(key)
               ? { legacyInsuranceNeedsReview: false }
               : {}),
-            [key]:
-              type === 'number'
-                ? e.target.value === ''
-                  ? NaN
-                  : Number(e.target.value)
-                : e.target.value,
+            // [수정 11/29 고은] e.target.value(쉼표 포함) 대신 쉼표를 뺀 raw로 숫자 만들기
+            [key]: type === 'number' ? (raw === '' ? NaN : Number(raw)) : e.target.value,
           });
         }}
       />
@@ -242,16 +295,28 @@ export default function TaxInfoForm({
                 </select>
               </Field>
               {f('email', '이메일', 'email')}
+              {/* [추가 11/27 고은] 회원정보를 못 불러왔을 때만 안내 (role="status": 화면 읽기 프로그램도 읽어 줌) */}
+              {profileError && <p role="status">{profileError}</p>}
             </>
           )}
           {step === 1 && (
             <>
-              {f('salary', '연간 총급여', 'number', '비과세 소득을 제외한 연간 급여')}
+              {/* [수정 11/29 고은] 기본값(36,000,000 · 1,523,000)을 없애고 예시 문구(placeholder)로 안내 */}
+              {f(
+                'salary',
+                '연간 총급여',
+                'number',
+                '비과세 소득을 제외한 연간 급여입니다.',
+                '원',
+                '예: 36,000,000',
+              )}
               {f(
                 'paid',
                 '연간 기납부 소득세',
                 'number',
                 '지방소득세·4대 보험료가 아니라 급여에서 미리 납부한 소득세입니다.',
+                '원',
+                '급여명세서의 「소득세」를 1년치로 더한 금액이에요',
               )}
               {d.legacyInsuranceNeedsReview && (
                 <p className="notice amber full">
