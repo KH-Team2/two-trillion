@@ -1,4 +1,3 @@
-
 package com.hoperefund.chatbot.controller;
 
 import com.hoperefund.chatbot.service.GuideService;
@@ -28,8 +27,7 @@ public class GuideController {
             @AuthenticationPrincipal Long memberId,
             @PathVariable("predictionId") long predictionId) {
 
-        Map<String, Object> result =
-                guideService.generate(memberId, predictionId);
+        Map<String, Object> result = guideService.generate(memberId, predictionId);
 
         return ApiResponse.ok(result);
     }
@@ -40,8 +38,7 @@ public class GuideController {
             @AuthenticationPrincipal Long memberId,
             @PathVariable("predictionId") long predictionId) {
 
-        Map<String, Object> result =
-                guideService.getSaved(memberId, predictionId);
+        Map<String, Object> result = guideService.getSaved(memberId, predictionId);
 
         return ApiResponse.ok(result);
     }

@@ -171,6 +171,12 @@ export default function App() {
       ...initial,
       ...(session
         ? {
+            // [수정 11/29 고은] 로그인 회원이 아직 입력한 적 없으면 총급여 · 기납부세액은 빈칸(NaN)으로 시작
+            // 이유: initial의 예시값(36,000,000 · 1,523,000)이 내 값처럼 미리 채워져 있었음
+            //   → 정보 입력 화면에서는 예시 문구(placeholder)만 보이고, 비어 있으면 다음 단계로 못 넘어감
+            //   (initial 자체는 그대로 둠: 화면 테스트가 예시값이 채워진 데이터로 계산을 확인함)
+            salary: NaN,
+            paid: NaN,
             name: session.username || '사용자',
             // 서버 로그인 회원은 이메일 · 생년월일 · 성별이 없음 → 빈 값 (undefined로 두면 화면 계산에서 오류)
             email: session.email || '',

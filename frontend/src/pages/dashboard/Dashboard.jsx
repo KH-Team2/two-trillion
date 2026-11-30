@@ -15,7 +15,9 @@ import {
 } from 'lucide-react';
 import { dashboardModel, TAX_GUIDANCE } from '@/utils/dashboard-model.js';
 import { settlementLabel, settlementTone } from '@/api/services.js';
-const money = (value) => value.toLocaleString('ko-KR');
+// [수정 11/29 고은] 값이 숫자가 아니면(NaN · null · 정보 입력 전) '-'로 표시
+// 이유: 총급여 기본값을 없애서(services.js initial) 입력 전에는 'NaN원'이 보이거나 null이면 오류가 남
+const money = (value) => (Number.isFinite(value) ? value.toLocaleString('ko-KR') : '-');
 const pending = '계산 연동 필요';
 // [수정 11/19 TT-124] 공제·감면 목록 상태 이름: 「확인 필요」 → 「증빙 확인」
 // 이유: 공제액은 서버가 계산하고, 이 상태는 「입력은 됐고 요건·증빙 서류는 본인이 확인」이라는 뜻이라
