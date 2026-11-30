@@ -2,11 +2,6 @@
 
 최신 작업이 맨 위에 오도록 기록한다.
 
-<<<<<<< HEAD
-### [2026-11-27] 시뮬레이션 시나리오 이름 입력 칸 16자 제한 · 안내 문구 (TT-192 · F-04-01 · PR #73)
-- **작업 내용**:
-  - `frontend/src/pages/tax/TaxInfoForm.jsx`: 시뮬레이션 6단계 「시나리오 이름」 칸에 `maxLength={SCENARIO_NAME_MAX}`(16 · `prediction-service.js`) · 아래에 「16자까지 입력할 수 있어요. (지금 글자 수/16)」 안내
-=======
 ### [2026-11-30] 혜택 진단 「나의 자격 정보」를 서버 회원정보로 표시 · 수정 버튼 마이페이지 연결 (TT-211 · F-03-02)
 - **작업 내용**:
   - `pages/tax/BenefitsPage.jsx`: 「나의 자격 정보」(생년월일 · 입사일 · 군 복무 · 회사 규모)를 브라우저 입력값 대신 내 회원정보(`GET /api/members/me` · `memberApi.getMyProfile`)로 표시 · 판정에 쓰는 무주택 세대주 줄 추가 · 회사 규모 코드(SME · MID · LARGE)는 `COMPANY_SIZE_OPTIONS` 이름으로
@@ -25,7 +20,6 @@
 ### [2026-11-27] 시뮬레이션 시나리오 이름 입력 칸 16자 제한 · 안내 문구 (TT-192 · F-04-01 · PR #73)
 - **작업 내용**:
   - `pages/tax/TaxInfoForm.jsx`: 시뮬레이션 6단계 「시나리오 이름」 칸에 `maxLength={SCENARIO_NAME_MAX}`(16 · `prediction-service.js`) · 아래에 「16자까지 입력할 수 있어요. (지금 글자 수/16)」 안내
->>>>>>> a1c4ce90e12c9f632b8573c8931d9590f1faa4ed
 - **변경 사유**:
   - `PREDICTION.SCENARIO_NAME`은 서버 검사가 16자까지인데 화면은 제한이 없어서, 넘으면 계산 때 알림만 잠깐 떠서 놓치기 쉬웠음
 - **검증 결과**:
@@ -33,17 +27,10 @@
 
 ### [2026-11-27] 시뮬레이션 출발값에 회원정보의 무주택 세대주 여부 반영 (TT-188 · F-04-01 · PR #72)
 - **작업 내용**:
-<<<<<<< HEAD
-  - `frontend/src/App.jsx` `startSim()`: 시뮬레이션을 시작할 때 내 회원정보(`GET /api/members/me`)도 불러와 「주택 보유 상태」 · 「무주택 세대주 여부」 두 칸의 출발값으로 사용 · 불러오지 못하면 지금처럼 브라우저 입력값으로 시작
-  - `frontend/src/api/prediction-service.js`: `homelessHeadToInput(yn)` 추가 · Y → 「무주택」 + 「예」 · N → 「아니요」 · 값이 없으면 바꾸지 않음
-  - `frontend/tests/prediction-service.mjs`: `homelessHeadToInput` 검사 추가
-  - `frontend/docs/api_integ_logs/TT-105_시뮬레이션_결과이력.md`: 출발값 설명 한 줄 수정
-=======
   - `App.jsx` `startSim()`: 시뮬레이션을 시작할 때 내 회원정보(`GET /api/members/me`)도 불러와 「주택 보유 상태」 · 「무주택 세대주 여부」 두 칸의 출발값으로 사용 · 불러오지 못하면 지금처럼 브라우저 입력값으로 시작
   - `api/prediction-service.js`: `homelessHeadToInput(yn)` 추가 · Y → 「무주택」 + 「예」 · N → 「아니요」 · 값이 없으면 바꾸지 않음
   - `tests/prediction-service.mjs`: `homelessHeadToInput` 검사 추가
   - `docs/api_integ_logs/TT-105_시뮬레이션_결과이력.md`: 출발값 설명 한 줄 수정
->>>>>>> a1c4ce90e12c9f632b8573c8931d9590f1faa4ed
 - **변경 사유**:
   - 실제 계산은 `MEMBER.HOMELESS_HEAD_YN`을 쓰는데 시뮬레이션은 화면 값만 써서, 마이페이지에 「예」로 저장해도 시뮬레이션에서는 주택청약 · 월세 공제가 빠진 채 계산 · 저장됐음 (11/27 TAX-14 테스트 중 확인)
 - **검증 결과**:
