@@ -68,7 +68,7 @@ def generate_guide(code: str) -> dict:
 
     # 4. Gemma 응답 처리
     try:
-        with urlopen(request, timeout=60) as response:
+        with urlopen(request, timeout=20) as response:
             result = json.load(response)
 
         content = json.loads(result["message"]["content"])

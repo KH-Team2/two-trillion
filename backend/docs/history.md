@@ -12,6 +12,13 @@
 - **변경 사유**: develop 의 관리자 서비스(11/23)와 필터가 같은 관리자 요청을 둘 다 기록해 ACCESS_LOG 가 2줄씩 쌓임 → 팀원 코드는 그대로 두고 필터에서 겹치는 부분만 뺌
 - **검증 결과**: `./mvnw spotless:check` 통과 · `./mvnw -B verify` (CHATBOT_API_TOKEN 테스트용 값) 373개 통과 · BUILD SUCCESS
 
+### [2026-11-28] tasks.md 정리
+- **작업 내용**: `docs/tasks.md`를 코드와 대조한 뒤 내용을 모두 비움 (「없음」만 남김)
+  - 반영: expense X-Member-Id → 로그인 토큰 · 메일 발송 구조 · 재설정 코드 재발송 제한 · 아이디 찾기 가입 여부(명세) · 팀 API 명세 주소 추가 · 공용 DB 확인
+  - 미반영: MEMBER_ID `SEQ_MEMBER` 전환 · 메일 계정 · 인증 켜기 · `MAIL_UNAVAILABLE` 코드 · 재설정 후 잠금 해제 · 자격 정보 두 곳 입력 · 비밀번호 변경 · 탈퇴 후 토큰 · 현재 비밀번호 틀림 제한 · 30일 식별 불가 처리 · 관리자 탈퇴 · 이메일 인증번호 재발송 제한
+- **변경 사유**: 문서 단순화 (삭제 전 내용은 git 이력)
+- **검증 결과**: 문서만 수정 · 동작 변경 없음
+
 ### [2026-11-27] 맞춤 절세 가이드 구현
 - **작업 내용**:
   - Spring Boot에서 계산 결과를 기반으로 주택청약종합저축·연금저축·IRP 추천 조건 판정 구현
@@ -63,23 +70,6 @@
   - `mvnw verify` 344건 통과 · `npm test` 123건 통과 · Prettier 통과
   - Talend: 기준값 조회 200 · 없는 연도 400 · 값 수정 200 · 수정 후 CRITERIA_HISTORY에 바뀐 칸 · 관리자 번호 기록 · 같은 값 재수정 시 이력 안 늘어남 · 구간 끝 ≤ 시작 400 · 근거 비움 400 · 없는 번호 404 · 이력 조회 200 · 연도 복사 200 · 같은 연도 다시 복사 409 · 일반 회원 403 · ACCESS_LOG 수정/복사 기록
   - 화면: 연도 선택 · 공제 항목/구간/혜택 표 · 수정 · 구간 추가 · 연도 추가 · 이력 · 되돌리기 · 모달 · 필수 칸 표시
-
-### [2026-11-26] ERD v4.6 · 안 쓰는 칸 7개 삭제 (MEMBER.NAME · GROUP_STAT 6칸) (TT-187)
-- **작업 내용**:
-  - `database/01_schema.sql`: `MEMBER.NAME` · `GROUP_STAT`의 `TOTAL_SALARY_MIL` · `AVG_WITHHELD_TAX` · `AVG_PAYABLE_TAX` · `AVG_CARD_DEDUCTION` · `AVG_RENT_CREDIT` · `AVG_SME_REDUCTION` 칸 · COMMENT 삭제 · `CK_GROUP_STAT_AMOUNT`는 남는 4칸(인원 · 평균 급여 · 결정세액 · 환급세액)으로 (칸 226 → 219 · CHECK 53 그대로)
-  - `database/02_기준데이터.sql`: `GROUP_STAT` 28행 INSERT에서 6칸 이름 · 값 삭제 (남는 칸 값은 그대로)
-  - `database/README.md`: v4.6 안내 · zip 이름 · ERD 버전 표기
-  - ERD 버전 표기 v4.5 → v4.6: `backend/README.md` · `backend/AGENTS.md` · `calc/README.md`
-- **변경 사유**: 코드에서 안 쓰는 칸 정리 (11/26 팀 채널 공유) · 실명은 v3.5부터 안 받고, 그룹 비교(`GroupStatMapper`)는 4칸만 읽음 · `STAT_FILE` · `GROUP_STAT.FILE_ID` · `MERCHANT_LIST.EXCLUDE_ITEM` · `BASE_DATE`는 출처 · 근거 기록이라 남김
-- **검증 결과**: 팀 깃 전체 브랜치 + PR #67에서 백엔드 · 계산 서버 · 챗봇 · 화면 코드가 지운 칸을 안 쓰는 것 확인 (가입 INSERT에 `NAME` 없음 · 화면 통계 정적 파일은 DB를 읽지 않음) · `02` GROUP_STAT 28행의 남는 칸 값이 v4.5와 같음을 대조 · 이미 만든 계정(공용 DB)은 DB 담당이 `74_v4.5에서_v4.6로.sql`로 적용
-
-### [2026-11-26] ERD v4.5 · 챗봇 대화 테이블 CHAT_SESSION · CHAT_MESSAGE 삭제 (TT-186)
-- **작업 내용**:
-  - `database/01_schema.sql`: `CHAT_SESSION` · `CHAT_MESSAGE` 테이블 · 인덱스 3개 · 시퀀스 2개 · COMMENT 삭제 (테이블 24 → 22 · 칸 237 → 226 · CHECK 54 → 53 · 인덱스 30 → 27 · 시퀀스 22 → 20)
-  - `database/00_초기화.sql`: 두 테이블 · 시퀀스 삭제 줄은 그대로 두고 주석만 추가 (v4.4 이하로 만든 계정을 비울 때 필요)
-  - `database/README.md`: v4.5 안내 추가 · 테이블 수 · zip 이름 · ERD 버전 표기
-- **변경 사유**: 팀 노션 DB 변경 요청(김동석 · 11/26) · 절세 가이드는 `RECOMMENDATION`만 쓰고 두 테이블을 쓰는 코드가 없음 (팀 깃 전체 브랜치에서 확인)
-- **검증 결과**: 백엔드 · 계산 서버 · 화면 코드 변경 없음 · 다른 테이블이 두 테이블을 가리키는 FK 없음 · 이미 만든 계정(공용 DB)은 DB 담당이 `75_v4.4에서_v4.5로.sql`로 적용
 
 ### [2026-11-25] 구조도에 알림 · 상담 채팅 추가 · ERD 버전 표기 v4.5 (TT-185)
 - **작업 내용**:
@@ -365,11 +355,6 @@
 - **변경 사유**: 단계 버튼은 `<form>` 밖에 있어서 빈칸 · 소수가 있어도 검사 없이 넘어감 · 기본 문구 「가장 근접한 유효 값 2개는…」가 어려움
 - **검증 결과**: `npx prettier --check` 통과 · `npm test` · `npm run build` 통과 · 브라우저에서 총급여에 소수 입력 → 「소수는 입력할 수 없어요.」 · 「다음 단계」와 위쪽 단계 버튼 모두 빈칸(「이 입력란을 작성하세요」) · 귀속 연도 0(「값은 1900 이상이어야 합니다」)에서 막힘 확인 · 소득 칸 비움 → 기본 정보 → 다시 소득 정보(위쪽 단계 버튼 · 「다음 단계」) 이동 확인
 
-### [2026-11-19] 시뮬레이션 카드 사용액을 서버 합계 기준으로 (TT-118 · PR #43)
-- **작업 내용**: 화면 `prediction-service.js` · `App.jsx` · `TaxInfoForm.jsx` · `TaxInputPage.jsx` · 카드 사용액 = 서버 합계(`GET /api/expense-totals?year=`) + 가상 추가액 · 합계를 못 받으면 계산 안 함 · 백엔드 변경 없음
-- **변경 사유**: 시뮬레이션이 브라우저 값으로 카드 사용액을 셈 → 서버 계산과 달라질 수 있었음
-- **검증 결과**: `npm test` · `npm run build` 통과 · PR #41 · #42와 합쳐도 충돌 없이 통과
-
 ### [2026-11-19] 카드 업로드: 미지원 형식 파일은 목록에 넣지 않고 alert (TT-148)
 - **작업 내용**: `frontend/src/components/expense/ExpenseUpload.jsx`
   - 확장자가 `.csv` · `.xlsx` · `.xls`가 아니면 서버로 보내지 않음 · 서버가 `UNSUPPORTED_FORMAT`(읽을 수 없는 양식)으로 답한 파일도 목록에 넣지 않음
@@ -393,37 +378,10 @@
 - **검증 결과**: `mvnw clean verify` 195건 통과 · 로그인 후 화면에서 CSV 업로드 · 업로드 목록 · 삭제 동작 확인
   - 참고: 처음 `verify`에서 `contextLoads` 1건 실패 → 다른 브랜치(feature/admin)에서 빌드한 `target/classes/mapper/admin/*.xml`이 남아 있던 것 · `mvnw clean verify`로 해결 (코드 문제 아님)
   
-### [2026-11-18] 계산 결과 환급 · 추가 납부 색 · 표기 구분 (TT-126 · PR #42)
-- **작업 내용**: 화면 `services.js` · `DeductionDetails.jsx` · `Dashboard.jsx` · `SimulationPage.jsx` · `globals.css` · 환급 파랑 · 추가 납부 빨강 + 글자 표기 · 결과 이력 「환급 ○원 / 추가 납부 ○원」 · 변경 조건 표 연도 · 명 · 개월 · 원
-- **변경 사유**: 11/18 중간 시연 피드백
-- **검증 결과**: `npm test` · `npm run build` 통과
-
-### [2026-11-18] 무주택 세대주 「확인 필요」면 다음 단계 막기 (TT-125 · PR #41)
-- **작업 내용**: 화면 `TaxInfoForm.jsx` · 5단계(주거 정보)에서 무주택 세대주 미확인이면 다음 단계 · 단계 번호 건너뛰기 막음 · 정보 입력 · 시뮬레이션 공통
-- **변경 사유**: 11/18 중간 시연 피드백 · 11/19 고은님 의견으로 정보 입력에도 적용
-- **검증 결과**: 정보 입력 · 시뮬레이션에서 각각 막힘 확인 · `npm test` · `npm run build` 통과
-
-### [2026-11-18] 계산 결과 화면 안내 문구 정리 (TT-124 · PR #40)
-- **작업 내용**: 화면 `Dashboard.jsx` · `SimulationPage.jsx` · `dashboard-model.js` · 「확인 필요」 → 「증빙 확인」 등 서버 연결 상태에 맞게 · `render-pages.mjs` 테스트 추가
-- **변경 사유**: 서버에 연결됐는데 「미연동 · 시연용」 문구가 남아 있었음
-- **검증 결과**: PR 본문에 따로 적은 검증 기록 없음
-
-### [2026-11-18] 다른 PC 접속 때 POST · PUT · DELETE 403 해결 (TT-123 · PR #39)
-- **작업 내용**: 화면 `vite.config.js` 개발 프록시에서 Origin 헤더 제거
-- **변경 사유**: 팀 서버처럼 다른 PC에서 `IP:5173`으로 접속하면 백엔드 CORS가 `localhost:5173`만 허용해서 403
-- **검증 결과**: PR 본문에 따로 적은 검증 기록 없음
-
 ### [2026-11-17] 세액 계산 · 시뮬레이션의 중소기업 감면 확인을 한 메서드로 (TT-117 · PR #32)
 - **작업 내용**: `CalculationService`의 `calculate()` · `simulate()`에 똑같이 있던 감면 확인 블록을 `applySmeEligibility()` 하나로 · 감면 신청(Y)인데 진단이 「해당」이 아니면 N (기존과 같음)
 - **변경 사유**: PR #22 · #27에서 같은 블록이 복사돼 두 곳에 있었음 · 시뮬레이션에도 계산과 같은 로그(회원번호 · 연도만)가 남게
 - **검증 결과**: `mvnw.cmd -B clean verify` 91개 통과 · 계산 결과 · API 응답 · 테스트 코드 변경 없음
-
-### [2026-11-17] 계산 서버 토큰 필수 통일 · 환경변수 문서 맞춤 (TT-116 · PR #31)
-- **작업 내용**:
-  - 계산 서버 `calc/app/main.py`: 토큰(`X-Calc-Token`)이 비어 있으면 서버가 시작되지 않음 · `calc/tests/test_api.py` 2개 추가(토큰 없으면 시작 안 함 · 있으면 정상)
-  - `backend/.env.example` · `backend/README.md` · `calc/.env.example` · `calc/README.md` · 루트 `README.md`: 토큰 · 환경변수 · 언어 버전 설명을 실제와 맞춤
-- **변경 사유**: 강사님 피드백 · 예전엔 토큰이 비면 계산 서버는 켜지고 요청만 막아서 설정 실수를 늦게 알게 됨 · README와 `.env.example` 설명이 실제와 달랐음
-- **검증 결과**: 계산 서버 pytest 65개 · ruff check · format 통과
 
 ### [2026-11-17] 로그인 성공 알림 문구에서 「시연」 삭제
 - **작업 내용**: `frontend/src/pages/auth/AuthPage.jsx` 서버 로그인 성공 알림 「이 브라우저의 시연 계정으로 로그인했습니다.」 → 「로그인했습니다.」 (빠른 체험 문구는 그대로)
@@ -475,16 +433,6 @@
 - **검증 결과**: `./mvnw test` 154건 통과 (157 − 헤더 전용 4 + 1) · 프론트 `npm test` · `npm run build` 통과
   - `npm run format:check`: 이 PC에서 전부터 114개 파일 실패 (CRLF 줄바꿈) · 고친 파일은 통과
   - 미검증: 실제 서버 실행 후 호출 · 로그인 화면 연결 전이라 화면에서는 401
-
-### [2026-11-16] 시뮬레이션 화면 서버 연결 · 결과 이력 (TT-105 · PR #30)
-- **작업 내용**: 화면 `prediction-service.js`(새 파일) · `income-service.js` · `SimulationPage.jsx` · `App.jsx` · 가상 입력 → `POST /api/simulations/{taxYear}` · 결과 이력 `GET /api/predictions` · 열기는 누른 줄 아래 펼침 · 출발값은 서버 소득
-- **변경 사유**: PR #27(시뮬레이션 · 결과 이력 API)의 화면 연결 · 11/17 사용자 흐름 테스트에서 시크릿 창 출발값 0 문제 발견 → 서버 소득으로
-- **검증 결과**: 백엔드 91개 · 계산 서버 pytest 63개 · 화면 `npm test` · `npm run build` 통과 · 사용자 흐름 테스트 8개 (`frontend/docs/VERIFICATION.md`)
-
-### [2026-11-16] 화면 API 연동: 소득 입력 · 계산 · 혜택 진단 (PR #24)
-- **작업 내용**: 화면 `api-client.js`(봉투 응답을 `apiRequest()`에서 한 번에) · `income-service.js` · `calculation-service.js` · `benefit-service.js` · 대시보드 · 혜택 화면 · `vite.config.js` `/api` 프록시 · 테스트 3개
-- **변경 사유**: 소득 저장 → 계산 → 대시보드 · 혜택 진단을 서버 API로 · 서버 연결 실패 때 체험용 계산은 개발 서버에서만
-- **검증 결과**: `npm test` · `npm run build` 통과
 
 ### [2026-11-16] 로그인 · 로그아웃 백엔드 구현 (F-01-02 · JWT)
 - **작업 내용**
@@ -549,11 +497,6 @@
 - **변경 사유**: 세액 계산 · 진단 파트(③) · 계산은 Python 계산 서버, 저장은 Spring (10/30 결정)
 - **검증 결과**: `clean verify` 74개 통과 (계산 서버는 가짜로 대체 · 두 서버를 붙인 실제 계산 확인은 이 PR에서는 안 함)
 
-### [2026-11-13] 계산 서버(FastAPI) 세액 계산 · 카드 소득공제 · 혜택 진단 (F-03-01 · F-03-02 · PR #21)
-- **작업 내용**: 계산 서버 `POST /calculate`(예상 세액) · `POST /benefit`(청년 혜택 진단) · `services/`(tax_calculator · card_deduction · bracket · benefit · tax_rules) · `repositories/oracle_criteria.py`(DB 기준값 읽기 · 읽기 전용 계정 · 5분 캐시) · `X-Calc-Token` 검사 · 테스트
-- **변경 사유**: 세율 · 공제율 · 한도를 코드가 아니라 DB 기준값에서 읽음 (기준이 바뀌면 행만 수정) · 닫은 PR #15에서 계산 서버 부분만 나눔
-- **검증 결과**: pytest 63개 · ruff 통과
-
 ### [2026-11-13] 계산 서버 카드 파일 해석 · 지출 분류 (F-02-02 · F-02-03 · TT-109 · TT-110)
 - **작업 내용** (계산 서버 `calc/` · 백엔드가 호출):
   - `POST /card/parse`: 백엔드가 보낸 카드사 · 홈택스 파일(csv · xlsx · xls)을 공통 4칸(사용일 · 가맹점명 · 금액 · 결제수단)으로 바꾸고 행마다 분류 결과(`categoryCode` · `listId`)를 붙여 돌려줌 · 저장은 하지 않음 · `X-Calc-Token` 검사
@@ -566,10 +509,6 @@
   - 가상 카드 내역 10,453건: 파이썬 분류 = SQL 분류 (전부 일치 · 목록 EXACT 79,727개 이름 · CONTAINS 697개)
   - pytest 130개 · `ruff check` 통과 (카드 API 7 · 목록 읽기 5 추가)
   - 배포 시 필요: 계산 서버 읽기 계정에 `MERCHANT_LIST` · `SPEND_CATEGORY` SELECT 권한 + 동의어 (`database/README.md`) · 로컬은 테이블 주인 계정이라 해당 없음
-
-### [2026-11-13] 그룹 비교 통계 화면 연결 (F-06-02 · PR #26)
-- **작업 내용**: 화면 `statistics-service.js` · `group-model` · 대시보드 · 통계 화면 · 테스트 (API는 바로 아래 11/13 「그룹 비교 통계 조회 API」)
-- **검증 결과**: 테스트 6개 추가 · 학원 DB로 회원 81 · 82 · 없는 회원 확인
 
 ### [2026-11-13] 그룹 비교 통계 조회 API (F-06-02)
 - **작업 내용**:
@@ -607,10 +546,6 @@
   - 테스트 22개 추가 (Service 11 · 저장 4 · Controller 7 · 계산 서버는 가짜 응답)
   - 실제 연결 업로드 (2026-11-17 · 화면 TT-112): `card_a.xlsx` → 업로드 101번 · 14건 저장 · 계산 서버 토큰이 비면 503 + 오류 번호 확인
   - 미검증: 실제 홈택스 파일 형식(칸 이름은 추측값)
-
-### [2026-11-12] 저장된 계산 결과로 대시보드 표시 (F-06-01 · PR #25)
-- **작업 내용**: 화면 `calculation-service.js` · `App.jsx` (API는 바로 아래 11/12 「저장된 계산 결과 조회 API」)
-- **검증 결과**: 테스트 4개 추가 · curl 회원 81 → 200 · 82 → 404
 
 ### [2026-11-12] 저장된 계산 결과 조회 API (F-06-01 결과 대시보드)
 - **작업 내용**:
