@@ -2,6 +2,22 @@
 
 최신 작업이 맨 위에 오도록 기록한다.
 
+### [2026-12-01] 비밀번호 변경 · 탈퇴 후 토큰 전부 만료 · 대표 관리자 탈퇴 · 권한 해제 차단 (TT-217 · F-01-04 · F-01-05 · F-01-06)
+- **작업 내용**:
+  - `common/service/TokenService`: 회원별 기준 시각 `revokedBefore`(메모리) · `revokeAll(memberId)` 추가 → `verify`가 그 시각과 같거나 앞에 발급된 토큰(iat 초 단위)을 무효로 봄 · 기준 시각 + 유효시간이 지나면 목록에서 지움
+  - `member/service/MemberProfileService.changePassword`: 저장 뒤 `revokeAll` (지금 토큰 포함 · 다른 기기 토큰도 무효)
+  - `member/service/MemberWithdrawalService.withdraw`: 지금 토큰 로그아웃 + `revokeAll` · 대표 관리자는 409 `PROTECTED_ADMIN` 「대표 관리자 계정은 탈퇴할 수 없어요」
+  - `admin/service/AdminMemberService.updateMemberRole`: 대표 관리자를 USER로 내리면 409 `PROTECTED_ADMIN` 「대표 관리자의 권한은 해제할 수 없어요」 (본인이 내리면 기존 `SELF_DEMOTE`가 먼저)
+  - `application.yml` `admin.protected-member-id: ${PROTECTED_ADMIN_ID:1001}` (더미데이터 기준 1001) · `.env.example`에 선택 항목 추가
+  - 테스트: `TokenServiceTest` 2건 · `MemberWithdrawalServiceTest` 1건 · `AdminMemberServiceTest` 1건 추가 · `MemberProfileServiceTest` 생성자 · 확인 줄 수정
+  - API · DB 변경 없음
+- **변경 사유**: 2026-11-28 tasks.md 미반영 항목(비밀번호 변경 · 탈퇴 후 토큰 · 관리자 탈퇴) · 기존에는 탈퇴해도 지금 토큰 1개만 막고 비밀번호 변경은 토큰을 막지 않았음 · 관리자가 0명이 되는 것 방지
+  - 기준 시각은 ERD에 칸이 없어 로그아웃 목록처럼 서버 메모리에 둠 (DB 변경 마감) → 서버를 다시 켜면 그 전 토큰이 만료(최대 2시간)까지 다시 통과함
+- **검증 결과**: `./mvnw verify` 364건 통과 · BUILD SUCCESS (추가 테스트 4건 포함) · Talend API Tester로 확인 (테스트 회원 · 대표 관리자 1001):
+  - 비밀번호 변경 200 → 변경 전 토큰 2개 모두 401 · 새 비밀번호 로그인 200 · 현재 비밀번호 틀림 400 `CURRENT_PASSWORD_MISMATCH` 뒤 토큰 유지(200)
+  - 탈퇴 200 → 다른 기기(두 번째 로그인) 토큰 401
+  - 1001 탈퇴 409 `PROTECTED_ADMIN`(토큰 유지) · 다른 관리자가 1001 권한 해제 409 `PROTECTED_ADMIN` · 1001 본인 해제 409 `SELF_DEMOTE` · 다른 관리자 해제 200
+
 ### [2026-11-28] tasks.md 정리
 - **작업 내용**: `docs/tasks.md`를 코드와 대조한 뒤 내용을 모두 비움 (「없음」만 남김)
   - 반영: expense X-Member-Id → 로그인 토큰 · 메일 발송 구조 · 재설정 코드 재발송 제한 · 아이디 찾기 가입 여부(명세) · 팀 API 명세 주소 추가 · 공용 DB 확인

@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.Map;
 import java.util.Optional;
@@ -39,6 +40,12 @@ public class TokenService {
 
     // 로그아웃한 토큰 번호(jti) → 그 토큰의 만료 시각 (만료가 지나면 목록에서 지운다)
     private final Map<String, Instant> loggedOut = new ConcurrentHashMap<>();
+
+    // [추가 12/01 고은] 회원번호 → 「이 시각까지 발급된 토큰은 모두 무효」 기준 시각 (비밀번호 변경 · 탈퇴 때 넣는다)
+    // 이유: 로그아웃 목록(loggedOut)은 토큰 1개만 막아서, 다른 기기 · 브라우저에서 받은 토큰은 계속 쓸 수 있었음
+    // ERD 에 저장할 칸이 없어 로그아웃 목록처럼 서버 메모리에 둔다 (DB 변경 마감 · 12/01)
+    //   → 서버를 다시 켜면 목록이 사라져, 그 전에 받은 토큰이 만료(최대 jwt.expiration)까지 다시 통과한다
+    private final Map<Long, Instant> revokedBefore = new ConcurrentHashMap<>();
 
     // application.yml 의 jwt.* 값을 받는다 ("2h" 같은 글자가 Duration 으로 바뀐다)
     @Autowired
@@ -94,9 +101,14 @@ public class TokenService {
             if (tokenId == null || loggedOut.containsKey(tokenId)) {
                 return Optional.empty();
             }
+            // [추가 12/01 고은] 비밀번호 변경 · 탈퇴 전에 발급된 토큰이면 무효 (기준 시각과 같은 초도 무효)
+            long memberId = Long.parseLong(claims.getSubject());
+            if (isRevoked(memberId, claims.getIssuedAt())) {
+                return Optional.empty();
+            }
             return Optional.of(
                     new TokenInfo(
-                            Long.parseLong(claims.getSubject()),
+                            memberId,
                             claims.get(CLAIM_LOGIN_ID, String.class),
                             claims.get(CLAIM_ROLE, String.class),
                             tokenId,
@@ -113,10 +125,29 @@ public class TokenService {
         loggedOut.put(tokenInfo.tokenId(), tokenInfo.expiresAt());
     }
 
+    // [추가 12/01 고은] 그 회원의 토큰을 지금 시각까지 발급된 것 모두 무효로 (비밀번호 변경 · 탈퇴 · 다른 기기 포함)
+    // 토큰의 발급 시각(iat)은 초 단위로 저장되므로 기준 시각도 초 단위로 자른다
+    //   → 바꾸기 직전 같은 초에 받은 토큰도 막힌다 (대신 바꾼 뒤 1초 안에 다시 받은 토큰도 막힘 · 다시 로그인하면 됨)
+    public void revokeAll(long memberId) {
+        removeExpired();
+        revokedBefore.put(memberId, clock.instant().truncatedTo(ChronoUnit.SECONDS));
+    }
+
+    // [추가 12/01 고은] 발급 시각이 기준 시각과 같거나 앞이면 무효 · 발급 시각이 없는 토큰도 무효(우리 서버는 항상 넣음)
+    private boolean isRevoked(long memberId, Date issuedAt) {
+        Instant cutoff = revokedBefore.get(memberId);
+        if (cutoff == null) {
+            return false;
+        }
+        return issuedAt == null || !issuedAt.toInstant().isAfter(cutoff);
+    }
+
     // 만료된 토큰은 서명 검사에서 이미 걸러지므로 목록에서 지운다 (메모리가 계속 늘지 않게)
+    // [수정 12/01 고은] 기준 시각 목록도 같이 정리 · 기준 시각 + 유효시간이 지나면 그 전에 받은 토큰은 모두 만료됐으므로 지운다
     private void removeExpired() {
         Instant now = clock.instant();
         loggedOut.values().removeIf(expiresAt -> !expiresAt.isAfter(now));
+        revokedBefore.values().removeIf(cutoff -> !cutoff.plus(validity).isAfter(now));
     }
 
     // 발급한 토큰과 만료 시각
