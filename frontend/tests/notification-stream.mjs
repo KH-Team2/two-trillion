@@ -190,7 +190,22 @@ try {
   assert.equal(sentIds[0], '3');
   assert.equal(sentIds[1], '5');
 
-  console.log('notification-stream: 11개 검사 통과');
+  // 12. [추가 12/01 · TT-216] 종 목록 시각: 오늘은 시각만 · 지난 알림은 날짜도
+  await build({
+    entryPoints: ['src/api/notification-service.js'],
+    outfile: `${dir}/notification-service.mjs`,
+    platform: 'node',
+    format: 'esm',
+    bundle: true,
+    logLevel: 'silent',
+  });
+  const { alertTimeLabel } = await import(pathToFileURL(`${dir}/notification-service.mjs`));
+  const now = new Date(2026, 11, 1, 9, 50);
+  assert.doesNotMatch(alertTimeLabel(new Date(2026, 11, 1, 9, 42), now), /\//);
+  assert.match(alertTimeLabel(new Date(2026, 10, 30, 13, 46), now), /^11\/30 /);
+  assert.match(alertTimeLabel(new Date(2025, 11, 1, 9, 42), now), /^12\/1 /);
+
+  console.log('notification-stream: 12개 검사 통과');
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });
 }

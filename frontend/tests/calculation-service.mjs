@@ -116,26 +116,43 @@ try {
   assert.equal(partial.dependents, 0);
 
   // 저장(PUT) → 계산(POST) 순서 · 주소 · 본문
+  // [수정 12/01 고은] 소득 저장과 계산 사이에 자격 정보 저장이 들어감 (회원정보 읽기 GET → 저장 PUT)
+  //   이유: 계산 서버가 회원정보(MEMBER)의 자격 정보로 계산 → 정보 입력 화면 값도 저장해야 계산에 쓰임
+  const profile = {
+    gender: 'F',
+    militaryMonths: 12,
+    hireDate: '2024-03-01',
+    companySize: 'SME',
+    homelessHeadYn: 'Y',
+  };
   const calls = [];
   const result = await saveAndCalculate(input, {
     fetchImpl: fakeSeq(
       [
         [200, {}],
+        [200, profile],
+        [200, profile],
         [200, ok],
       ],
       calls,
     ),
     accessToken: 'header.payload.sig',
   });
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 4);
   assert.equal(calls[0].url, '/api/incomes/2025');
   assert.equal(calls[0].method, 'PUT');
   assert.equal(calls[0].headers['Content-Type'], 'application/json');
   assert.equal(JSON.parse(calls[0].body).totalSalary, 36000000);
-  assert.equal(calls[1].url, '/api/calculations/2025');
-  assert.equal(calls[1].method, 'POST');
-  assert.equal(calls[1].body, undefined);
-  assert.equal(calls[1].headers.Authorization, 'Bearer header.payload.sig'); // [수정 11/17] X-Member-Id → 로그인 토큰
+  // [추가 12/01 고은] 회원정보 읽기 → 저장 · 화면에 자격 정보 칸이 없으면 서버 값 그대로 5칸 모두 보냄
+  assert.equal(calls[1].url, '/api/members/me');
+  assert.equal(calls[1].method, 'GET');
+  assert.equal(calls[2].url, '/api/members/me');
+  assert.equal(calls[2].method, 'PUT');
+  assert.deepEqual(JSON.parse(calls[2].body), profile);
+  assert.equal(calls[3].url, '/api/calculations/2025');
+  assert.equal(calls[3].method, 'POST');
+  assert.equal(calls[3].body, undefined);
+  assert.equal(calls[3].headers.Authorization, 'Bearer header.payload.sig'); // [수정 11/17] X-Member-Id → 로그인 토큰
   assert.equal(result.expectedRefund, 435500);
   assert.equal(result.predictionId, 7); // 저장된 결과 번호를 버리지 않음 (결과 이력 · 다시 열기용)
   assert.equal(result.details[0].typeCode, 'EARNED_DEDUCTION');

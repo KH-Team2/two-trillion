@@ -26,7 +26,7 @@
     -->
     <insert id="insertMember" parameterType="com.hoperefund.member.dto.MemberInsertDTO">
         <selectKey keyProperty="memberId" resultType="long" order="BEFORE">
-            SELECT NVL(MAX(MEMBER_ID), 0) + 1 FROM MEMBER
+            SELECT SEQ_MEMBER.NEXTVAL FROM DUAL
         </selectKey>
         INSERT INTO MEMBER (
             MEMBER_ID,

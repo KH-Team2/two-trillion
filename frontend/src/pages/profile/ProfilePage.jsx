@@ -59,7 +59,14 @@ export default function ProfilePage({
             }
           />
         ) : tab === '비밀번호 변경' ? (
-          <ServerPasswordChange notify={notify} />
+          // [수정 12/01 고은] 비밀번호를 바꾸면 서버가 토큰을 모두 무효로 함 → 탈퇴처럼 로그인 화면으로
+          <ServerPasswordChange
+            onDone={() => {
+              setSession(null);
+              go('login');
+              notify('비밀번호를 바꿨어요. 새 비밀번호로 다시 로그인해 주세요.');
+            }}
+          />
         ) : tab === '계정 관리' ? (
           // 회원 탈퇴 (F-01-05) · 성공하면 로그인 정보가 지워지므로 로그아웃과 같이 로그인 화면으로
           <WithdrawAccount

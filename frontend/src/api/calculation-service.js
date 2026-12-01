@@ -3,6 +3,7 @@
 import { apiRequest, checkTaxYear } from './api-client.js';
 import { parseCalculationResult } from './calculation-contract.js';
 import { saveIncome } from './income-service.js';
+import { saveQualification } from './qualification-service.js'; // [추가 12/01 고은]
 import { getTaxYear } from '../utils/tax-year.js';
 
 /** 계산 요청 → 응답 모양 검사 (빠진 값을 임의로 채우지 않아요) */
@@ -19,6 +20,10 @@ export async function requestCalculation(taxYear, options = {}) {
 /** 입력값 저장(PUT) 후 계산(POST). 저장이 실패하면 계산하지 않아요. */
 export async function saveAndCalculate(d, options = {}) {
   await saveIncome(d, options);
+  // [추가 12/01 고은] 자격 정보(군 복무 · 입사일 · 회사 규모 · 무주택 세대주)도 회원정보에 저장
+  // 이유: 계산 서버는 회원정보(MEMBER)의 자격 정보로 계산해요 → 저장하지 않으면 화면에 입력한 값이 계산에 안 쓰였음
+  //   마이페이지에서 저장한 값과 같은 곳에 저장되므로, 어느 화면에서 바꾸든 최신 값이 같아요
+  await saveQualification(d, options);
   return requestCalculation(getTaxYear(d), options);
 }
 

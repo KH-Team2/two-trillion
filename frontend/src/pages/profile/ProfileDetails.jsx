@@ -10,6 +10,8 @@ import {
   todayDate,
 } from '@/api/member-api.js';
 import { Btn, Field } from '@/components/common/site-primitives.jsx';
+// [추가 12/01 고은] 비밀번호 변경 뒤 로그인 정보까지 지우려고 (accountService.changePassword)
+import { accountService } from '@/api/account-service.js';
 
 // 서버 응답 → 폼 값 (빈 값은 '' · select · input에 null을 넣지 않음)
 function toForm(profile) {
@@ -138,7 +140,9 @@ export function ServerProfileDetails({ onSaved }) {
 const EMPTY_PASSWORD_FORM = { currentPassword: '', newPassword: '', newPasswordConfirm: '' };
 
 // 서버 로그인 회원의 비밀번호 변경 (F-01-04 · 현재 비밀번호 확인 · 잊었으면 로그인 화면의 재설정)
-export function ServerPasswordChange({ notify }) {
+// [수정 12/01 고은] notify → onDone · 이유: 비밀번호를 바꾸면 서버가 토큰을 모두 무효로 해서 로그인 화면으로 보내야 함
+//   (안내 문구 · 화면 이동은 탈퇴(WithdrawAccount onDone)처럼 부르는 쪽(ProfilePage)이 정함)
+export function ServerPasswordChange({ onDone }) {
   const [form, setForm] = useState(EMPTY_PASSWORD_FORM),
     [message, setMessage] = useState(''),
     [saving, setSaving] = useState(false);
@@ -155,10 +159,11 @@ export function ServerPasswordChange({ notify }) {
         }
         setSaving(true);
         try {
-          await memberApi.changeMyPassword(form);
+          // [수정 12/01 고은] memberApi.changeMyPassword → accountService.changePassword (저장된 로그인 정보도 삭제)
+          await accountService.changePassword(form);
           setForm(EMPTY_PASSWORD_FORM);
           setMessage('');
-          notify?.('비밀번호를 바꿨어요.');
+          onDone?.(); // [수정 12/01 고은] 로그인 화면으로 (ProfilePage)
         } catch (err) {
           setMessage(err.message);
         } finally {

@@ -1,6 +1,7 @@
 package com.hoperefund.member.service;
 
 import com.hoperefund.common.exception.BusinessException;
+import com.hoperefund.common.service.TokenService;
 import com.hoperefund.member.dto.MemberProfileDTO;
 import com.hoperefund.member.dto.MemberProfileRequestDTO;
 import com.hoperefund.member.dto.MemberProfileResponseDTO;
@@ -20,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
  * <pre>
  * 조회: 로그인한 회원 → MEMBER 1행 → 이메일 일부를 가려(ho***@example.com) 응답
  * 수정: 성별 · 군 복무 · 입사일 · 회사 규모 · 무주택 세대주 → UPDATE (UPDATED_AT = SYSDATE) → 다시 조회해 응답
- * 비밀번호: 현재 비밀번호 확인 → 새 비밀번호 규칙 확인 → BCrypt 저장
+ * 비밀번호: 현재 비밀번호 확인 → 새 비밀번호 규칙 확인 → BCrypt 저장 → 그 회원의 토큰 전부 무효 (다시 로그인)
  * </pre>
  *
  * 권한(ROLE) · 계정 상태(STATUS) · 아이디 · 이메일 · 생년월일은 바꾸지 않는다 (SQL 의 SET 에 없음).
@@ -38,6 +39,8 @@ public class MemberProfileService {
 
     private final MemberMapper memberMapper;
     private final PasswordEncoder passwordEncoder;
+    // [추가 12/01 고은] 비밀번호를 바꾸면 그 회원의 기존 토큰을 모두 무효로 하려고
+    private final TokenService tokenService;
 
     // 내 회원정보 조회
     public MemberProfileResponseDTO getProfile(long memberId) {
@@ -84,6 +87,11 @@ public class MemberProfileService {
         // 원래 비밀번호는 저장하지 않는다
         String newPasswordHash = passwordEncoder.encode(request.getNewPassword());
         memberMapper.updatePassword(memberId, newPasswordHash);
+
+        // [추가 12/01 고은] 지금 토큰을 포함해 이 회원의 기존 토큰을 모두 무효로 (다른 기기 · 브라우저 포함)
+        // 이유: 비밀번호를 바꾸는 건 보통 "누가 내 계정을 쓰고 있을지 몰라서" → 예전 토큰이 살아 있으면 의미가 없음
+        // 화면은 비밀번호 변경 성공 뒤 로그아웃하고 로그인 화면으로 보낸다
+        tokenService.revokeAll(memberId);
         log.info("비밀번호 변경: memberId={}", memberId);
     }
 

@@ -1,4 +1,5 @@
 import { benefitStatus, fetchBenefits, PREPARE_DOCS } from '@/api/benefit-service.js';
+import { COMPANY_SIZE_OPTIONS, memberApi } from '@/api/member-api.js';
 import { getTaxYear } from '@/utils/tax-year.js';
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, FilePenLine, Info, CheckCircle2, Building2, Users } from 'lucide-react';
@@ -9,9 +10,37 @@ import { Btn, Tag } from '@/components/common/site-primitives.jsx';
 // 서버에 연결할 수 없으면 연결 실패 안내만 보여 줘요.
 // [수정 11/23] 연결 실패 때 보여 주던 입력값 기준 체험 판정(benefitChecks · 'offline' 상태) 삭제
 //   이유: 체험판 기능 삭제 결정
-export default function BenefitsPage({ data, normalInput, loadBenefits = fetchBenefits }) {
+// [수정 11/30 · 이우진 · TT-211] 「나의 자격 정보」를 서버 회원정보(GET /api/members/me)로 표시 · 수정 버튼은 마이페이지로
+//   이유: 판정은 서버 회원정보(MEMBER)로 하는데 화면은 브라우저 입력값을 보여 줘서, 같은 화면에서 값이 서로 달랐음
+//     (예: 위에는 입사일 2023-03-01 · 아래 판정은 「입사일을 입력하면 진단할 수 있어요」)
+//     정보 입력 화면에서 고친 입사일 · 회사 규모 · 군 복무는 브라우저에만 저장돼 판정이 바뀌지 않았음
+const COMPANY_LABEL = Object.fromEntries(COMPANY_SIZE_OPTIONS);
+const HOMELESS_LABEL = { Y: '예', N: '아니요' };
+
+export default function BenefitsPage({
+  data,
+  normalInput,
+  editProfile = () => {},
+  loadBenefits = fetchBenefits,
+  loadProfile = memberApi.getMyProfile,
+}) {
   const taxYear = getTaxYear(data);
   const [state, setState] = useState({ status: 'loading' });
+  // 판정에 쓰는 값과 같은 서버 회원정보 · null = 불러오는 중 · false = 불러오지 못함
+  const [profile, setProfile] = useState(null);
+
+  useEffect(() => {
+    let alive = true; // 화면을 떠난 뒤 늦게 온 응답은 버려요
+    Promise.resolve()
+      .then(() => loadProfile())
+      .then((value) => alive && setProfile(value || false))
+      .catch(() => alive && setProfile(false));
+    return () => {
+      alive = false;
+    };
+  }, [loadProfile]);
+  const shown = (value) =>
+    profile === null ? '불러오는 중' : profile === false ? '불러오지 못함' : value || '입력 필요';
 
   useEffect(() => {
     let alive = true; // 화면을 떠난 뒤 늦게 온 응답은 버려요
@@ -32,7 +61,7 @@ export default function BenefitsPage({ data, normalInput, loadBenefits = fetchBe
           <h1>청년의 가능성, 혜택으로 이어지도록</h1>
           <p>{taxYear}년 귀속 기준으로 나에게 맞는 혜택과 부족한 조건을 살펴보세요.</p>
         </div>
-        <Btn secondary onClick={normalInput}>
+        <Btn secondary onClick={editProfile}>
           자격 정보 수정 <FilePenLine size={16} />
         </Btn>
       </div>
@@ -53,20 +82,30 @@ export default function BenefitsPage({ data, normalInput, loadBenefits = fetchBe
           <h3>나의 자격 정보</h3>
           <Tag tone="amber">증빙 확인 필요</Tag>
         </div>
-        {state.status === 'ok' && (
-          <p className="muted">
-            아래 값은 이 브라우저에 입력한 값이에요. 혜택 판정은 서버에 저장된 회원 정보로 해요.
-          </p>
+        <p className="muted">
+          혜택 판정은 마이페이지에 저장된 아래 정보로 해요. 바꾸려면 [자격 정보 수정]을 눌러 주세요.
+        </p>
+        {profile === false && (
+          <p className="muted">회원정보를 불러오지 못했어요. 마이페이지에서 확인해 주세요.</p>
         )}
         {[
-          ['생년월일', '취업 당시 나이 계산에 써요', data.birth || '입력 필요'],
-          ['입사일', '취업 당시 나이 · 감면 기간(5년) 계산', data.employed || '입력 필요'],
+          ['생년월일', '취업 당시 나이 계산에 써요', shown(profile?.birthDate)],
+          ['입사일', '취업 당시 나이 · 감면 기간(5년) 계산', shown(profile?.hireDate)],
           [
             '군 복무 개월 수',
             '최대 6년까지 나이에서 빼요',
-            String(data.militaryMonths ?? 0) + '개월',
+            shown(profile ? String(profile.militaryMonths ?? 0) + '개월' : ''),
           ],
-          ['회사 규모', '중소기업 재직자만 감면 대상', data.companySize || '입력 필요'],
+          [
+            '회사 규모',
+            '중소기업 재직자만 감면 대상',
+            shown(COMPANY_LABEL[profile?.companySize] || ''),
+          ],
+          [
+            '무주택 세대주',
+            '월세 세액공제 · 주택청약 소득공제 대상',
+            shown(HOMELESS_LABEL[profile?.homelessHeadYn] || ''),
+          ],
         ].map(([t, d, v]) => (
           <div className="benefit-row" key={t}>
             <span className="iconbox">
