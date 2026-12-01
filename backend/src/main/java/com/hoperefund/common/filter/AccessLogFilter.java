@@ -25,15 +25,21 @@ import org.springframework.web.filter.OncePerRequestFilter;
  *               단, 관리자 서비스가 성공 기록을 직접 남기는 요청은 성공이면 남기지 않는다 (같은 기록 2줄 방지)
  *               → isRecordedByAdminService 목록 · 실패(FAIL)는 서비스가 안 남기므로 필터가 남긴다
  *   권한 없음    403 이면 주소와 관계없이 DENIED
+ *   남의 데이터  404 중 서비스가 "남의 데이터"로 표시한 요청 → 주소와 관계없이 DENIED (조회 GET 포함)
+ *               [추가 12/01 · F-09-02] 응답은 없는 것과 같은 404 · NotFoundException.othersData
+ *               → GlobalExceptionHandler 가 요청에 OTHERS_DATA 표시 · 그냥 없는 404 는 아래 규칙 그대로
  * 기록하지 않는 요청
  *   401 (로그인 안 함 · 토큰 만료) · 로그인(LoginService 가 따로 남김) · 그 밖의 주소 · CORS 사전 요청(OPTIONS)
  *
- * 결과: 2xx → SUCCESS · 403 → DENIED · 그 밖의 4xx · 5xx · 처리 중 예외 → FAIL
+ * 결과: 2xx → SUCCESS · 403 · 남의 데이터 404 → DENIED · 그 밖의 4xx · 5xx · 처리 중 예외 → FAIL
  * </pre>
  *
  * Bean 으로 등록하지 않는다 (등록하면 Security 밖에서 한 번 더 실행됨 · SecurityConfig 가 직접 만든다).
  */
 public class AccessLogFilter extends OncePerRequestFilter {
+
+    // [추가 12/01 · F-09-02] 남의 데이터 404 표시 (GlobalExceptionHandler 가 넣고 이 필터가 읽음)
+    public static final String OTHERS_DATA = "accessLog.othersData";
 
     private final AccessLogService accessLogService;
 
@@ -72,6 +78,11 @@ public class AccessLogFilter extends OncePerRequestFilter {
             return null; // 401 은 남기지 않는다 (토큰 만료 때 화면이 여러 주소를 한꺼번에 불러 의미 없는 기록이 쌓임)
         }
         if (status == HttpServletResponse.SC_FORBIDDEN) {
+            return AccessLogService.DENIED;
+        }
+        // [추가 12/01 · F-09-02] 남의 데이터 요청 · 조회(GET)도 남기려고 isTarget 보다 먼저 확인
+        if (status == HttpServletResponse.SC_NOT_FOUND
+                && Boolean.TRUE.equals(request.getAttribute(OTHERS_DATA))) {
             return AccessLogService.DENIED;
         }
         if (!isTarget(request.getMethod(), request.getRequestURI())) {

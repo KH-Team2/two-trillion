@@ -2,6 +2,21 @@
 
 최신 작업이 맨 위에 오도록 기록한다.
 
+### [2026-12-01] 남의 데이터 요청을 ACCESS_LOG 에 DENIED 로 기록 (F-09-01 · F-09-02)
+- **작업 내용**:
+  - `NotFoundException`: `othersData(메시지)` 추가 (데이터는 있지만 다른 회원 것) · 응답은 그냥 404 와 같음
+  - `GlobalExceptionHandler`: `othersData` 면 요청에 `AccessLogFilter.OTHERS_DATA` 표시만 남김 (응답 본문 · 상태 그대로)
+  - `AccessLogFilter`: 403 다음 순서로 「404 + 표시 → DENIED」 확인 · 조회(GET)도 기록 · 표시 없는 404 는 기존 규칙 그대로
+  - 번호를 받는 API 6개에서 0건일 때만 주인 확인 SQL 1번 → 남의 것이면 `othersData`
+    - 업로드 삭제 · 거래 조회(`uploadId`): `ExpenseMapper.findUploadOwner` · `ExpenseServiceImpl`
+    - 계산 결과 열기 · 시뮬레이션 기준 결과: `PredictionMapper.findPredictionOwner` · `CalculationService` (내 결과인데 연도만 다르면 그냥 404)
+    - 맞춤 절세 가이드 GET · POST: `GuideMapper.findPredictionOwner` · `GuideServiceImpl.recommend` (`BusinessException(NOT_FOUND)` → `NotFoundException` · 응답 코드 · 문구 같음)
+    - 상담 지난 메시지(HTTP): `ConsultService.checkReadAccess` (관리자는 통과) · 메시지 보내기(STOMP)는 기존 `checkAccess` 그대로
+  - 테스트: `AccessLogFilterTest` · `GlobalExceptionHandlerTest`(+ `TestErrorController`) · `ExpenseServiceImplTest` · `CalculationServiceTest` · `GuideServiceTest` · `ConsultServiceTest`
+  - `GuideClient`: develop 에서 들어온 줄바꿈을 `spotless:apply` 가 정리 (동작 변경 없음)
+- **변경 사유**: 남의 데이터는 404 로 숨기지만(api-rules) 명세 F-09-02 「위반 시 DENIED 기록」이 빠져 있었음 · 0건이면 「없음」과 「남의 것」을 구분하지 못해 기록이 없었음
+- **검증 결과**: `./mvnw spotless:check` 통과 · `./mvnw -B verify` 385개 통과 · BUILD SUCCESS · DB 연결 실제 확인(주인 조회 SQL) 미검증 · `api-rules.md` 는 수정하지 않음
+
 ### [2026-11-28] develop 반영 · 관리자 접근 기록 중복 정리 (F-09-01)
 - **작업 내용**:
   - develop 병합: `LoginService` 결과 상수를 `AccessLogService.SUCCESS · FAIL · DENIED`로 통일 · IP 차단 확인(`isIpBlocked`)은 `AccessLogService.countIpBlockTriggers`로 연결 · `api-rules.md` 403 · 429 줄 정리

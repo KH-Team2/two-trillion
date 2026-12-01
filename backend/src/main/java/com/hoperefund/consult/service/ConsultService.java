@@ -1,6 +1,7 @@
 package com.hoperefund.consult.service;
 
 import com.hoperefund.common.exception.BusinessException;
+import com.hoperefund.common.exception.NotFoundException;
 import com.hoperefund.consult.dto.ConsultMessageDTO;
 import com.hoperefund.consult.dto.ConsultRoomSummaryDTO;
 import com.hoperefund.consult.mapper.ConsultMapper;
@@ -26,6 +27,7 @@ public class ConsultService {
     static final int MAX_CONTENT_LENGTH = 1000; // CONSULT_MESSAGE.CONTENT VARCHAR2(1000 CHAR)
     static final int PAGE_SIZE = 30; // 지난 메시지 한 번에
     static final int ADMIN_ROOM_LIMIT = 100; // 관리자 방 목록 최대
+    static final String ROOM_NOT_FOUND = "상담 방을 찾을 수 없어요";
 
     private final ConsultMapper consultMapper;
 
@@ -71,7 +73,7 @@ public class ConsultService {
             throw new BusinessException(
                     HttpStatus.BAD_REQUEST, "VALIDATION", "beforeId는 1 이상이어야 해요");
         }
-        checkAccess(user, roomId);
+        checkReadAccess(user, roomId);
         List<ConsultMessageDTO> messages =
                 new ArrayList<>(consultMapper.findMessagesBefore(roomId, beforeId, PAGE_SIZE));
         Collections.reverse(messages); // SQL 은 새것부터 → 화면은 위에서 아래로 오래된 순
@@ -109,9 +111,22 @@ public class ConsultService {
         return rooms;
     }
 
+    // 메시지 보내기(STOMP)용 · ConsultMessageController 가 BusinessException 을 받아 오류 메시지로 돌려줌
     private void checkAccess(ConsultUser user, long roomId) {
         if (!canAccess(user, roomId)) {
-            throw new BusinessException(HttpStatus.NOT_FOUND, "NOT_FOUND", "상담 방을 찾을 수 없어요");
+            throw new BusinessException(HttpStatus.NOT_FOUND, "NOT_FOUND", ROOM_NOT_FOUND);
+        }
+    }
+
+    // [추가 12/01 · F-09-02] 지난 메시지 조회(HTTP)용 · 응답은 checkAccess 와 같은 404
+    // 남의 방(관리자 아님)이면 ACCESS_LOG 에 DENIED 로 남도록 구분 · 없는 방은 그냥 404
+    private void checkReadAccess(ConsultUser user, long roomId) {
+        Long owner = consultMapper.findRoomOwner(roomId);
+        if (owner == null) {
+            throw new NotFoundException(ROOM_NOT_FOUND);
+        }
+        if (!user.admin() && owner != user.memberId()) {
+            throw NotFoundException.othersData(ROOM_NOT_FOUND);
         }
     }
 

@@ -58,6 +58,18 @@ class AccessLogFilterTest {
         filter.doFilter(request, new MockHttpServletResponse(), chain);
     }
 
+    // 뒤 단계에서 GlobalExceptionHandler 가 "남의 데이터" 표시를 남기고 status 로 응답했다고 가정한다
+    private void sendOthersData(String method, String uri, int status) throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest(method, uri);
+        request.setRemoteAddr(IP);
+        FilterChain chain =
+                (req, res) -> {
+                    req.setAttribute(AccessLogFilter.OTHERS_DATA, Boolean.TRUE);
+                    ((HttpServletResponse) res).setStatus(status);
+                };
+        filter.doFilter(request, new MockHttpServletResponse(), chain);
+    }
+
     // 업로드 · 계산 · 시뮬레이션 성공 → SUCCESS · 로그인한 회원번호와 함께
     @Test
     void mainActionsAreRecordedAsSuccess() throws Exception {
@@ -144,6 +156,48 @@ class AccessLogFilterTest {
         send("GET", "/api/admin/members", 403);
 
         verify(accessLogService).record(3L, "/api/admin/members", IP, "DENIED");
+    }
+
+    // [추가 12/01 · F-09-02] 서비스가 "남의 데이터"로 표시한 404 → 조회(GET)여도 DENIED
+    @Test
+    void othersDataNotFoundIsRecordedAsDenied() throws Exception {
+
+        loginAs(3L);
+
+        sendOthersData("GET", "/api/predictions/5", 404);
+        sendOthersData("DELETE", "/api/card-uploads/7", 404);
+        sendOthersData("POST", "/api/simulations/2026", 404); // 표시가 없으면 FAIL 인 주소
+
+        verify(accessLogService).record(3L, "/api/predictions/5", IP, "DENIED");
+        verify(accessLogService).record(3L, "/api/card-uploads/7", IP, "DENIED");
+        verify(accessLogService).record(3L, "/api/simulations/2026", IP, "DENIED");
+    }
+
+    // [추가 12/01 · F-09-02] 표시 없는 404(정말 없음)는 지금 규칙 그대로 · 조회는 기록 없음 · 대상 주소는 FAIL
+    @Test
+    void plainNotFoundKeepsExistingRules() throws Exception {
+
+        loginAs(3L);
+
+        send("GET", "/api/predictions/5", 404);
+        send("POST", "/api/simulations/2026", 404);
+
+        verify(accessLogService, never()).record(3L, "/api/predictions/5", IP, "DENIED");
+        verify(accessLogService, never()).record(3L, "/api/predictions/5", IP, "FAIL");
+        verify(accessLogService).record(3L, "/api/simulations/2026", IP, "FAIL");
+    }
+
+    // [추가 12/01 · F-09-02] 표시는 404 일 때만 본다 (200 이면 원래 규칙)
+    @Test
+    void othersDataMarkIsIgnoredWhenNot404() throws Exception {
+
+        loginAs(3L);
+
+        sendOthersData("GET", "/api/predictions/5", 200);
+        sendOthersData("POST", "/api/calculations/2026", 200);
+
+        verify(accessLogService, never()).record(3L, "/api/predictions/5", IP, "SUCCESS");
+        verify(accessLogService).record(3L, "/api/calculations/2026", IP, "SUCCESS");
     }
 
     // 401(로그인 안 함 · 토큰 만료)은 대상 주소여도 남기지 않는다

@@ -93,4 +93,14 @@
            AND MEMBER_ID = #{memberId}
     </delete>
 
+    <!--
+        [추가 12/01 · F-09-02] 업로드 주인 (남의 데이터 구분용) · 없으면 null
+        - 화면에 돌려주지 않고 "없음"과 "남의 것"을 나눠 ACCESS_LOG 에 DENIED 를 남기는 데만 씀 (응답은 둘 다 404)
+    -->
+    <select id="findUploadOwner" resultType="java.lang.Long">
+        SELECT MEMBER_ID
+          FROM CARD_UPLOAD
+         WHERE UPLOAD_ID = #{uploadId}
+    </select>
+
 </mapper>

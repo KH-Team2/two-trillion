@@ -116,7 +116,7 @@ public class CalculationService {
         // 0. 기준 결과가 본인의 그 연도 결과인지 (아니면 없는 것처럼 404 · 남의 결과가 있는지도 알려 주지 않음)
         long basePredictionId = request.getBasePredictionId();
         if (predictionMapper.countOwnPrediction(basePredictionId, memberId, taxYear) != 1) {
-            throw new NotFoundException("기준 결과를 찾을 수 없어요");
+            throw predictionNotFound(memberId, basePredictionId, "기준 결과를 찾을 수 없어요");
         }
 
         // 1. 요청 값을 계산용 소득으로 옮겨요 (자녀 수 ≤ 부양가족 수는 소득 입력과 같은 규칙)
@@ -196,10 +196,20 @@ public class CalculationService {
     public CalculationResponseDTO getOne(long memberId, long predictionId) {
         CalculationResponseDTO result = predictionMapper.findPrediction(memberId, predictionId);
         if (result == null) {
-            throw new NotFoundException("계산 결과를 찾을 수 없어요");
+            throw predictionNotFound(memberId, predictionId, "계산 결과를 찾을 수 없어요");
         }
         result.setDetails(predictionMapper.findPredictionDetails(memberId, predictionId));
         return result;
+    }
+
+    // [추가 12/01 · F-09-02] 없으면 그냥 404 · 남의 결과면 DENIED 로 기록되는 404 (응답은 같음)
+    // 내 결과인데 연도만 다른 경우(시뮬레이션)는 주인이 같으니 그냥 404
+    private NotFoundException predictionNotFound(long memberId, long predictionId, String message) {
+        Long owner = predictionMapper.findPredictionOwner(predictionId);
+        if (owner != null && owner != memberId) {
+            return NotFoundException.othersData(message);
+        }
+        return new NotFoundException(message);
     }
 
     /** 감면 신청(Y)인데 진단이 「해당」이 아니면 N으로 바꿔요 (계산 · 시뮬레이션 공통). */

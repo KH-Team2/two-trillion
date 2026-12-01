@@ -35,6 +35,18 @@ public class TestErrorController {
         throw new BusinessException(HttpStatus.CONFLICT, "TEST_CONFLICT", "테스트 업무 오류");
     }
 
+    // [추가 12/01 · F-09-02] 그냥 없는 데이터 (404)
+    @GetMapping("/api/test-errors/not-found")
+    public String notFound() {
+        throw new NotFoundException("테스트 데이터를 찾을 수 없어요");
+    }
+
+    // [추가 12/01 · F-09-02] 남의 데이터 (응답은 위와 같은 404 · 요청에 표시만 남음)
+    @GetMapping("/api/test-errors/others-data")
+    public String othersData() {
+        throw NotFoundException.othersData("테스트 데이터를 찾을 수 없어요");
+    }
+
     // 업무 오류인데 서버 쪽 상태(500)인 경우 — 원인 문구가 응답에 나가면 안 된다
     @GetMapping("/api/test-errors/business-server")
     public String businessServerError() {
