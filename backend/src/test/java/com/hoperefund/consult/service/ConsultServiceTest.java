@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.hoperefund.common.exception.BusinessException;
+import com.hoperefund.common.exception.NotFoundException;
 import com.hoperefund.consult.dto.ConsultMessageDTO;
 import com.hoperefund.consult.dto.ConsultRoomSummaryDTO;
 import com.hoperefund.consult.mapper.ConsultMapper;
@@ -199,15 +200,28 @@ class ConsultServiceTest {
         assertThat(result).extracting(ConsultMessageDTO::getMessageId).containsExactly(101L);
     }
 
+    // [수정 12/01 · F-09-02] 지난 메시지(HTTP)는 NotFoundException · 남의 방만 남의 데이터 표시 (DENIED 기록용)
     @Test
-    @DisplayName("지난 메시지: 남의 방 · 없는 방은 404 (방이 있는지도 숨김)")
+    @DisplayName("지난 메시지: 남의 방 · 없는 방은 같은 404 (방이 있는지도 숨김) · 남의 방만 남의 데이터 표시")
     void getMessagesOfOthersRoomIsNotFound() {
         mapper.roomOwners.put(11L, MEMBER_A.memberId());
 
         assertThatThrownBy(() -> service.getMessages(MEMBER_B, 11L, null))
-                .satisfies(e -> assertThat(statusOf(e)).isEqualTo(HttpStatus.NOT_FOUND));
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage(ConsultService.ROOM_NOT_FOUND)
+                .satisfies(e -> assertThat(((NotFoundException) e).isOthersData()).isTrue());
         assertThatThrownBy(() -> service.getMessages(MEMBER_A, 999L, null))
-                .satisfies(e -> assertThat(statusOf(e)).isEqualTo(HttpStatus.NOT_FOUND));
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage(ConsultService.ROOM_NOT_FOUND)
+                .satisfies(e -> assertThat(((NotFoundException) e).isOthersData()).isFalse());
+    }
+
+    @Test
+    @DisplayName("지난 메시지: 관리자는 남의 방도 볼 수 있다")
+    void adminCanReadAnyRoomMessages() {
+        mapper.roomOwners.put(11L, MEMBER_A.memberId());
+
+        assertThat(service.getMessages(ADMIN, 11L, null)).isNotNull();
     }
 
     @Test

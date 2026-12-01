@@ -88,4 +88,11 @@ public interface PredictionMapper {
     /** 결과 하나 다시 열기 (F-04-02) · 본인 것만 · 없거나 남의 것이면 null */
     CalculationResponseDTO findPrediction(
             @Param("memberId") long memberId, @Param("predictionId") long predictionId);
+
+    /**
+     * [추가 12/01 · F-09-02] 계산 결과 주인 회원번호 · 본인 결과 확인에 실패했을 때만 부름
+     *
+     * @return 주인 회원번호 (결과가 없으면 null) · 로그인 회원과 다르면 남의 데이터 → DENIED 기록
+     */
+    Long findPredictionOwner(@Param("predictionId") long predictionId);
 }

@@ -8,7 +8,11 @@ from app.repositories.faq_repository import (
     list_faqs,
     load_terms,
 )
-from app.services.classifier import ClassifierError, classify_question
+from app.services.classifier import (
+    ClassifierError,
+    classify_question,
+    match_simple_question,
+)
 from app.services.privacy_filter import check_privacy
 
 
@@ -50,6 +54,17 @@ def match_faq(question: str) -> dict:
             detail="질문을 입력해 주세요.",
         )
 
+    terms = load_terms()
+    simple_id = match_simple_question(question, terms)
+
+    if simple_id is not None:
+        faq = find_faq(simple_id)
+        return {
+            "matched": faq is not None,
+            "faqId": simple_id if faq is not None else None,
+            "faq": faq,
+        }
+
     if check_privacy(question):
         raise HTTPException(
             status_code=400,
@@ -64,8 +79,6 @@ def match_faq(question: str) -> dict:
                 "숫자가 포함된 질문은 입력할 수 없습니다."
             ),
         )
-
-    terms = load_terms()
 
     try:
         faq_id = classify_question(question, terms)

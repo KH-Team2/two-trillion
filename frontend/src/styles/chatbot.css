@@ -155,12 +155,12 @@
   justify-content: center;
   width: auto;
   max-width: 100%;
-  padding: 9px 15px;
+  padding: 6px 12px;
   border-radius: 9999px;
   border: 1px solid #dce6fa;
   background: #ffffff;
   color: #2863cb;
-  font-size: var(--fs-small);
+  font-size: var(--fs-caption);
   font-weight: 500;
   line-height: 1.5;
   text-align: center;
@@ -225,7 +225,7 @@
     bottom: max(12px, env(safe-area-inset-bottom));
   }
   .tax-faq-panel {
-    width: calc(100vw - 24px);
+    width: min(360px, calc(100vw - 24px));
     height: min(580px, calc(100dvh - 100px));
   }
   .tax-faq-launcher {

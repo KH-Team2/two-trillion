@@ -45,7 +45,7 @@ public class ExpenseServiceImpl implements ExpenseService {
 
         // 업로드를 골랐으면 내 업로드인지 먼저 확인 · 남의 것이면 빈 목록 대신 404
         if (uploadId != null && expenseMapper.countMyUpload(uploadId, memberId) == 0) {
-            throw new NotFoundException(UPLOAD_NOT_FOUND);
+            throw uploadNotFound(memberId, uploadId);
         }
 
         // 연도 → 날짜 범위 (예: 2026 → 2026-01-01 이상 2027-01-01 미만) · 연도가 없으면 기간 조건 없음
@@ -67,8 +67,17 @@ public class ExpenseServiceImpl implements ExpenseService {
         // 0행이면 없거나 남의 것 → 404
         int deleted = expenseMapper.deleteMyUpload(uploadId, memberId);
         if (deleted == 0) {
-            throw new NotFoundException(UPLOAD_NOT_FOUND);
+            throw uploadNotFound(memberId, uploadId);
         }
+    }
+
+    // [추가 12/01 · F-09-02] 없으면 그냥 404 · 남의 업로드면 DENIED 로 기록되는 404 (응답은 같음)
+    private NotFoundException uploadNotFound(long memberId, long uploadId) {
+        Long owner = expenseMapper.findUploadOwner(uploadId);
+        if (owner != null && owner != memberId) {
+            return NotFoundException.othersData(UPLOAD_NOT_FOUND);
+        }
+        return new NotFoundException(UPLOAD_NOT_FOUND);
     }
 
     /**
