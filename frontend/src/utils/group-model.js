@@ -50,8 +50,14 @@ export function groupComparison(d, result, server = null) {
   const r = result,
     ageGroup = a?.GROUP_LABEL.replace(/^(남성|여성) /, '') || '성별·연령 정보 확인 필요',
     salaryGroup = s?.GROUP_LABEL || '총급여 구간 없음';
+  // [추가 12/01 · TT-215] 대시보드 「그룹 통계 비교」 카드의 성별 칸
+  // 이유: 카드가 브라우저 입력값(d.gender)을 써서, 정보 입력을 끝까지 거치지 않은 회원은 빈칸이었음
+  //   → 서버 그룹이 있으면 그 그룹 이름의 성별(예: 「남성 20대 이하」 → 남성) · 그룹 통계 화면과 같은 값
+  const genderLabel =
+    a?.GROUP_LABEL?.match(/^(남성|여성)/)?.[1] || d.gender || '성별 정보 확인 필요';
   return {
     taxYear,
+    gender: genderLabel,
     fromServer: !!server,
     statYear,
     salaryPopulation: metadata[s?.STAT_ID]?.POPULATION || '조회 대상 없음',
