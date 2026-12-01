@@ -38,6 +38,14 @@ import org.springframework.web.filter.OncePerRequestFilter;
  */
 public class AccessLogFilter extends OncePerRequestFilter {
 
+    private static final String ADMIN_ACCESS_LOGS = "/api/admin/access-logs";
+    private static final String ADMIN_MEMBERS = "/api/admin/members";
+    private static final String ADMIN_PREDICTIONS = "/api/admin/predictions";
+    private static final String ADMIN_TAX_CRITERIA = "/api/admin/tax-criteria";
+
+    private static final String ADMIN_MEMBER_ROLE_PATTERN =
+        "/api/admin/members/[^/]+/role";
+
     // [추가 12/01 · F-09-02] 남의 데이터 404 표시 (GlobalExceptionHandler 가 넣고 이 필터가 읽음)
     public static final String OTHERS_DATA = "accessLog.othersData";
 
@@ -101,20 +109,24 @@ public class AccessLogFilter extends OncePerRequestFilter {
     //   AdminAccessLogService · AdminMemberService
     //   AdminPredictionService · AdminTaxCriteriaService
     // 관리자 서비스에 기록을 더하거나 빼면 이 목록도 같이 고친다
+    // 유지보수성 향상을 위해 상수로 관리 (추가: 고은 12/01)
     static boolean isRecordedByAdminService(String method, String uri) {
         if (HttpMethod.GET.matches(method)) {
-            return uri.equals("/api/admin/access-logs")
-                    || uri.equals("/api/admin/members")
-                    || uri.equals("/api/admin/predictions");
+            return uri.equals(ADMIN_ACCESS_LOGS)
+                    || uri.equals(ADMIN_MEMBERS)
+                    || uri.equals(ADMIN_PREDICTIONS);
         }
+
         if (HttpMethod.PUT.matches(method)) {
-            return uri.matches("/api/admin/members/[^/]+/role")
-                    || uri.equals("/api/admin/tax-criteria");
+            return uri.matches(ADMIN_MEMBER_ROLE_PATTERN)
+                    || uri.equals(ADMIN_TAX_CRITERIA);
         }
+
         if (HttpMethod.POST.matches(method)) {
-            return uri.equals("/api/admin/tax-criteria")
-                    || uri.equals("/api/admin/tax-criteria/years");
+            return uri.equals(ADMIN_TAX_CRITERIA)
+                    || uri.equals(ADMIN_TAX_CRITERIA + "/years");
         }
+
         return false;
     }
 

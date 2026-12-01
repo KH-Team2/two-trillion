@@ -60,13 +60,22 @@ public class AdminPredictionService {
         writeAccessLog(adminId, LIST_SCREEN, ipAddress);
     }
 
+
     /**
-     * ACCESS_LOG 한 줄 저장 (AdminMemberService · AdminAccessLogService와 같은 규칙)
+     * ACCESS_LOG에 접근 기록 1건을 저장합니다.
      *
-     * <ul>
-     *   <li>번호(MAX + 1)가 다른 요청과 겹치면(DuplicateKeyException) 한 번 더 시도해요
-     *   <li>그래도 실패하면 서버 로그만 남겨요 → 기록 실패 때문에 조회 화면이 막히지 않게
-     * </ul>
+     * <p>LOG_ID는 AccessLogMapper.xml에서
+     * SEQ_ACCESS_LOG.NEXTVAL로 자동 생성합니다.
+     *
+     * <p>현재는 AccessLogService.record()를 거치지 않고
+     * AccessLogMapper.insertAccessLog()를 직접 호출합니다.
+     *
+     * <p>기존 DuplicateKeyException 재시도 코드는 유지하고 있으나,
+     * 시퀀스 적용 이후에는 일반적인 동시 INSERT에 따른
+     * LOG_ID 중복 방지 용도로 필요하지 않습니다.
+     *
+     * <p>기록 저장이 최종 실패하더라도
+     * 접근 기록 때문에 본래 관리자 기능이 중단되지 않도록 처리합니다.
      */
     private void writeAccessLog(Long adminId, String screen, String ipAddress) {
         for (int attempt = 1; attempt <= 2; attempt++) {

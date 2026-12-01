@@ -11,7 +11,10 @@
     - 업로드 삭제 · 거래 조회(`uploadId`): `ExpenseMapper.findUploadOwner` · `ExpenseServiceImpl`
     - 계산 결과 열기 · 시뮬레이션 기준 결과: `PredictionMapper.findPredictionOwner` · `CalculationService` (내 결과인데 연도만 다르면 그냥 404)
     - 맞춤 절세 가이드 GET · POST: `GuideMapper.findPredictionOwner` · `GuideServiceImpl.recommend` (`BusinessException(NOT_FOUND)` → `NotFoundException` · 응답 코드 · 문구 같음)
-    - 상담 지난 메시지(HTTP): `ConsultService.checkReadAccess` (관리자는 통과) · 메시지 보내기(STOMP)는 기존 `checkAccess` 그대로
+    - 상담 지난 메시지(HTTP): `ConsultService.checkReadAccess` 추가 · 기존 `canAccess()`를 재사용하여 상담방 접근 권한을 검사하고, 접근이 거부된 경우에만 `ConsultMapper.findRoomOwner()`로 상담방 존재 여부를 추가 확인하도록 수정
+  - 존재하지 않는 상담방은 일반 404, 다른 회원의 상담방은 `NotFoundException.othersData()`로 처리하여 `ACCESS_LOG`에 `DENIED` 기록
+  - 관리자는 기존 권한 규칙대로 접근 가능하며, 메시지 보내기(STOMP)는 기존 `checkAccess()` 유지
+  - 기존 `canAccess()`를 재사용하여 상담방 접근 권한 판단 로직의 중복을 방지
   - 테스트: `AccessLogFilterTest` · `GlobalExceptionHandlerTest`(+ `TestErrorController`) · `ExpenseServiceImplTest` · `CalculationServiceTest` · `GuideServiceTest` · `ConsultServiceTest`
   - `GuideClient`: develop 에서 들어온 줄바꿈을 `spotless:apply` 가 정리 (동작 변경 없음)
 - **변경 사유**: 남의 데이터는 404 로 숨기지만(api-rules) 명세 F-09-02 「위반 시 DENIED 기록」이 빠져 있었음 · 0건이면 「없음」과 「남의 것」을 구분하지 못해 기록이 없었음
