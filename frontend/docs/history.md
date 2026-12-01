@@ -2,6 +2,23 @@
 
 최신 작업이 맨 위에 오도록 기록한다.
 
+### [2026-12-01] 정보 입력 화면 자격 정보를 회원정보에 저장 · 비밀번호 변경 뒤 다시 로그인 (F-01-04)
+- **작업 내용**:
+  - `pages/auth/AccountForms.jsx`(탈퇴) · `pages/admin/AdminTools.jsx`(권한 해제): 서버가 409 `PROTECTED_ADMIN`을 주면 알림 창(`alert`)으로 서버 문구를 보여 줌 (다른 오류는 기존처럼 화면 안 문구)
+  - `api/qualification-service.js` 추가: 서버 회원정보 ↔ 정보 입력 화면 자격 정보(군 복무 · 입사일 · 회사 규모 · 무주택 세대주) 변환 · `saveQualification`(GET 후 합쳐서 PUT `/api/members/me`)
+    - 화면에서 정하지 않은 칸(입사일 빈칸 · 「확인 필요」)과 성별(읽기 전용)은 서버 값 유지 (PUT이 5칸을 덮어쓰므로)
+  - `api/calculation-service.js` `saveAndCalculate`: 소득 저장 → 자격 정보 저장 → 계산
+  - `pages/tax/TaxInfoForm.jsx`: 정보 입력 화면을 열 때 자격 정보도 서버 값으로 채움 (시뮬레이션은 제외) · 군 복무 `max` 120 → 999
+  - `api/services.js` `validateTaxData`: 군 복무 최대 120 → 999 (DB `NUMBER(3)` · 서버 `@Max 999` · 마이페이지와 같게)
+  - `api/account-service.js` `changePassword` 추가 · `pages/profile/ProfileDetails.jsx` · `ProfilePage.jsx`: 비밀번호 변경 성공 → 로그인 정보 삭제 → 로그인 화면 「비밀번호를 바꿨어요. 새 비밀번호로 다시 로그인해 주세요.」
+  - 테스트: `src/api/qualification-service.test.js` 추가(`npm test`에 포함) · `tests/calculation-service.mjs` 호출 순서 4건으로 수정
+- **변경 사유**: 계산 서버는 회원정보(MEMBER)의 자격 정보로 계산하는데 정보 입력 화면 값은 저장되지 않았음 → 어느 화면에서 바꾸든 같은 값 · 서버가 비밀번호 변경 시 토큰을 모두 무효로 함(backend 같은 날)
+- **검증 결과**: `npm test` 통과 (전체 모듈 번들 127 · `qualification-service.test.js` 포함) · 화면 확인:
+  - 마이페이지 저장값이 정보 입력 화면에 보임 · 정보 입력에서 바꿔 계산하면 마이페이지 · 혜택 진단에 같은 값 · 「확인 필요」는 기존 값 유지
+  - 군 복무 150 통과 · 1000 막힘 · 시뮬레이션 수정값은 서버 값으로 되돌아가지 않음
+  - 비밀번호 변경 → 로그인 화면 · 안내 문구 · 다른 창 세션도 로그아웃 · 틀린 비밀번호는 로그인 유지
+  - 1001 탈퇴 · 권한 해제 시 alert 창으로 안내
+
 ### [2026-11-30] 혜택 진단 「나의 자격 정보」를 서버 회원정보로 표시 · 수정 버튼 마이페이지 연결 (TT-211 · F-03-02)
 - **작업 내용**:
   - `pages/tax/BenefitsPage.jsx`: 「나의 자격 정보」(생년월일 · 입사일 · 군 복무 · 회사 규모)를 브라우저 입력값 대신 내 회원정보(`GET /api/members/me` · `memberApi.getMyProfile`)로 표시 · 판정에 쓰는 무주택 세대주 줄 추가 · 회사 규모 코드(SME · MID · LARGE)는 `COMPANY_SIZE_OPTIONS` 이름으로

@@ -93,4 +93,12 @@ export const accountService = {
     clearLogin();
     sessionStorage.removeItem(SESSION_KEY);
   },
+  // [추가 12/01 고은] 비밀번호 변경(F-01-04): 서버 PUT /api/members/me/password → 성공하면 저장된 로그인 정보 삭제
+  // 이유: 서버가 비밀번호를 바꾸면 이 회원의 토큰을 모두 무효로 함 → 지금 토큰도 더는 못 씀 → 다시 로그인
+  // 로그아웃 API는 부르지 않음 (토큰이 이미 무효라 불러도 401) · 실패하면 서버 문구를 그대로 던짐 (로그인 유지)
+  changePassword: async (form) => {
+    await memberApi.changeMyPassword(form);
+    clearLogin();
+    sessionStorage.removeItem(SESSION_KEY);
+  },
 };
