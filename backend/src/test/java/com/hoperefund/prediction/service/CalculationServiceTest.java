@@ -1,8 +1,10 @@
 package com.hoperefund.prediction.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.hoperefund.common.exception.BadRequestException;
 import com.hoperefund.common.exception.NoCriteriaException;
@@ -164,6 +166,14 @@ class CalculationServiceTest {
         @Override
         public CalculationResponseDTO findPrediction(long memberId, long predictionId) {
             return one;
+        }
+
+        // [추가 12/01 · F-09-02] 결과 번호 → 주인 회원번호 (등록 안 한 번호는 없는 결과)
+        final Map<Long, Long> owners = new HashMap<>();
+
+        @Override
+        public Long findPredictionOwner(long predictionId) {
+            return owners.get(predictionId);
         }
     }
 
@@ -463,6 +473,35 @@ class CalculationServiceTest {
     }
 
     @Test
+    @DisplayName("시뮬레이션: 기준 결과가 남의 것이면 같은 404 + 남의 데이터 표시 (DENIED 기록용)")
+    void simulateMarksOthersBaseAsOthersData() {
+        // Given: 3번 결과의 주인은 다른 회원(99)
+        predictionMapper.owners.put(3L, 99L);
+        // When
+        NotFoundException e =
+                assertThrows(
+                        NotFoundException.class,
+                        () -> service(true).simulate(81L, 2026, simulationRequest()));
+        // Then
+        assertTrue(e.isOthersData());
+        assertEquals(0, predictionMapper.predictionCount);
+    }
+
+    @Test
+    @DisplayName("시뮬레이션: 내 결과인데 연도만 다르면 그냥 404 (남의 데이터 아님)")
+    void simulateOwnBaseOfOtherYearIsPlainNotFound() {
+        // Given: 3번 결과는 내 것(81)이지만 2026년 결과로 등록되지 않음
+        predictionMapper.owners.put(3L, 81L);
+        // When
+        NotFoundException e =
+                assertThrows(
+                        NotFoundException.class,
+                        () -> service(true).simulate(81L, 2026, simulationRequest()));
+        // Then
+        assertFalse(e.isOthersData());
+    }
+
+    @Test
     @DisplayName("시뮬레이션: 저장이 켜져 있으면 시나리오 이름과 기준 결과 번호로 저장한다")
     void simulateSavesAsScenario() {
         // Given
@@ -521,7 +560,23 @@ class CalculationServiceTest {
     void getOneThrowsNotFoundWhenNotOwn() {
         // Given: 가짜 매퍼의 one이 null (본인 것이 아님)
         // When · Then
-        assertThrows(NotFoundException.class, () -> service(false).getOne(82L, 6L));
+        NotFoundException e =
+                assertThrows(NotFoundException.class, () -> service(false).getOne(82L, 6L));
+        // 주인을 등록하지 않음 = 정말 없는 결과 → 남의 데이터 표시 없음
+        assertFalse(e.isOthersData());
+    }
+
+    @Test
+    @DisplayName("이력: 남의 결과를 열면 같은 404 + 남의 데이터 표시 (DENIED 기록용)")
+    void getOneMarksOthersResultAsOthersData() {
+        // Given: 6번 결과의 주인은 다른 회원(81)
+        predictionMapper.owners.put(6L, 81L);
+        // When
+        NotFoundException e =
+                assertThrows(NotFoundException.class, () -> service(false).getOne(82L, 6L));
+        // Then
+        assertTrue(e.isOthersData());
+        assertEquals("계산 결과를 찾을 수 없어요", e.getMessage());
     }
 
     @Test

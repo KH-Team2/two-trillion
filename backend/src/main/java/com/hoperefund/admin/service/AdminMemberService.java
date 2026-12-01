@@ -123,13 +123,18 @@ public class AdminMemberService {
         writeAccessLog(currentAdminId, LIST_SCREEN + "/" + targetMemberId + "/role", ipAddress);
     }
 
+
     /**
-     * [추가 11/23 고은] ACCESS_LOG 한 줄 저장 (LoginService.writeAccessLog · F-21 recordView와 같은 규칙)
+     * [추가 11/23 고은] ACCESS_LOG에 관리자 접근 기록 1건 저장.
      *
-     * <ul>
-     *   <li>번호(MAX + 1)가 다른 요청과 겹치면(DuplicateKeyException) 한 번 더 시도해요
-     *   <li>그래도 실패하면 서버 로그만 남겨요 → 기록 실패 때문에 관리자 기능이 막히지 않게
-     * </ul>
+     * <p>LOG_ID는 AccessLogMapper.xml의 SEQ_ACCESS_LOG.NEXTVAL로 생성함.
+     * 기존 MAX(LOG_ID) + 1 방식의 번호 충돌 방지 재시도는 더 이상 필요하지 않음.
+     *
+     * <p>현재 AccessLogService.record()를 거치지 않고
+     * AccessLogMapper.insertAccessLog()를 직접 호출함.
+     *
+     * <p>기존 DuplicateKeyException 재시도 코드는 유지하고 있으며,
+     * 기록 저장에 실패하면 서버 로그를 남겨 관리자 기능이 중단되지 않도록 처리함.
      */
     private void writeAccessLog(Long adminId, String screen, String ipAddress) {
         for (int attempt = 1; attempt <= 2; attempt++) {

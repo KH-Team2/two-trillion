@@ -51,4 +51,11 @@ public interface ExpenseMapper {
      * @return 지운 업로드 행 수 (내 것이면 1, 없거나 남의 것이면 0)
      */
     int deleteMyUpload(@Param("uploadId") long uploadId, @Param("memberId") long memberId);
+
+    /**
+     * [추가 12/01 · F-09-02] 업로드 주인 회원번호 · 내 업로드 확인에 실패했을 때만 부름
+     *
+     * @return 주인 회원번호 (업로드가 없으면 null) · 로그인 회원과 다르면 남의 데이터 → DENIED 기록
+     */
+    Long findUploadOwner(@Param("uploadId") long uploadId);
 }

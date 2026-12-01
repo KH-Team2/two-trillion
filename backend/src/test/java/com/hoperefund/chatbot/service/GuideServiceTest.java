@@ -1,6 +1,7 @@
 package com.hoperefund.chatbot.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -17,7 +18,7 @@ import static org.mockito.Mockito.when;
 import com.hoperefund.chatbot.client.GuideClient;
 import com.hoperefund.chatbot.dto.GuideInputDTO;
 import com.hoperefund.chatbot.mapper.GuideMapper;
-import com.hoperefund.common.exception.BusinessException;
+import com.hoperefund.common.exception.NotFoundException;
 import java.lang.reflect.Proxy;
 import java.util.List;
 import java.util.Map;
@@ -102,12 +103,30 @@ class GuideServiceTest {
         assertTrue(service.recommend(1L, 101L).isEmpty());
     }
 
-    // 6. 계산 결과가 없으면 예외 발생
+    // 6. 계산 결과가 없으면 404 · 남의 데이터 표시 없음
+    // [수정 12/01 · F-09-02] BusinessException(NOT_FOUND) → NotFoundException (응답 코드 · 문구는 같음)
     @Test
     void rejectsMissingPrediction() {
-        var service = serviceWith(null);
+        GuideMapper mapper = mock(GuideMapper.class);
+        GuideService service = createService(mapper, mock(GuideClient.class));
+        when(mapper.findPredictionOwner(101L)).thenReturn(null);
 
-        assertThrows(BusinessException.class, () -> service.recommend(1L, 101L));
+        NotFoundException e =
+                assertThrows(NotFoundException.class, () -> service.recommend(1L, 101L));
+        assertFalse(e.isOthersData());
+    }
+
+    // 6-1. [추가 12/01 · F-09-02] 다른 회원의 계산 결과면 같은 404 + 남의 데이터 표시 (DENIED 기록용)
+    @Test
+    void rejectsOthersPredictionAsOthersData() {
+        GuideMapper mapper = mock(GuideMapper.class);
+        GuideService service = createService(mapper, mock(GuideClient.class));
+        when(mapper.findPredictionOwner(101L)).thenReturn(2L);
+
+        NotFoundException e =
+                assertThrows(NotFoundException.class, () -> service.recommend(1L, 101L));
+        assertTrue(e.isOthersData());
+        assertEquals(GuideServiceImpl.PREDICTION_NOT_FOUND, e.getMessage());
     }
 
     // 7. 이미 저장된 추천은 Gemma를 다시 호출하지 않음
