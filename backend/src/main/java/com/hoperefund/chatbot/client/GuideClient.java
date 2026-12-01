@@ -21,8 +21,7 @@ public class GuideClient {
             @Value("${chatbot.base-url}") String baseUrl,
             @Value("${chatbot.api-token}") String token,
             @Value("${chatbot.connect-timeout:3s}") Duration connectTimeout,
-            @Value("${chatbot.guide-read-timeout:60s}")
-                    Duration readTimeout) {
+            @Value("${chatbot.guide-read-timeout:60s}") Duration readTimeout) {
 
         if (token == null || token.isBlank()) {
             throw new IllegalStateException("CHATBOT_API_TOKEN이 설정되지 않았습니다.");

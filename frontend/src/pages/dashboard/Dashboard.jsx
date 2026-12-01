@@ -460,7 +460,7 @@ export default function Dashboard({
               <h3>
                 <Leaf size={18} /> 청년 혜택 자격진단
               </h3>
-              <Badge tone={m.youth.status === '미적용' ? 'gray' : 'amber'}>
+              <Badge tone={['미적용', '신청 안 함'].includes(m.youth.status) ? 'gray' : 'amber'}>
                 {reviewLabel(m.youth.status)}
               </Badge>
             </div>
@@ -484,7 +484,8 @@ export default function Dashboard({
             <div className="dash-group-fields">
               <div>
                 <small>성별</small>
-                <b>{data.gender}</b>
+                {/* [수정 12/01 · TT-215] 브라우저 입력값(data.gender) → 서버 그룹 통계의 성별 (빈칸 방지) */}
+                <b>{m.gender}</b>
               </div>
               <div>
                 <small>연령대</small>

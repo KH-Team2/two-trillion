@@ -67,6 +67,7 @@ class MemberWithdrawalServiceTest {
 
         verify(memberMapper).withdrawMember(MEMBER_ID);
         verify(tokenService).logout(TOKEN);
+        verify(tokenService).revokeAll(MEMBER_ID); // [추가 12/01 고은] 다른 기기 토큰도 무효
     }
 
     // 비밀번호 틀림 → 400 CURRENT_PASSWORD_MISMATCH · 탈퇴 · 로그아웃 안 함
@@ -78,6 +79,7 @@ class MemberWithdrawalServiceTest {
         assertError(e, HttpStatus.BAD_REQUEST, code, "비밀번호가 맞지 않아요");
         verify(memberMapper, never()).withdrawMember(anyLong());
         verify(tokenService, never()).logout(any());
+        verify(tokenService, never()).revokeAll(anyLong()); // [추가 12/01 고은]
     }
 
     // 72바이트가 넘는 비밀번호 → BCrypt 오류 대신 "틀린 비밀번호"
@@ -122,5 +124,19 @@ class MemberWithdrawalServiceTest {
 
         verify(memberMapper).withdrawMember(MEMBER_ID);
         verify(tokenService, never()).logout(any());
+    }
+
+    // [추가 12/01 고은] 대표 관리자(기본 1001)는 탈퇴 불가 → 409 PROTECTED_ADMIN · 탈퇴 · 토큰 무효 안 함
+    @Test
+    void withdrawProtectedAdminIsBlocked() {
+        long adminId = 1001L;
+        given(memberMapper.selectPassword(adminId)).willReturn(passwordEncoder.encode(PASSWORD));
+
+        Throwable e = catchThrowable(() -> service.withdraw(adminId, request(PASSWORD), TOKEN));
+
+        assertError(e, HttpStatus.CONFLICT, "PROTECTED_ADMIN", "대표 관리자 계정은 탈퇴할 수 없어요");
+        verify(memberMapper, never()).withdrawMember(anyLong());
+        verify(tokenService, never()).logout(any());
+        verify(tokenService, never()).revokeAll(anyLong());
     }
 }

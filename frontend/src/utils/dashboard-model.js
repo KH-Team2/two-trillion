@@ -19,9 +19,13 @@ export function yearOf(date) {
 export function youthStatus(data) {
   return ['미해당', '아니요'].includes(data.sme)
     ? {
-        status: '비해당',
+        // [수정 12/01 · TT-215] 「비해당」 → 「신청 안 함」
+        // 이유: 이 값은 감면 신청 여부(아니요)라서 자격 판정이 아님 · 「비해당」으로 쓰면 혜택 진단 화면의 판정
+        //   (예: 입사일이 없어 「정보 부족」)과 달라 보였음 · 자격은 혜택 진단 화면(서버 판정)에서 확인
+        status: '신청 안 함',
         // [수정 11/19 TT-124] 「실제 자격 심사는 연결되지 않았습니다」 삭제 (서버 혜택 진단 F-03-02 · 계산도 진단 결과로 감면 적용)
-        reason: '감면 신청을 「아니요」로 입력해 감면 없이 계산합니다.',
+        reason:
+          '감면 신청을 「아니요」로 입력해 감면 없이 계산했어요. 감면 자격은 [자격진단 상세 확인]에서 볼 수 있어요.',
       }
     : {
         status: '확인 필요',
@@ -86,6 +90,7 @@ export function dashboardModel(data, transactions, result, groupStats = null) {
     other,
     needsReview: rows.length,
     youth: youthStatus(data),
+    gender: groups.gender,
     ageGroup: groups.ageGroup,
     salaryGroup: groups.salaryGroup,
     statYear: groups.statYear,

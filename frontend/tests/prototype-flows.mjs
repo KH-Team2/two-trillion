@@ -172,6 +172,27 @@ assert.equal(serverGroups.rows[0].label, '여성 40대 평균');
 assert.equal(serverGroups.rows[0].decidedTax, 2274940);
 assert.equal(serverGroups.rows[0].expectedRefund, 577207);
 assert.equal(serverGroups.ageGroup, '40대');
+// [추가 12/01 · TT-215] 대시보드 성별 칸: 서버 그룹 이름의 성별 우선 (화면 입력값 남성이어도 서버가 여성이면 여성)
+assert.equal(serverGroups.gender, '여성');
+// 화면 입력값이 비어 있어도 서버 그룹이 있으면 빈칸이 아님
+assert.equal(
+  groupComparison({ ...initial, gender: '' }, serverResult, {
+    taxYear: 2026,
+    ageGroup: { statYear: 2024, groupLabel: '남성 20대 이하' },
+    salaryGroup: null,
+  }).gender,
+  '남성',
+);
+// 서버 그룹도 화면 입력값도 없으면 안내 문구
+assert.equal(
+  groupComparison({ ...initial, gender: '' }, serverResult).gender,
+  '성별 정보 확인 필요',
+);
+// 청년 혜택 카드: 감면 신청 「아니요」는 자격 판정(비해당)이 아니라 「신청 안 함」
+assert.equal(
+  dashboardModel({ ...initial, sme: '아니요' }, [], serverResult).youth.status,
+  '신청 안 함',
+);
 // 서버가 못 찾은 그룹(null)은 화면 입력값으로 대신 찾지 않아요
 assert.equal(serverGroups.salaryGroup, '총급여 구간 없음');
 assert.equal(serverGroups.rows[2].decidedTax, null);

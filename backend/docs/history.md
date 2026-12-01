@@ -17,6 +17,22 @@
 - **변경 사유**: 남의 데이터는 404 로 숨기지만(api-rules) 명세 F-09-02 「위반 시 DENIED 기록」이 빠져 있었음 · 0건이면 「없음」과 「남의 것」을 구분하지 못해 기록이 없었음
 - **검증 결과**: `./mvnw spotless:check` 통과 · `./mvnw -B verify` 385개 통과 · BUILD SUCCESS · DB 연결 실제 확인(주인 조회 SQL) 미검증 · `api-rules.md` 는 수정하지 않음
 
+### [2026-12-01] 비밀번호 변경 · 탈퇴 후 토큰 전부 만료 · 대표 관리자 탈퇴 · 권한 해제 차단 (TT-217 · F-01-04 · F-01-05 · F-01-06)
+- **작업 내용**:
+  - `common/service/TokenService`: 회원별 기준 시각 `revokedBefore`(메모리) · `revokeAll(memberId)` 추가 → `verify`가 그 시각과 같거나 앞에 발급된 토큰(iat 초 단위)을 무효로 봄 · 기준 시각 + 유효시간이 지나면 목록에서 지움
+  - `member/service/MemberProfileService.changePassword`: 저장 뒤 `revokeAll` (지금 토큰 포함 · 다른 기기 토큰도 무효)
+  - `member/service/MemberWithdrawalService.withdraw`: 지금 토큰 로그아웃 + `revokeAll` · 대표 관리자는 409 `PROTECTED_ADMIN` 「대표 관리자 계정은 탈퇴할 수 없어요」
+  - `admin/service/AdminMemberService.updateMemberRole`: 대표 관리자를 USER로 내리면 409 `PROTECTED_ADMIN` 「대표 관리자의 권한은 해제할 수 없어요」 (본인이 내리면 기존 `SELF_DEMOTE`가 먼저)
+  - `application.yml` `admin.protected-member-id: ${PROTECTED_ADMIN_ID:1001}` (더미데이터 기준 1001) · `.env.example`에 선택 항목 추가
+  - 테스트: `TokenServiceTest` 2건 · `MemberWithdrawalServiceTest` 1건 · `AdminMemberServiceTest` 1건 추가 · `MemberProfileServiceTest` 생성자 · 확인 줄 수정
+  - API · DB 변경 없음
+- **변경 사유**: 2026-11-28 tasks.md 미반영 항목(비밀번호 변경 · 탈퇴 후 토큰 · 관리자 탈퇴) · 기존에는 탈퇴해도 지금 토큰 1개만 막고 비밀번호 변경은 토큰을 막지 않았음 · 관리자가 0명이 되는 것 방지
+  - 기준 시각은 ERD에 칸이 없어 로그아웃 목록처럼 서버 메모리에 둠 (DB 변경 마감) → 서버를 다시 켜면 그 전 토큰이 만료(최대 2시간)까지 다시 통과함
+- **검증 결과**: `./mvnw verify` 364건 통과 · BUILD SUCCESS (추가 테스트 4건 포함) · Talend API Tester로 확인 (테스트 회원 · 대표 관리자 1001):
+  - 비밀번호 변경 200 → 변경 전 토큰 2개 모두 401 · 새 비밀번호 로그인 200 · 현재 비밀번호 틀림 400 `CURRENT_PASSWORD_MISMATCH` 뒤 토큰 유지(200)
+  - 탈퇴 200 → 다른 기기(두 번째 로그인) 토큰 401
+  - 1001 탈퇴 409 `PROTECTED_ADMIN`(토큰 유지) · 다른 관리자가 1001 권한 해제 409 `PROTECTED_ADMIN` · 1001 본인 해제 409 `SELF_DEMOTE` · 다른 관리자 해제 200
+
 ### [2026-11-28] develop 반영 · 관리자 접근 기록 중복 정리 (F-09-01)
 - **작업 내용**:
   - develop 병합: `LoginService` 결과 상수를 `AccessLogService.SUCCESS · FAIL · DENIED`로 통일 · IP 차단 확인(`isIpBlocked`)은 `AccessLogService.countIpBlockTriggers`로 연결 · `api-rules.md` 403 · 429 줄 정리

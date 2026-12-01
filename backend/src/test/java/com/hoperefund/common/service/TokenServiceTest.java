@@ -104,6 +104,35 @@ class TokenServiceTest {
         assertThat(tokenService.verify(other)).isPresent();
     }
 
+    // [추가 12/01 고은] 비밀번호 변경 · 탈퇴(revokeAll) → 그 회원의 기존 토큰은 모두 무효 · 다른 회원 토큰은 그대로
+    @Test
+    void revokeAllBlocksEveryOldTokenOfThatMember() {
+        String phone = tokenService.issue(3L, "hope_user", "USER").token();
+        String laptop = tokenService.issue(3L, "hope_user", "USER").token();
+        String otherMember = tokenService.issue(4L, "other_user", "USER").token();
+
+        now.set(now.get().plusSeconds(10));
+        tokenService.revokeAll(3L);
+
+        assertThat(tokenService.verify(phone)).isEmpty();
+        assertThat(tokenService.verify(laptop)).isEmpty();
+        assertThat(tokenService.verify(otherMember)).isPresent();
+    }
+
+    // [추가 12/01 고은] 무효 처리 뒤 1초 이상 지나 다시 로그인한 토큰은 통과 · 같은 초에 받은 토큰은 막힘
+    @Test
+    void tokenIssuedAfterRevokeIsValid() {
+        now.set(Instant.parse("2026-11-16T00:00:00.300Z"));
+        tokenService.revokeAll(3L);
+        String sameSecond = tokenService.issue(3L, "hope_user", "USER").token();
+
+        now.set(Instant.parse("2026-11-16T00:00:01.000Z"));
+        String nextSecond = tokenService.issue(3L, "hope_user", "USER").token();
+
+        assertThat(tokenService.verify(sameSecond)).isEmpty();
+        assertThat(tokenService.verify(nextSecond)).isPresent();
+    }
+
     // 비밀키가 없거나 32바이트보다 짧으면 서버가 켜지지 않는다
     @Test
     void shortOrMissingSecretFailsToStart() {

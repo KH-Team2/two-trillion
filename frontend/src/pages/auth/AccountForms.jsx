@@ -738,7 +738,14 @@ export function WithdrawAccount({ onDone }) {
               await accountService.withdraw(String(f.get('password') || ''));
               onDone();
             } catch (err) {
-              setError(err.message);
+              // [추가 12/01 고은] 대표 관리자(409 PROTECTED_ADMIN)는 알림 창(alert)으로 알림
+              //   이유: 화면 아래 작은 글씨로는 못 보고 지나치기 쉬워서 · 다른 오류는 지금처럼 폼 아래에 표시
+              //   alert(문구): 확인 버튼이 있는 브라우저 알림 창 · 서버 문구를 그대로 보여 줌
+              if (err.code === 'PROTECTED_ADMIN') {
+                alert(err.message);
+              } else {
+                setError(err.message);
+              }
             } finally {
               setBusy(false);
             }
