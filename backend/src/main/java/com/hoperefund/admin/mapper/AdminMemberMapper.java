@@ -1,24 +1,11 @@
 package com.hoperefund.admin.mapper;
 
-<<<<<<< HEAD
-=======
 import com.hoperefund.admin.dto.AdminMemberRoleTargetDto;
 import com.hoperefund.admin.dto.MaskedMemberResponseDto;
->>>>>>> db68705e28145ea518a7b85159408da8ab05e40f
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-<<<<<<< HEAD
-/**
- * F-20: 회원 목록 조회 및 권한 관리 MyBatis 매퍼 인터페이스
- */
-@Mapper
-public interface AdminMemberMapper {
-
-
-    // 회원 권한(ROLE) 및 수정일시(UPDATED_AT) 업데이트
-=======
 @Mapper
 public interface AdminMemberMapper {
     /* F-20: 회원 및 권한 관리 */
@@ -41,6 +28,5 @@ public interface AdminMemberMapper {
     //   이유: 목록 상자에서 성별을 빼서, 검사용 칸(권한 · 상태 · 성별)만 읽는 쿼리로 나눔
     AdminMemberRoleTargetDto selectRoleTarget(@Param("memberId") Long memberId);
 
->>>>>>> db68705e28145ea518a7b85159408da8ab05e40f
     int updateMemberRole(@Param("memberId") Long memberId, @Param("role") String role);
 }

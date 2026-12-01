@@ -1,21 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
-<<<<<<< HEAD
-<mapper namespace="com.hoperefund.admin.mapper.AdminAccessLogMapper">
-
-    <!-- 공통 검색 조건: 시작일, 종료일(당일 포함을 위해 + 1일 미만), IP 부분 일치 -->
-    <sql id="accessLogWhere">
-        <where>
-            <if test="startDate != null">
-                AND ACCESSED_AT &gt;= #{startDate}
-            </if>
-            <if test="endDate != null">
-                AND ACCESSED_AT &lt; #{endDate} + 1
-            </if>
-            <if test="ipAddress != null and ipAddress != ''">
-                AND IP_ADDRESS LIKE '%' || #{ipAddress} || '%'
-=======
 <!--
     접근 기록(ACCESS_LOG) 관리자 조회 SQL · 값은 #{}로만 넣는다
     [수정 11/20] 첫 줄에 <?xml ...?> 선언 추가 · 이유: 다른 매퍼 XML과 모양 맞춤
@@ -41,36 +26,10 @@
             </if>
             <if test="ipAddress != null and ipAddress != ''">
                 AND A.IP_ADDRESS LIKE '%' || #{ipAddress} || '%'
->>>>>>> aad4652af0ed7a61c0d2e67402c6a605f34e7053
             </if>
         </where>
     </sql>
 
-<<<<<<< HEAD
-    <!-- F-21: 접근 기록 목록 페이징 조회 -->
-    <select id="selectAccessLogs" resultType="com.hoperefund.admin.dto.AccessLogResponseDto">
-        SELECT
-            ACCESS_ID AS accessId,
-            MEMBER_ID AS memberId,
-            SCREEN AS screen,
-            ACCESSED_AT AS accessedAt,
-            IP_ADDRESS AS ipAddress,
-            RESULT AS result
-        FROM ACCESS_LOG
-        <include refid="accessLogWhere"/>
-        ORDER BY ACCESS_ID DESC
-        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
-    </select>
-
-    <!-- F-21: 조건별 전체 데이터 수 조회 -->
-    <select id="countAccessLogs" resultType="long">
-        SELECT COUNT(*)
-        FROM ACCESS_LOG
-        <include refid="accessLogWhere"/>
-    </select>
-
-</mapper>
-=======
     <!--
         F-21: 접근 기록 및 로그인 실패 모니터링 조회 (최신순 · 페이지)
         [수정 11/20] PR #45 리뷰 반영
@@ -117,4 +76,3 @@
     </select>
 
 </mapper>
->>>>>>> aad4652af0ed7a61c0d2e67402c6a605f34e7053

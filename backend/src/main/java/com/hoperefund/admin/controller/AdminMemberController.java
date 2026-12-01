@@ -1,7 +1,7 @@
 package com.hoperefund.admin.controller;
 
 import com.hoperefund.admin.dto.MaskedMemberResponseDto;
-import com.hoperefund.admin.dto.MemberRoleUpdateDto;
+import com.hoperefund.admin.dto.MemberRoleUpdateDTO;
 import com.hoperefund.admin.service.AdminMemberService;
 import com.hoperefund.common.dto.ApiResponse;
 import com.hoperefund.common.dto.PageMeta;
@@ -36,9 +36,6 @@ public class AdminMemberController {
      * ③ role · status는 정해진 값만 (@Pattern) · 틀리면 400
      * ④ 조회할 때마다 「누가 · 어느 IP에서 봤는지」 ACCESS_LOG에 기록 (명세 F-08-02 비고)
      */
-<<<<<<< HEAD
-
-=======
     @GetMapping
     public ApiResponse<List<MaskedMemberResponseDto>> getMemberList(
             // [추가 11/23 고은] 로그인 토큰에서 꺼낸 관리자 회원 번호 (기록의 MEMBER_ID)
@@ -76,12 +73,11 @@ public class AdminMemberController {
     @PutMapping("/{id}/role")
     public ApiResponse<Void> updateMemberRole(
             @PathVariable("id") Long memberId,
-            @Valid @RequestBody MemberRoleUpdateDto requestDto,
+            @Valid @RequestBody MemberRoleUpdateDTO requestDto,
             @AuthenticationPrincipal Long currentAdminId, // 현재 로그인한 관리자 ID (토큰에서)
             HttpServletRequest request) {
         adminMemberService.updateMemberRole(
                 memberId, requestDto.getRole(), currentAdminId, request.getRemoteAddr());
         return ApiResponse.ok(null);
     }
->>>>>>> db68705e28145ea518a7b85159408da8ab05e40f
 }

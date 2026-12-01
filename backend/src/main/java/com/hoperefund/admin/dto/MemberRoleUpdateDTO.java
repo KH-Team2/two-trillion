@@ -7,7 +7,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class MemberRoleUpdateDto {
+public class MemberRoleUpdateDTO {
     /* F-20: 회원 권한 변경 요청 DTO*/
 
     // [수정 11/23 고은] @NotBlank · @Pattern 추가

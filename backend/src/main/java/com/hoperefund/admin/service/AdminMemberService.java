@@ -1,27 +1,11 @@
 package com.hoperefund.admin.service;
 
-<<<<<<< HEAD
-import java.util.List;
-
-import org.springframework.dao.DataAccessException;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-=======
 import com.hoperefund.admin.dto.AdminMemberRoleTargetDto;
->>>>>>> db68705e28145ea518a7b85159408da8ab05e40f
 import com.hoperefund.admin.dto.MaskedMemberResponseDto;
 import com.hoperefund.admin.mapper.AdminMemberMapper;
 import com.hoperefund.common.exception.BusinessException;
 import com.hoperefund.common.exception.NotFoundException;
 import com.hoperefund.common.mapper.AccessLogMapper;
-<<<<<<< HEAD
-
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-=======
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,7 +14,6 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
->>>>>>> db68705e28145ea518a7b85159408da8ab05e40f
 
 @Slf4j // [추가 11/23 고은] log.error(...)로 서버 기록을 남기려고 (F-21 · LoginService와 같은 방식)
 @Service
@@ -56,9 +39,6 @@ public class AdminMemberService {
     // [수정 11/23 고은] ① page를 0부터 → 1부터 (팀 공통 PageMeta) · offset = (page - 1) * size
     //                   ② status(계정 상태) 조건 추가
     //                   ③ 읽기만 하니까 @Transactional(readOnly = true)
-<<<<<<< HEAD
-    
-=======
     @Transactional(readOnly = true)
     public List<MaskedMemberResponseDto> getMaskedMemberList(
             String keyword, String role, String status, int page, int size) {
@@ -72,7 +52,6 @@ public class AdminMemberService {
         return adminMemberMapper.countMembers(keyword, role, status);
     }
 
->>>>>>> db68705e28145ea518a7b85159408da8ab05e40f
     // [추가 11/23 고은] 관리자가 회원 목록을 본 것을 ACCESS_LOG에 남겨요 (명세 F-08-02 비고)
     @Transactional
     public void recordView(Long adminId, String ipAddress) {
@@ -87,9 +66,6 @@ public class AdminMemberService {
     //           → 팀 공통 예외를 던져야 화면이 { success:false, error:{code, message} } 모양으로 받아요
     //   - ipAddress 매개변수 추가 · 이유: 명세 F-01-06 ④ 「변경 작업을 ACCESS_LOG에 기록」
     @Transactional
-<<<<<<< HEAD
-     /**
-=======
     public void updateMemberRole(
             Long targetMemberId, String newRole, Long currentAdminId, String ipAddress) {
         AdminMemberRoleTargetDto targetUser = adminMemberMapper.selectRoleTarget(targetMemberId);
@@ -133,7 +109,6 @@ public class AdminMemberService {
     }
 
     /**
->>>>>>> db68705e28145ea518a7b85159408da8ab05e40f
      * [추가 11/23 고은] ACCESS_LOG 한 줄 저장 (LoginService.writeAccessLog · F-21 recordView와 같은 규칙)
      *
      * <ul>
