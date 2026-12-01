@@ -28,8 +28,15 @@ export function ExpenseUpload({ rows, meta, onChange }) {
     [fallback, setFallback] = useState(''),
     // [수정 11/17 고은] 결제수단 선택 창 상태 (TT-113)
     // null이면 창 닫힘 · {fileName, answer}면 창 열림 (answer: 사용자가 고른 값을 업로드 쪽에 돌려주는 함수)
-    [payAsk, setPayAsk] = useState(null);
+    [payAsk, setPayAsk] = useState(null),
+    // [추가 12/01 고은] 선택 삭제용 상태
+    // picked: 선택한 파일 id 목록 (예: ['12', '15']) · deleting: 삭제하는 중이면 true (버튼 두 번 누름 방지)
+    [picked, setPicked] = useState([]),
+    [deleting, setDeleting] = useState(false);
   const files = uploadFiles(meta, rows);
+  // [추가 12/01 고은] 선택한 id 중 지금 목록에 있는 파일만 (목록을 다시 불러와 사라진 id는 세지 않음)
+  const pickedFiles = files.filter((f) => picked.includes(f.id));
+  const locked = busy || deleting; // 업로드 중이거나 삭제 중이면 선택 · 삭제를 잠금
 
   // ───────── [추가 11/17 고은] TT-115: 화면이 열릴 때 서버 업로드 이력 불러오기 ─────────
   // 이유: 브라우저에 남은 목록은 다른 PC · 다른 브라우저에서 올린 것과 다를 수 있고,
@@ -161,6 +168,74 @@ export function ExpenseUpload({ rows, meta, onChange }) {
       meta,
     );
   };
+
+  // ───────── [추가 12/01 고은] 파일 선택 · 삭제 ─────────
+
+  /** 선택돼 있으면 빼고, 아니면 넣기 */
+  const togglePick = (id) => {
+    if (locked) return;
+    // setPicked((prev) => ...): 직전 값(prev)을 받아 새 목록을 만듦
+    setPicked((prev) => (prev.includes(id) ? prev.filter((v) => v !== id) : [...prev, id]));
+  };
+
+  /**
+   * 파일 여러 개(1개 포함)를 삭제 · 「파일 삭제」와 「선택 삭제」가 같이 씀
+   * [수정 12/01 고은] 원래 「파일 삭제」 버튼 안에 있던 서버 삭제 코드를 여기로 옮김
+   *   이유: 선택 삭제도 똑같은 처리가 필요해서 한 곳에 모음
+   * 서버 삭제 API는 업로드 1건씩이라 for 반복문으로 하나씩 지움
+   * 실패한 파일은 화면에 남기고 안내, 나머지는 계속 삭제
+   */
+  const deleteFiles = async (targets) => {
+    setError('');
+    setDeleting(true);
+    const removedIds = [],
+      failures = [];
+    for (const file of targets) {
+      if (file.serverSaved) {
+        try {
+          await deleteUpload(file.id); // 성공하면 200 (data: null) → 다음 줄로
+        } catch (err) {
+          // NOT_FOUND: 이미 서버에서 지워진 업로드 → 화면에서만 마저 지우면 됨
+          // 그 밖의 오류: 서버에 남아 있으므로 화면에서도 지우지 않고 안내
+          if (err.code !== 'NOT_FOUND') {
+            failures.push(`${file.name}: 삭제하지 못했어요. ${err.message}`);
+            continue; // 이 파일은 건너뛰고 다음 파일로
+          }
+        }
+      }
+      removedIds.push(file.id);
+    }
+    if (removedIds.length) {
+      // 지워진 파일을 하나씩 뺀 결과를 모아서, 화면에는 마지막에 한 번만 반영
+      let nextRows = rows,
+        nextFiles = files;
+      for (const id of removedIds) {
+        const next = removeUpload(nextRows, nextFiles, id);
+        nextRows = next.rows;
+        nextFiles = next.meta?.files ?? []; // 남은 파일이 없으면 meta가 null → 빈 목록
+      }
+      onChange(nextRows, makeMeta(nextFiles));
+      setPicked((prev) => prev.filter((id) => !removedIds.includes(id)));
+    }
+    setError(failures.join('\n'));
+    setDeleting(false);
+  };
+
+  /** 「선택 삭제」 버튼: 한 번만 확인한 뒤 선택한 파일을 모두 삭제 */
+  const deletePicked = () => {
+    // reduce: 선택한 파일들의 거래 건수를 하나로 더함 (0부터 시작)
+    const count = pickedFiles.reduce(
+      (sum, f) => sum + rows.filter((r) => (r.uploadId || 'legacy') === f.id).length,
+      0,
+    );
+    if (
+      !window.confirm(
+        `선택한 파일 ${pickedFiles.length}개에서 등록한 거래 ${count}건을 모두 삭제하시겠습니까? 서버에 저장된 거래도 지워지고 세액 계산에서 빠집니다. 선택하지 않은 파일의 거래는 유지됩니다.`,
+      )
+    )
+      return;
+    deleteFiles(pickedFiles);
+  };
   return (
     <div className="inline-note upload-inline">
       <h3>카드·현금영수증 거래내역 업로드</h3>
@@ -206,7 +281,7 @@ export function ExpenseUpload({ rows, meta, onChange }) {
             type="file"
             multiple
             accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
-            disabled={busy}
+            disabled={locked} // [수정 12/01 고은] 삭제 중에도 업로드를 막음 (목록이 서로 덮어써지지 않게)
             onChange={async (e) => {
               const input = e.target,
                 selected = Array.from(input.files || []);
@@ -335,6 +410,42 @@ export function ExpenseUpload({ rows, meta, onChange }) {
       )}
       <h4>업로드 파일 관리 · {files.length}개</h4>
       {!files.length && <p>등록된 파일이 없습니다. 새 파일을 추가해도 기존 파일은 유지됩니다.</p>}
+      {/* [추가 12/01 고은] 전체 선택 · 전체 해제 · 선택 삭제 버튼
+          전체 선택 · 전체 해제: 하나라도 선택하면 나타남 · 선택 삭제: 항상 보이고 선택해야 눌림
+          조건 && (태그): 조건이 참일 때만 화면에 그림 · <>...</>: 버튼 두 개를 하나로 묶음
+          type="button": 입력 폼(<form>) 안이라, 없으면 누를 때 「다음 단계」처럼 제출됨 */}
+      {files.length > 0 && (
+        <div className="actions">
+          {pickedFiles.length > 0 && (
+            <>
+              <button
+                type="button"
+                className="btn secondary"
+                disabled={locked}
+                onClick={() => setPicked(files.map((f) => f.id))}
+              >
+                전체 선택
+              </button>
+              <button
+                type="button"
+                className="btn secondary"
+                disabled={locked}
+                onClick={() => setPicked([])} // 빈 목록 = 아무것도 선택 안 함
+              >
+                전체 해제
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            className="btn danger"
+            disabled={!pickedFiles.length || locked}
+            onClick={deletePicked}
+          >
+            선택 삭제
+          </button>
+        </div>
+      )}
       <div className="upload-files">
         {files.map((file) => {
           const fileRows = rows.filter((r) => (r.uploadId || 'legacy') === file.id),
@@ -347,10 +458,30 @@ export function ExpenseUpload({ rows, meta, onChange }) {
               : unknown || pending
                 ? '확인 필요'
                 : '업로드 완료';
+          const isPicked = picked.includes(file.id); // [추가 12/01 고은] 선택한 카드인지
           return (
-            <article className="upload-file" key={file.id}>
+            // [수정 12/01 고은] 카드를 누르면 선택 / 다시 누르면 해제 · 선택하면 selected 클래스(파란 테두리)
+            <article
+              className={'upload-file' + (isPicked ? ' selected' : '')}
+              key={file.id}
+              onClick={(e) => {
+                // 카드 안의 버튼 · 선택창 · 중복 안내를 누른 것은 카드 선택으로 치지 않음
+                // closest(...): 누른 요소부터 바깥쪽으로 올라가며 해당하는 태그가 있는지 찾음
+                if (e.target.closest('button, label, select, .duplicate-note')) return;
+                togglePick(file.id);
+              }}
+            >
               <div className="card-heading">
-                <b>{file.name}</b>
+                {/* [수정 12/01 고은] 파일 이름을 버튼으로 감쌈 · 이유: 마우스 없이 키보드(Tab → Enter)로도 선택
+                    aria-pressed: 화면 읽기 프로그램에 선택 상태를 알려 줌 */}
+                <button
+                  type="button"
+                  className="upload-file-name"
+                  aria-pressed={isPicked}
+                  onClick={() => togglePick(file.id)}
+                >
+                  <b>{file.name}</b>
+                </button>
                 <span className={'tag ' + (status === '업로드 완료' ? 'green' : 'amber')}>
                   {status}
                 </span>
@@ -428,27 +559,16 @@ export function ExpenseUpload({ rows, meta, onChange }) {
                 className="text-btn danger"
                 // [수정 11/17 고은] 서버에 저장된 업로드면 서버에서도 지움 (TT-115)
                 // 이유: 화면에서만 지우면 DB(EXPENSE)에 남아 세액 계산에 계속 들어감
-                onClick={async () => {
+                // [수정 12/01 고은] 실제 삭제는 위 deleteFiles가 함 · 업로드/삭제 중에는 못 누름
+                disabled={locked}
+                onClick={() => {
                   if (
                     !window.confirm(
                       `${file.name}에서 등록한 거래 ${fileRows.length}건을 모두 삭제하시겠습니까? 서버에 저장된 거래도 지워지고 세액 계산에서 빠집니다. 다른 파일의 거래는 유지됩니다.`,
                     )
                   )
                     return;
-                  if (file.serverSaved) {
-                    try {
-                      await deleteUpload(file.id); // 성공하면 200 (data: null) → 다음 줄로 · [수정 11/23 고은] 204 → 200
-                    } catch (err) {
-                      // NOT_FOUND: 이미 서버에서 지워진 업로드 → 화면에서만 마저 지우면 됨
-                      // 그 밖의 오류: 서버에 남아 있으므로 화면에서도 지우지 않고 안내
-                      if (err.code !== 'NOT_FOUND') {
-                        setError(`${file.name}: 삭제하지 못했어요. ${err.message}`);
-                        return;
-                      }
-                    }
-                  }
-                  const next = removeUpload(rows, files, file.id);
-                  onChange(next.rows, next.meta);
+                  deleteFiles([file]);
                 }}
               >
                 파일 삭제
