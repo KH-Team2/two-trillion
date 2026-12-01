@@ -156,4 +156,18 @@ class AdminMemberServiceTest {
         verify(accessLogMapper, times(2))
                 .insertAccessLog(ADMIN_ID, "/api/admin/members", IP, "SUCCESS");
     }
+
+    // [추가 12/01 고은] 다른 관리자(1002)가 대표 관리자(1001)를 USER로 내리면 409 PROTECTED_ADMIN
+    @Test
+    @DisplayName("대표 관리자를 USER로 내리면 409 PROTECTED_ADMIN · DB · 기록 안 바뀜")
+    void protectedAdminCannotBeDemoted() {
+        when(adminMemberMapper.selectRoleTarget(1001L))
+                .thenReturn(target(1001L, "ADMIN", "ACTIVE", "M"));
+
+        assertThatThrownBy(() -> adminMemberService.updateMemberRole(1001L, "USER", 1002L, IP))
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("code", "PROTECTED_ADMIN");
+        verify(adminMemberMapper, never()).updateMemberRole(anyLong(), anyString());
+        verify(accessLogMapper, never()).insertAccessLog(any(), anyString(), any(), anyString());
+    }
 }

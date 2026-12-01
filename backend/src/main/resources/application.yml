@@ -92,6 +92,12 @@ jwt:
   secret: ${JWT_SECRET:}
   expiration: ${JWT_EXPIRATION:2h}
 
+# [추가 12/01] 대표 관리자 회원번호 · 이 회원은 탈퇴 · 관리자 권한 해제를 막는다 (관리자 최소 1명)
+# 더미데이터 기준 1001 · DB마다 번호가 다르면 .env에 PROTECTED_ADMIN_ID 로 바꾼다
+# (MemberWithdrawalService · AdminMemberService)
+admin:
+  protected-member-id: ${PROTECTED_ADMIN_ID:1001}
+
 # Python 계산 서버 연결 설정
 # prediction/client/HttpCalcClient가 사용 (X-Calc-Token 헤더 · 연결·응답 제한 시간)
 calc:

@@ -12,6 +12,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.hoperefund.common.exception.BusinessException;
+import com.hoperefund.common.service.TokenService;
 import com.hoperefund.member.dto.MemberProfileDTO;
 import com.hoperefund.member.dto.MemberProfileRequestDTO;
 import com.hoperefund.member.dto.MemberProfileResponseDTO;
@@ -42,12 +43,15 @@ class MemberProfileServiceTest {
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     private MemberMapper memberMapper;
+    private TokenService tokenService; // [추가 12/01 고은] 비밀번호 변경 뒤 토큰 무효 확인용
     private MemberProfileService service;
 
     @BeforeEach
     void setUp() {
         memberMapper = mock(MemberMapper.class);
-        service = new MemberProfileService(memberMapper, passwordEncoder);
+        // [수정 12/01 고은] 생성자에 TokenService 가 추가돼서 가짜(mock)를 넣음
+        tokenService = mock(TokenService.class);
+        service = new MemberProfileService(memberMapper, passwordEncoder, tokenService);
         String currentHash = passwordEncoder.encode(CURRENT_PASSWORD);
         given(memberMapper.selectProfile(MEMBER_ID)).willReturn(profileRow());
         given(memberMapper.selectPassword(MEMBER_ID)).willReturn(currentHash);
@@ -177,6 +181,8 @@ class MemberProfileServiceTest {
         verify(memberMapper).updatePassword(eq(MEMBER_ID), saved.capture());
         assertThat(saved.getValue()).isNotEqualTo(NEW_PASSWORD);
         assertThat(passwordEncoder.matches(NEW_PASSWORD, saved.getValue())).isTrue();
+        // [추가 12/01 고은] 저장 뒤 그 회원의 기존 토큰을 모두 무효로
+        verify(tokenService).revokeAll(MEMBER_ID);
     }
 
     // 현재 비밀번호 틀림 → 400 CURRENT_PASSWORD_MISMATCH · 저장 안 함
@@ -188,6 +194,7 @@ class MemberProfileServiceTest {
         String code = "CURRENT_PASSWORD_MISMATCH";
         assertError(e, HttpStatus.BAD_REQUEST, code, "현재 비밀번호가 맞지 않아요");
         verify(memberMapper, never()).updatePassword(anyLong(), anyString());
+        verify(tokenService, never()).revokeAll(anyLong()); // [추가 12/01 고은] 실패하면 토큰은 그대로
     }
 
     // 새 비밀번호 확인 불일치 → 400 · 저장 안 함

@@ -69,12 +69,14 @@ export function validateTaxData(d) {
     (d.children ?? 0) > d.family
   )
     return '20세 이하 자녀 수는 추가 부양가족 수(본인 제외) 이하여야 합니다.';
+  // [수정 12/01 고은] 최대 120 → 999 · 이유: DB(MILITARY_MONTHS NUMBER(3)) · 서버 검사(@Max 999) ·
+  //   마이페이지(member-api.js)와 같게 맞춤 (계산에서 인정하는 최대 72개월은 계산 서버가 따로 처리)
   if (
     !Number.isInteger(d.militaryMonths ?? 0) ||
     (d.militaryMonths ?? 0) < 0 ||
-    (d.militaryMonths ?? 0) > 120
+    (d.militaryMonths ?? 0) > 999
   )
-    return '군 복무 개월 수는 0~120 사이의 정수로 입력해주세요.';
+    return '군 복무 개월 수는 0~999 사이의 정수로 입력해주세요.';
   if (
     [
       d.salary,

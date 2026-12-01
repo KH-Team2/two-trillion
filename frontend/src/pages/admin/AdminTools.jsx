@@ -406,7 +406,13 @@ export function MemberManagement({ onChange }) {
       onChange?.();
     } catch (e) {
       // 409: 자기 자신 해제 · 성별 없는 관리자 · 이미 그 권한 · 탈퇴 회원 → 서버 문구 그대로
-      setMessage(e.message);
+      // [추가 12/01 고은] 대표 관리자(409 PROTECTED_ADMIN)는 알림 창(alert)으로 알림 · 다른 오류는 지금처럼 표 아래에 표시
+      //   이유: 표 아래 작은 글씨로는 못 보고 지나치기 쉬워서 (alert: 확인 버튼이 있는 브라우저 알림 창)
+      if (e.code === 'PROTECTED_ADMIN') {
+        alert(e.message);
+      } else {
+        setMessage(e.message);
+      }
       setLoading(false);
     }
   }
