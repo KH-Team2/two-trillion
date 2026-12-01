@@ -13,6 +13,19 @@ export function toAlert(n) {
   };
 }
 
+/**
+ * [추가 12/01 · TT-216] 종 아이콘 목록의 시각 표시: 오늘 알림은 시각만, 지난 알림은 날짜도 (예: 11/30 오후 01:46)
+ * 이유: 시각만 보여서 어제 온 알림(「오후 01:46」)이 오늘 것인지 알 수 없었음
+ */
+export function alertTimeLabel(at, now = new Date()) {
+  const time = at.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+  const sameDay =
+    at.getFullYear() === now.getFullYear() &&
+    at.getMonth() === now.getMonth() &&
+    at.getDate() === now.getDate();
+  return sameDay ? time : `${at.getMonth() + 1}/${at.getDate()} ${time}`;
+}
+
 /** 내 알림: { unreadCount, items[] } (items 는 새것부터 최대 20개) */
 export async function fetchNotifications(options = {}) {
   return apiRequest('/api/notifications', {

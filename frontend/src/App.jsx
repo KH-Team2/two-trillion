@@ -489,6 +489,7 @@ export default function App() {
               }}
               setNotification={setNotification}
               go={go}
+              setSupportTab={setSupportTab}
               onLogout={logout}
             />
             <main className="content">

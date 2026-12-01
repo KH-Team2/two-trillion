@@ -2,6 +2,20 @@
 
 최신 작업이 맨 위에 오도록 기록한다.
 
+### [2026-12-01] 종 알림 날짜 표시 · 바깥 클릭 시 닫기 · 상담 알림은 상담 채팅 탭으로 (TT-216 · F-09-03)
+- **작업 내용**:
+  - `api/notification-service.js`: `alertTimeLabel()` 추가 · 오늘 알림은 시각만, 지난 알림은 날짜도 (예: 11/30 오후 01:46)
+  - `components/layout/Topbar.jsx`: 종 알림 목록 시각을 `alertTimeLabel`로 · 알림 창을 계정 메뉴처럼 바깥 클릭 · Esc로 닫기 · 고객센터로 가는 알림(상담)은 「상담 채팅」 탭을 열고 이동
+  - `App.jsx`: Topbar에 `setSupportTab` 전달
+  - `tests/notification-stream.mjs`: `alertTimeLabel` 검사 추가
+  - 서버 · DB 변경 없음
+- **변경 사유**:
+  - 시각만 보여서 어제 온 알림이 오늘 것인지 알 수 없었음 (관리자 화면 「새 상담 메시지 · 오후 01:53」이 전날 알림이었음)
+  - 알림 창이 종을 다시 누르기 전까지 닫히지 않아, 다른 화면으로 가도 본문을 가렸음
+  - 상담 알림을 누르면 고객센터 「자주 묻는 질문」 탭이 열려, 「상담 채팅」 탭을 다시 눌러야 했음 (12/01 내 파트 전체 점검 중 발견)
+- **검증 결과**:
+  - `npm test` 통과 · 고친 파일 prettier 통과 · `npm run build` 성공 (develop e4b484f 기준)
+
 ### [2026-11-30] 혜택 진단 「나의 자격 정보」를 서버 회원정보로 표시 · 수정 버튼 마이페이지 연결 (TT-211 · F-03-02)
 - **작업 내용**:
   - `pages/tax/BenefitsPage.jsx`: 「나의 자격 정보」(생년월일 · 입사일 · 군 복무 · 회사 규모)를 브라우저 입력값 대신 내 회원정보(`GET /api/members/me` · `memberApi.getMyProfile`)로 표시 · 판정에 쓰는 무주택 세대주 줄 추가 · 회사 규모 코드(SME · MID · LARGE)는 `COMPANY_SIZE_OPTIONS` 이름으로
