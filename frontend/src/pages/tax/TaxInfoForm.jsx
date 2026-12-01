@@ -324,7 +324,15 @@ export default function TaxInfoForm({
                 'paid',
                 '연간 기납부 소득세',
                 'number',
-                '지방소득세·4대 보험료가 아니라 급여에서 미리 납부한 소득세입니다.',
+                // [수정 12/01 고은] 설명 한 줄 → 설명 + 확인하는 곳 안내 · 이유: 어디서 금액을 찾는지 알 수 없었음
+                //   <>...</> : 태그 여러 개를 하나로 묶는 빈 태그(Fragment) · <br /> : 줄바꿈
+                <>
+                  지방소득세·4대 보험료가 아니라 급여에서 미리 납부한 소득세입니다.
+                  <br />
+                  올해 확인: 급여명세서의 「소득세」 (남은 달은 예상액 더하기)
+                  <br />
+                  지난 연도 확인: 원천징수영수증의 「기납부세액」 소득세 (홈택스 지급명세서)
+                </>,
                 '원',
                 '급여명세서의 「소득세」를 1년치로 더한 금액이에요',
               )}
@@ -351,7 +359,13 @@ export default function TaxInfoForm({
           {step === 2 && (
             <>
               <div className="review full">
-                <h3>{d.taxYear}년 업로드 거래 집계</h3>
+                {/* [수정 12/01 고은] 제목 줄 오른쪽에 전체 합계 추가 · 이유: 결제수단별 합계만 있고 전체 합계가 없었음
+                    h3 안에 넣어서 제목과 같은 글자색 · 크기 (양끝 배치는 globals.css .review-title)
+                    toLocaleString('ko-KR'): 5290010 → '5,290,010' (콤마 찍기) */}
+                <h3 className="review-title">
+                  <span>{d.taxYear}년 업로드 거래 집계</span>
+                  <span>전체 {(d.credit + d.debit + d.cash).toLocaleString('ko-KR')}원</span>
+                </h3>
                 <div>
                   신용카드 <b>{d.credit.toLocaleString()}원</b>
                 </div>
