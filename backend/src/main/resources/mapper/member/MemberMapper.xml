@@ -19,6 +19,38 @@
     </select>
 
     <!--
+        [추가 12/01 고은] 탈퇴 후 30일 이내 재가입 복구 (같은 아이디 · 같은 이메일)
+        - 30일 안의 탈퇴 회원만 → 30일이 지나 식별 불가(withdrawn_회원번호) 처리됐거나 처리 전이어도 복구할 수 없다
+        - 아이디 · 이메일은 각각 UNIQUE 라서 두 값이 모두 같으면 같은 회원 한 명이다
+    -->
+    <select id="selectRestorableMemberId" resultType="java.lang.Long">
+        SELECT MEMBER_ID
+          FROM MEMBER
+         WHERE LOGIN_ID = #{loginId}
+           AND EMAIL = #{email}
+           AND STATUS = 'WITHDRAWN'
+           AND WITHDRAWN_AT > SYSDATE - 30
+    </select>
+
+    <!-- [추가 12/01 고은] 중복확인 화면 안내용: 이 아이디가 30일 이내 탈퇴 회원의 것인지 -->
+    <select id="countRestorableByLoginId" resultType="int">
+        SELECT COUNT(*)
+          FROM MEMBER
+         WHERE LOGIN_ID = #{loginId}
+           AND STATUS = 'WITHDRAWN'
+           AND WITHDRAWN_AT > SYSDATE - 30
+    </select>
+
+    <!-- [추가 12/01 고은] 중복확인 화면 안내용: 이 이메일이 30일 이내 탈퇴 회원의 것인지 -->
+    <select id="countRestorableByEmail" resultType="int">
+        SELECT COUNT(*)
+          FROM MEMBER
+         WHERE EMAIL = #{email}
+           AND STATUS = 'WITHDRAWN'
+           AND WITHDRAWN_AT > SYSDATE - 30
+    </select>
+
+    <!--
         회원 저장
         - 기본값이 있는 칸(MILITARY_MONTHS · HOMELESS_HEAD_YN · ROLE · STATUS · CREATED_AT · LOGIN_FAIL_COUNT)은 넣지 않는다.
         - 동의 시각 · 수정일은 서버 시각(SYSDATE)으로 기록한다.
@@ -62,6 +94,35 @@
             #{dataOrigin}
         )
     </insert>
+
+    <!--
+        [추가 12/01 고은] 탈퇴 회원 복구 (30일 이내 같은 아이디 · 이메일로 다시 가입)
+        - STATUS 와 WITHDRAWN_AT 을 한 문장에서 같이 바꾼다 (하나만 바꾸면 CK_MEMBER_WITHDRAWN 위반 · ORA-02290)
+        - 가입 화면에서 새로 입력한 값(비밀번호 · 생년월일 · 성별 · 동의)을 저장한다. 성별은 ACTIVE 일반 회원이면 필수(CK_MEMBER_GENDER_REQ)
+        - 소득 · 카드 내역 등 다른 테이블의 데이터는 탈퇴 때 지우지 않았으므로 건드리지 않는다
+        - 로그인 실패 횟수 · 잠금은 초기화한다
+        - STATUS = 'WITHDRAWN' 조건 → 그사이 이미 복구됐으면 0행 (두 번 눌러도 안전)
+    -->
+    <update id="restoreMember" parameterType="com.hoperefund.member.dto.MemberInsertDTO">
+        UPDATE MEMBER
+           SET STATUS = 'ACTIVE',
+               WITHDRAWN_AT = NULL,
+               PASSWORD = #{password},
+               BIRTH_DATE = #{birthDate},
+               GENDER = #{gender},
+               TERMS_AGREED_AT = SYSDATE,
+               PRIVACY_AGREED_AT = SYSDATE,
+               FINANCE_AGREED_AT = SYSDATE,
+               TERMS_VERSION = #{termsVersion},
+               PRIVACY_VERSION = #{privacyVersion},
+               FINANCE_VERSION = #{financeVersion},
+               EMAIL_VERIFIED_YN = #{emailVerifiedYn},
+               LOGIN_FAIL_COUNT = 0,
+               LOCKED_UNTIL = NULL,
+               UPDATED_AT = SYSDATE
+         WHERE MEMBER_ID = #{memberId}
+           AND STATUS = 'WITHDRAWN'
+    </update>
 
     <!--
         로그인: 아이디로 회원 조회 (아이디는 소문자로 바꾼 값)

@@ -18,6 +18,7 @@ import com.hoperefund.member.dto.MemberSignupResponseDTO;
 import com.hoperefund.member.mapper.MemberMapper;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -236,6 +237,85 @@ class MemberServiceTest {
                 .isEqualTo("DUPLICATE_EMAIL");
     }
 
+    // [추가 12/01 고은] 탈퇴 후 30일 이내 같은 아이디 + 이메일로 가입 → 새 회원 없이 복구 · 중복 검사는 건너뜀
+    @Test
+    void signupRestoresWithdrawnMemberWithin30Days() {
+
+        given(memberMapper.selectRestorableMemberId("hope_user", "hope@example.com"))
+                .willReturn(Optional.of(11L));
+        given(memberMapper.restoreMember(any())).willReturn(1);
+
+        MemberSignupResponseDTO response = memberService.signup(validRequest());
+
+        ArgumentCaptor<MemberInsertDTO> captor = ArgumentCaptor.forClass(MemberInsertDTO.class);
+        verify(memberMapper).restoreMember(captor.capture());
+        MemberInsertDTO restored = captor.getValue();
+
+        assertThat(restored.getMemberId()).isEqualTo(11L);
+        // 비밀번호는 새로 입력한 값으로 (암호화해서)
+        assertThat(passwordEncoder.matches("password123", restored.getPassword())).isTrue();
+        assertThat(restored.getEmailVerifiedYn()).isEqualTo("Y");
+        assertThat(response.getMemberId()).isEqualTo(11L);
+        assertThat(response.getLoginId()).isEqualTo("hope_user");
+
+        verify(memberMapper, never()).insertMember(any());
+        verify(memberMapper, never()).countByLoginId(any());
+        verify(memberMapper, never()).countByEmail(any());
+        verify(emailVerificationService).complete("verify-1");
+    }
+
+    // [추가 12/01 고은] 복구도 이메일 인증을 거친다 → 인증 안 했으면 복구하지 않음
+    @Test
+    void restoreNeedsEmailVerification() {
+
+        given(memberMapper.selectRestorableMemberId("hope_user", "hope@example.com"))
+                .willReturn(Optional.of(11L));
+        BusinessException notVerified =
+                new BusinessException(
+                        HttpStatus.BAD_REQUEST, "EMAIL_NOT_VERIFIED", "이메일 인증을 완료해 주세요");
+        willThrow(notVerified)
+                .given(emailVerificationService)
+                .requireVerified("verify-1", "hope@example.com");
+
+        assertThatThrownBy(() -> memberService.signup(validRequest()))
+                .isInstanceOf(BusinessException.class)
+                .extracting("code")
+                .isEqualTo("EMAIL_NOT_VERIFIED");
+
+        verify(memberMapper, never()).restoreMember(any());
+    }
+
+    // [추가 12/01 고은] 복구 대상이 아닌 경우(30일 지남 · 이메일 다름)는 기존대로 중복 오류
+    @Test
+    void notRestorableStaysDuplicate() {
+
+        given(memberMapper.selectRestorableMemberId("hope_user", "hope@example.com"))
+                .willReturn(Optional.empty());
+        given(memberMapper.countByLoginId("hope_user")).willReturn(1);
+
+        assertThatThrownBy(() -> memberService.signup(validRequest()))
+                .extracting("code")
+                .isEqualTo("DUPLICATE_LOGIN_ID");
+
+        verify(memberMapper, never()).restoreMember(any());
+    }
+
+    // [추가 12/01 고은] 복구 UPDATE 가 0행(그사이 이미 복구) → DUPLICATE_MEMBER · 인증은 사용 처리하지 않음
+    @Test
+    void restoreRaceThrows() {
+
+        given(memberMapper.selectRestorableMemberId("hope_user", "hope@example.com"))
+                .willReturn(Optional.of(11L));
+        given(memberMapper.restoreMember(any())).willReturn(0);
+
+        assertThatThrownBy(() -> memberService.signup(validRequest()))
+                .isInstanceOf(BusinessException.class)
+                .extracting("code")
+                .isEqualTo("DUPLICATE_MEMBER");
+
+        verify(emailVerificationService, never()).complete(any());
+    }
+
     // 저장 중 키 충돌 → DUPLICATE_MEMBER, 인증은 사용 처리하지 않음
     @Test
     void duplicateKeyOnInsertThrows() {
@@ -274,6 +354,48 @@ class MemberServiceTest {
 
         assertThat(response.isAvailable()).isFalse();
         assertThat(response.getMessage()).isEqualTo("이미 사용 중인 아이디예요");
+    }
+
+    // [추가 12/01 고은] 아이디 중복확인: 탈퇴 후 30일 이내 아이디 → 사용 가능(true) + 복구 안내
+    @Test
+    void checkLoginIdGuidesRestoreWithin30Days() {
+
+        given(memberMapper.countByLoginId("hope_user")).willReturn(1);
+        given(memberMapper.countRestorableByLoginId("hope_user")).willReturn(1);
+
+        MemberAvailabilityResponseDTO response = memberService.checkLoginId("hope_user");
+
+        assertThat(response.isAvailable()).isTrue();
+        assertThat(response.isRestorable()).isTrue();
+        assertThat(response.getMessage()).isEqualTo(MemberService.RESTORABLE_MESSAGE);
+    }
+
+    // [추가 12/01 고은] 이메일 중복확인: 탈퇴 후 30일 이내 이메일 → 사용 가능(true) + 복구 안내
+    @Test
+    void checkEmailGuidesRestoreWithin30Days() {
+
+        given(memberMapper.countByEmail("hope@example.com")).willReturn(1);
+        given(memberMapper.countRestorableByEmail("hope@example.com")).willReturn(1);
+
+        MemberAvailabilityResponseDTO response = memberService.checkEmail("hope@example.com");
+
+        assertThat(response.isAvailable()).isTrue();
+        assertThat(response.isRestorable()).isTrue();
+        assertThat(response.getMessage()).isEqualTo(MemberService.RESTORABLE_MESSAGE);
+    }
+
+    // [추가 12/01 고은] 탈퇴 회원이 아닌 중복(현재 회원)은 그대로 사용 불가 · 복구 안내 아님
+    @Test
+    void checkDuplicateOfActiveMemberIsNotRestorable() {
+
+        given(memberMapper.countByEmail("hope@example.com")).willReturn(1);
+        given(memberMapper.countRestorableByEmail("hope@example.com")).willReturn(0);
+
+        MemberAvailabilityResponseDTO response = memberService.checkEmail("hope@example.com");
+
+        assertThat(response.isAvailable()).isFalse();
+        assertThat(response.isRestorable()).isFalse();
+        assertThat(response.getMessage()).isEqualTo("이미 가입된 이메일이에요");
     }
 
     // 아이디 중복확인: withdrawn_ · 형식 오류 → 400

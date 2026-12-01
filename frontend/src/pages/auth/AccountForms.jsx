@@ -299,6 +299,9 @@ function AccountSignupLogin({ page, go, onLogin }) {
     [username, setUsername] = useState(''),
     [checkedEmail, setCheckedEmail] = useState(''),
     [checkedUsername, setCheckedUsername] = useState(''),
+    // [추가 12/01 고은] 중복확인 결과 문구(아이디 · 이메일 각각) · 중복이면 "이미 사용 중인 아이디예요"가 여기에 들어감
+    // 이유: 예전에는 화면 맨 아래 오류 칸(setError)에 떠서 입력 칸 근처에서 안 보였음 → "사용 가능" 문구와 같은 자리에 보여 줌
+    [checkMessage, setCheckMessage] = useState({ username: '', email: '' }),
     [gender, setGender] = useState('');
   const [password, setPassword] = useState(''),
     [confirm, setConfirm] = useState('');
@@ -334,12 +337,22 @@ function AccountSignupLogin({ page, go, onLogin }) {
         kind === 'username'
           ? await memberApi.checkLoginId(value)
           : await memberApi.checkEmail(value);
-      if (!result.available) throw Error(result.message);
+      // [수정 12/01 고은] 사용 불가(중복)여도 오류로 던지지 않고, 입력 칸 아래 문구 자리에 서버 문구를 보여 줌
+      // 이유: 던지면 화면 맨 아래 오류 칸에 떠서 "사용 가능" 문구 자리와 달라 잘 안 보임
+      // (탈퇴 후 30일 이내 복구 가능 계정은 서버가 available=true 로 보내므로 "사용 가능"으로 보임)
+      if (!result.available) {
+        if (kind === 'username') setCheckedUsername('');
+        else setCheckedEmail('');
+        setCheckMessage((prev) => ({ ...prev, [kind]: result.message }));
+        return;
+      }
       if (kind === 'username') setCheckedUsername(value);
       else setCheckedEmail(value);
+      setCheckMessage((prev) => ({ ...prev, [kind]: '' }));
       setError('');
     } catch (err) {
-      setError(err.message);
+      // 입력이 비었거나 형식이 틀린 경우도 같은 자리에 보여 줌
+      setCheckMessage((prev) => ({ ...prev, [kind]: err.message }));
     }
   };
   return (
@@ -435,6 +448,8 @@ function AccountSignupLogin({ page, go, onLogin }) {
                 onChange={(e) => {
                   setUsername(e.target.value);
                   setCheckedUsername('');
+                  // [추가 12/01 고은] 값을 바꾸면 이전 중복 문구를 지움
+                  setCheckMessage((prev) => ({ ...prev, username: '' }));
                 }}
                 placeholder="영문·숫자·밑줄 4~50자"
                 autoComplete="username"
@@ -445,6 +460,13 @@ function AccountSignupLogin({ page, go, onLogin }) {
             </div>
             {checkedUsername === username && username && (
               <small role="status">사용 가능한 아이디입니다.</small>
+            )}
+            {/* [추가 12/01 고은] 중복 · 형식 오류 문구: "사용 가능" 문구와 같은 자리에 빨간색으로 */}
+            {/* (style 을 쓴 이유: .field > small 의 회색이 .error 클래스보다 우선이라 클래스로는 색이 안 바뀜) */}
+            {checkMessage.username && (
+              <small role="alert" style={{ color: '#d96e6e' }}>
+                {checkMessage.username}
+              </small>
             )}
           </div>
         )}
@@ -491,6 +513,8 @@ function AccountSignupLogin({ page, go, onLogin }) {
               onChange={(e) => {
                 setEmail(e.target.value);
                 setCheckedEmail('');
+                // [추가 12/01 고은] 값을 바꾸면 이전 중복 문구를 지움
+                setCheckMessage((prev) => ({ ...prev, email: '' }));
                 setProof('');
                 setPendingId('');
                 setDevCode('');
@@ -507,6 +531,12 @@ function AccountSignupLogin({ page, go, onLogin }) {
           </div>
           {signup && checkedEmail === email && email && (
             <small role="status">사용 가능한 이메일입니다.</small>
+          )}
+          {/* [추가 12/01 고은] 이메일 중복 · 형식 오류 문구도 같은 자리에 (아이디와 같은 방식) */}
+          {signup && checkMessage.email && (
+            <small role="alert" style={{ color: '#d96e6e' }}>
+              {checkMessage.email}
+            </small>
           )}
         </div>{' '}
         {!signup && (

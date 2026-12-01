@@ -5,6 +5,7 @@ import com.hoperefund.member.dto.MemberInsertDTO;
 import com.hoperefund.member.dto.MemberProfileDTO;
 import com.hoperefund.member.dto.MemberProfileRequestDTO;
 import com.hoperefund.member.dto.PasswordResetMemberDTO;
+import java.util.Optional;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -18,8 +19,22 @@ public interface MemberMapper {
     // 같은 이메일의 회원 수 (탈퇴 회원 포함)
     int countByEmail(String email);
 
+    // [추가 12/01 고은] 탈퇴 후 30일 이내 · 같은 아이디 + 같은 이메일인 탈퇴 회원 번호. 없으면 빈 Optional (재가입 복구용)
+    // Optional 로 받는 이유: 값이 없을 때 null 대신 "없음"을 분명히 나타내고, 테스트 대역(Mockito)이 기본으로 빈 값을 돌려줌
+    Optional<Long> selectRestorableMemberId(
+            @Param("loginId") String loginId, @Param("email") String email);
+
+    // [추가 12/01 고은] 이 아이디가 탈퇴 후 30일 이내 회원의 것이면 1 (중복확인 안내용)
+    int countRestorableByLoginId(String loginId);
+
+    // [추가 12/01 고은] 이 이메일이 탈퇴 후 30일 이내 회원의 것이면 1 (중복확인 안내용)
+    int countRestorableByEmail(String email);
+
     // 실행 후 member.memberId 에 새 번호가 채워진다 (XML 의 selectKey)
     int insertMember(MemberInsertDTO member);
+
+    // [추가 12/01 고은] 탈퇴 회원 복구: member.memberId 의 회원을 ACTIVE 로 되돌리고 새 가입 값 저장. 고친 행 수 (0 = 이미 복구됨)
+    int restoreMember(MemberInsertDTO member);
 
     // 아이디로 회원 조회. 없으면 null
     LoginMemberDTO selectLoginMember(String loginId);
