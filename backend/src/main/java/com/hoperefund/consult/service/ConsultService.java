@@ -119,15 +119,16 @@ public class ConsultService {
     }
 
     // [추가 12/01 · F-09-02] 지난 메시지 조회(HTTP)용 · 응답은 checkAccess 와 같은 404
-    // 남의 방(관리자 아님)이면 ACCESS_LOG 에 DENIED 로 남도록 구분 · 없는 방은 그냥 404
+    // [수정 12/01] 권한 규칙이 두 곳에 생기지 않도록 판단은 canAccess 를 그대로 쓰고,
+    // 실패했을 때만 방이 있는지 확인 → 남의 방이면 ACCESS_LOG 에 DENIED · 없는 방은 그냥 404
     private void checkReadAccess(ConsultUser user, long roomId) {
-        Long owner = consultMapper.findRoomOwner(roomId);
-        if (owner == null) {
+        if (canAccess(user, roomId)) {
+            return;
+        }
+        if (consultMapper.findRoomOwner(roomId) == null) {
             throw new NotFoundException(ROOM_NOT_FOUND);
         }
-        if (!user.admin() && owner != user.memberId()) {
-            throw NotFoundException.othersData(ROOM_NOT_FOUND);
-        }
+        throw NotFoundException.othersData(ROOM_NOT_FOUND);
     }
 
     // test1234 → test**** · 앞 절반(최대 4글자)만 보임 · 관리자 회원 관리 화면의 이메일 가림과 같은 생각
