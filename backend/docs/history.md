@@ -2,6 +2,24 @@
 
 최신 작업이 맨 위에 오도록 기록한다.
 
+### [2026-12-02] Vite 프록시 환경에서 실제 접속자 IP 식별 오류 수정 (F-09-01 · D-16)
+- **작업 내용**:
+  - `frontend/vite.config.js`: `/api` 프록시 요청 시 `req.socket.remoteAddress`로 실제 접속자 IP를 확인하여 `X-Forwarded-For` 헤더에 전달
+  - 클라이언트가 임의로 전달한 `Forwarded` · `X-Forwarded-For` 헤더를 제거한 후 실제 IP로 덮어써 IP 위조 방지
+  - `application.yml`: `server.forward-headers-strategy: native` 설정 추가 · Tomcat의 전달 헤더 처리 활성화 및 신뢰 프록시를 루프백 주소로 제한
+  - `MemberController` · `AccessLogFilter`의 기존 `getRemoteAddr()` 방식 유지
+  - 기존 로그인 실패 제한 정책(1분 내 50회 이상 실패 시 12시간 차단) 유지
+  - API · DB 스키마 변경 없음
+- **변경 사유**:
+  - 시연용 PC에 여러 사용자가 동시 접속하여 테스트하는 과정에서 모든 접속자의 IP가 Vite 프록시의 루프백 주소(`0:0:0:0:0:0:0:1`)로 기록됨
+  - 서로 다른 사용자의 로그인 실패 기록이 동일 IP로 집계되어 전체 사용자의 로그인이 12시간 동안 차단되는 문제 발생
+  - 실제 접속자 IP를 기준으로 접근 기록을 저장하고 로그인 제한을 적용하도록 수정
+- **검증 결과**:
+  - 시연용 PC 및 외부 PC 간 접속 테스트 예정
+  - 접속 PC별 `ACCESS_LOG.IP_ADDRESS` 기록 확인 예정
+  - IP별 로그인 실패 횟수 집계 및 차단 여부 확인 예정
+  - 전달 헤더 위조 방지 검증 예정
+
 ### [2026-12-01] 탈퇴 후 30일 이내 재가입 시 계정 복구 (TT-219 · F-01-01 · F-01-05)
 - **작업 내용**:
   - `MemberMapper`: `selectRestorableMemberId` · `countRestorableByLoginId` · `countRestorableByEmail` · `restoreMember` 추가 (탈퇴 후 30일 이내 · `STATUS`와 `WITHDRAWN_AT`을 한 문장에서 변경)
