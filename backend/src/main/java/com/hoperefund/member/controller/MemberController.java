@@ -63,7 +63,6 @@ public class MemberController {
     @PostMapping("/login")
     public ApiResponse<LoginResponseDTO> login(
             @Valid @RequestBody LoginRequestDTO request, HttpServletRequest httpRequest) {
-        // X-Forwarded-For 는 화면이 마음대로 바꿀 수 있어 쓰지 않는다
         return ApiResponse.ok(loginService.login(request, httpRequest.getRemoteAddr()));
     }
 

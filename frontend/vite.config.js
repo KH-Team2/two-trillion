@@ -19,7 +19,19 @@ export default defineConfig(({ mode }) => {
           target: env.VITE_API_PROXY || 'http://localhost:8080',
           changeOrigin: true,
           configure: (proxy) => {
-            proxy.on('proxyReq', (proxyReq) => proxyReq.removeHeader('origin'));
+            proxy.on('proxyReq', (proxyReq, req) => {
+              proxyReq.removeHeader('origin');
+
+              // 기존 전달 헤더 제거 (IP 위조 방지)
+              proxyReq.removeHeader('forwarded');
+              proxyReq.removeHeader('x-forwarded-for');
+
+              // 실제 접속자의 IP 전달
+              proxyReq.setHeader(
+                'X-Forwarded-For',
+                req.socket.remoteAddress
+              );
+            });
           },
         },
         // [추가 11/24 · 이우진 · TT-154] 상담 채팅 WebSocket(/ws · STOMP)도 Spring 서버로 넘김 (ws: true)

@@ -70,7 +70,6 @@ public class AccessLogFilter extends OncePerRequestFilter {
             String result = resultOf(request, response.getStatus(), failed);
             if (result != null) {
                 String screen = request.getRequestURI();
-                // X-Forwarded-For 는 화면이 마음대로 바꿀 수 있어 쓰지 않는다 (로그인 기록과 같은 기준)
                 String ipAddress = request.getRemoteAddr();
                 accessLogService.record(loginMemberId(), screen, ipAddress, result);
             }
