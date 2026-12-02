@@ -53,13 +53,16 @@ export default function FaqChatbot() {
     setOpen(false);
     launcher.current?.focus();
   }
-  function send(event) {
+  async function send(event) {
     event.preventDefault();
     if (!question.trim() || busy || rateLimited) return;
     const sentQuestion = question.trim();
+    const success = await submit({ question: sentQuestion });
+
+  if (success) {
     setQuestion('');
-    void submit({ question: sentQuestion });
   }
+}
   return (
     <div className="tax-faq-widget">
       {open && (

@@ -62,6 +62,13 @@
 - **검증 결과**:
   - `npm test` 통과 · 고친 파일 prettier 통과 · `npm run build` 성공 (develop e4b484f 기준)
 
+### [2026-12-01] FAQ 챗봇 카테고리 버튼 스타일 수정 (TT-140)
+- **작업 내용**:
+  - `src/styles/chatbot.css`: develop 병합 후 FAQ 챗봇 카테고리 버튼 스타일 수정
+  - 기존 FAQ 선택·질문 처리 기능은 유지
+- **변경 사유**: develop 병합 후 발생한 챗봇 카테고리 버튼의 스타일 문제 수정
+- **검증 결과**: 수정 커밋 `c078ce2` 확인 · 별도 테스트 실행 결과 미기록
+
 ### [2026-11-30] 시뮬레이션 「변경한 조건」에서 읽기 전용 칸(생년월일 · 성별 · 이메일) 제외 (TT-213 · F-04-01)
 - **작업 내용**:
   - `pages/simulation/SimulationPage.jsx`: 「변경한 조건」 비교에서 빼는 칸을 `NOT_CONDITION` 한 곳으로 모으고 이름 · 생년월일 · 성별 · 이메일 추가 · 표와 「변경한 조건이 없습니다」 안내가 같은 함수(`changedKeys`)로 판단
@@ -86,6 +93,17 @@
   - `npm test` 통과 · 고친 파일 prettier 통과 · `npm run build` 성공 (develop cff80a4 기준)
   - 로컬 DB 브라우저: 서버에 입사일 · 회사 규모가 없으면 위 「입력 필요」 · 아래 「정보 부족」으로 일치 → 마이페이지에 입사일 2025-03-01 · 중소기업 저장 → 위 값이 바뀌고 중소기업 감면 「해당」 · 무주택 「아니요」 = 월세 · 주택청약 「비해당」
   - 백엔드를 끈 상태: 다섯 칸 「불러오지 못함」 + 안내 확인
+
+### [2026-11-27] 맞춤 절세 가이드 UI 및 API 연동
+- **작업 내용**:
+  - `src/components/guide/TaxGuidePanel.jsx`: 계산 결과별 맞춤 절세 가이드 표시
+  - `src/api/guide-service.js`: Spring Boot의 가이드 생성·조회 API 연결
+  - 대시보드에서 계산 결과에 연결된 가이드 확인
+  - 주택청약종합저축·연금저축·IRP 상품별 설명 표시
+  - 가이드 생성 결과는 서버에서 저장·재사용
+- **변경 사유**: 사용자의 계산 결과에 따라 적절한 절세 상품 정보를 안내하고, FastAPI·Gemma 3로 생성한 설명을 화면에 제공
+- **검증 결과**: Backend 작업 이력에 가이드 서비스 테스트 10건 통과 기록 존재 · Frontend 단독 검증 결과는 별도 확인 필요
+- **참고**: `backend/docs/history.md`의 2026-11-27 항목 · `chatbot/README.md`
 
 ### [2026-11-27] 시뮬레이션 시나리오 이름 입력 칸 16자 제한 · 안내 문구 (TT-192 · F-04-01 · PR #73)
 - **작업 내용**:
@@ -159,6 +177,18 @@
     - 로컬 DB는 `XE`에 권한이 있는데 `DB_DSN`이 `.env.example` 예시 `XEPDB1`을 가리킴 → `127.0.0.1:1521/XE`로 수정
   - 참고: 확인 중 백엔드 로그에 `HttpMessageNotWritableException … text/event-stream` 경고가 나옴 → SSE 알림 연결이 끊길 때 공통 오류 처리기가 JSON 응답을 쓰려다 나는 것으로, 이번 변경(프론트만)과 관계없음 · SSE 담당자에게 따로 전달
   - 참고: `xlsx` 패키지는 이제 `src`에서 쓰지 않음 (package.json에서 뺄지는 팀 확인 후)
+
+### [2026-11-22] 세금 용어 FAQ 챗봇 UI 및 Spring Boot API 연동 (TT-140)
+- **작업 내용**:
+  - `src/components/chatbot/FaqLayout.jsx`: 로그인 사용자에게 챗봇 UI 제공
+  - `src/components/chatbot/FaqContext.jsx`: 메시지 목록·요청 상태·중복 요청 방지 및 세션 변경 처리
+  - `src/components/chatbot/FaqChatbot.jsx`: 카테고리·용어 선택 및 자유 질문 화면
+  - `src/api/faq-service.js`: FAQ 목록·상세·질문 분류를 Spring Boot API와 연결
+  - `src/styles/chatbot.css`: FAQ 챗봇 스타일
+  - 기존 공통 `apiRequest()`와 `/api/...` 상대경로 방식 사용
+- **변경 사유**: 사용자가 세법 용어를 선택하거나 자유 질문을 입력하면 서버에 등록된 검증된 FAQ 답변을 제공하도록 구현
+- **검증 결과**: FAQ FastAPI pytest 8건 통과 및 Frontend 테스트·빌드 성공 기록 존재 · 자세한 Backend/FastAPI 검증은 관련 작업 문서 참고
+- **참고**: `backend/docs/history.md`의 2026-11-22 항목 · `chatbot/README.md`
 
 ### [2026-11-19] 시뮬레이션 카드 사용액을 서버 합계 기준으로 (TT-118 · PR #43)
 - **작업 내용**: 화면 `prediction-service.js` · `App.jsx` · `TaxInfoForm.jsx` · `TaxInputPage.jsx` · 카드 사용액 = 서버 합계(`GET /api/expense-totals?year=`) + 가상 추가액 · 합계를 못 받으면 계산 안 함 · 백엔드 변경 없음
