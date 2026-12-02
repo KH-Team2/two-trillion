@@ -18,6 +18,8 @@ import { ExpenseUpload } from '@/components/expense/ExpenseUpload.jsx';
 import { memberApi, GENDER_CODE } from '@/api/member-api.js';
 // [추가 12/01 고은] 서버 회원정보의 자격 정보 → 화면 칸 값 (회사 규모 · 무주택 세대주 모양 바꾸기 포함)
 import { qualificationToInput } from '@/api/qualification-service.js';
+// [추가 12/02 고은] 서버에 저장된 소득 조회(GET /api/incomes/{연도}) · 서버 값 → 화면 칸 값 (INC-08)
+import { fetchIncome, incomeToInput } from '@/api/income-service.js';
 const steps = ['기본 정보', '소득 정보', '지출 정보', '부양가족', '주거 정보', '공제·감면'];
 // [추가 11/27 고은] 서버 성별 코드(M/F) → 화면 선택지(남성/여성)
 // GENDER_CODE는 {남성: 'M', 여성: 'F'} → Object.entries로 [['남성','M'], ...]을 만든 뒤
@@ -98,6 +100,28 @@ export default function TaxInfoForm({
     };
     // [수정 12/01 고은] mode 추가 · 이유: 위에서 mode 값을 읽어서 (화면마다 key가 달라 실제로는 처음 한 번만 실행)
   }, [serverMember, mode]);
+  // [추가 12/02 고은] 저장한 소득(총급여 · 기납부세액 · 보험료 · 가족 · 월세 · 청약 · 연금 · 감면)을 서버 값으로 채움 (INC-08)
+  // 이유: 화면 값은 이 브라우저(localStorage)에 보관된 것이라, 다른 PC · 시크릿 창에서는 서버에 저장돼 있어도 빈칸이었음
+  // - 정보 입력(normal)에서만 채움: 시뮬레이션은 「바꿔 보는 값」이라 App startSim이 정한 출발값을 유지
+  // - 귀속 연도(d.taxYear)가 바뀌면 그 연도의 저장값으로 다시 채움
+  // - 저장된 소득이 없으면(NOT_FOUND) · 연결 실패 · 연도를 입력하는 중(예: 「20」)이면 화면 값 그대로 둠
+  // - Promise.resolve().then(...): fetchIncome이 바로 던지는 오류(연도 형식 오류)도 아래 catch로 보냄
+  // - active: 응답이 오기 전에 연도가 또 바뀌었거나 화면을 떠났으면 늦은 응답을 무시
+  useEffect(() => {
+    if (!serverMember || mode === 'simulation') return undefined;
+    let active = true;
+    Promise.resolve()
+      .then(() => fetchIncome(d.taxYear))
+      .then((saved) => {
+        if (active) setD((prev) => ({ ...prev, ...incomeToInput(saved) }));
+      })
+      .catch(() => {
+        // 저장된 소득이 없거나 못 불러오면 브라우저 입력값 그대로 둠
+      });
+    return () => {
+      active = false;
+    };
+  }, [serverMember, mode, d.taxYear]);
   const [tx, setTx] = useState(() => structuredClone(transactions)),
     [uploadMeta, setUploadMeta] = useState(() => structuredClone(upload));
   // 파일 추가·삭제 또는 귀속 연도 변경 시 업로드 거래에서만 실제 지출 합계를 갱신합니다.
