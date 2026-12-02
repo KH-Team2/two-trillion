@@ -244,7 +244,6 @@ public class AdminTaxCriteriaService {
         }
     }
 
-
     /**
      * [추가 11/26 고은] ACCESS_LOG에 관리자 공제 기준값 변경 기록 1건 저장.
      *

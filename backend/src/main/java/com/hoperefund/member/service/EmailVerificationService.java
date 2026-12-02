@@ -71,7 +71,10 @@ public class EmailVerificationService {
     // 인증번호 발송. 이미 가입된 이메일이면 보내지 않는다
     public EmailVerificationResponseDTO send(String rawEmail) {
         String email = normalize(rawEmail);
-        if (memberMapper.countByEmail(email) > 0) {
+        // [수정 12/02 고은] 탈퇴 후 30일 이내 이메일은 "복구 가입"에 쓰이므로 인증번호를 보내 준다
+        // 이유: 여기서 막으면 복구하려는 사람이 이메일 인증을 못 해서 가입(복구)이 안 됨
+        if (memberMapper.countByEmail(email) > 0
+                && memberMapper.countRestorableByEmail(email) == 0) {
             throw new BusinessException(HttpStatus.CONFLICT, "DUPLICATE_EMAIL", "이미 가입된 이메일이에요");
         }
 

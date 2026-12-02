@@ -43,8 +43,7 @@ public class AccessLogFilter extends OncePerRequestFilter {
     private static final String ADMIN_PREDICTIONS = "/api/admin/predictions";
     private static final String ADMIN_TAX_CRITERIA = "/api/admin/tax-criteria";
 
-    private static final String ADMIN_MEMBER_ROLE_PATTERN =
-        "/api/admin/members/[^/]+/role";
+    private static final String ADMIN_MEMBER_ROLE_PATTERN = "/api/admin/members/[^/]+/role";
 
     // [추가 12/01 · F-09-02] 남의 데이터 404 표시 (GlobalExceptionHandler 가 넣고 이 필터가 읽음)
     public static final String OTHERS_DATA = "accessLog.othersData";
@@ -117,13 +116,11 @@ public class AccessLogFilter extends OncePerRequestFilter {
         }
 
         if (HttpMethod.PUT.matches(method)) {
-            return uri.matches(ADMIN_MEMBER_ROLE_PATTERN)
-                    || uri.equals(ADMIN_TAX_CRITERIA);
+            return uri.matches(ADMIN_MEMBER_ROLE_PATTERN) || uri.equals(ADMIN_TAX_CRITERIA);
         }
 
         if (HttpMethod.POST.matches(method)) {
-            return uri.equals(ADMIN_TAX_CRITERIA)
-                    || uri.equals(ADMIN_TAX_CRITERIA + "/years");
+            return uri.equals(ADMIN_TAX_CRITERIA) || uri.equals(ADMIN_TAX_CRITERIA + "/years");
         }
 
         return false;

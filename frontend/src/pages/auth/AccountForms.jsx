@@ -302,6 +302,8 @@ function AccountSignupLogin({ page, go, onLogin }) {
     // [추가 12/01 고은] 중복확인 결과 문구(아이디 · 이메일 각각) · 중복이면 "이미 사용 중인 아이디예요"가 여기에 들어감
     // 이유: 예전에는 화면 맨 아래 오류 칸(setError)에 떠서 입력 칸 근처에서 안 보였음 → "사용 가능" 문구와 같은 자리에 보여 줌
     [checkMessage, setCheckMessage] = useState({ username: '', email: '' }),
+    // [추가 12/02 고은] 탈퇴 후 30일 이내 계정의 복구 안내 문구 (서버가 restorable=true 로 보낼 때만 채워짐)
+    [restoreNotice, setRestoreNotice] = useState({ username: '', email: '' }),
     [gender, setGender] = useState('');
   const [password, setPassword] = useState(''),
     [confirm, setConfirm] = useState('');
@@ -340,6 +342,8 @@ function AccountSignupLogin({ page, go, onLogin }) {
       // [수정 12/01 고은] 사용 불가(중복)여도 오류로 던지지 않고, 입력 칸 아래 문구 자리에 서버 문구를 보여 줌
       // 이유: 던지면 화면 맨 아래 오류 칸에 떠서 "사용 가능" 문구 자리와 달라 잘 안 보임
       // (탈퇴 후 30일 이내 복구 가능 계정은 서버가 available=true 로 보내므로 "사용 가능"으로 보임)
+      // [추가 12/02 고은] 복구 가능한 계정이면 "사용 가능" 대신 서버의 복구 안내 문구를 보여 줌 (아니면 지움)
+      setRestoreNotice((prev) => ({ ...prev, [kind]: result.restorable ? result.message : '' }));
       if (!result.available) {
         if (kind === 'username') setCheckedUsername('');
         else setCheckedEmail('');
@@ -353,6 +357,7 @@ function AccountSignupLogin({ page, go, onLogin }) {
     } catch (err) {
       // 입력이 비었거나 형식이 틀린 경우도 같은 자리에 보여 줌
       setCheckMessage((prev) => ({ ...prev, [kind]: err.message }));
+      setRestoreNotice((prev) => ({ ...prev, [kind]: '' })); // [추가 12/02 고은]
     }
   };
   return (
@@ -419,6 +424,12 @@ function AccountSignupLogin({ page, go, onLogin }) {
               if (err.code === 'DUPLICATE_LOGIN_ID') setCheckedUsername('');
               if (err.code === 'DUPLICATE_EMAIL') setCheckedEmail('');
               if (err.code === 'EMAIL_NOT_VERIFIED') setProof('');
+              // [추가 12/02 고은] 탈퇴 후 30일 이내 계정의 아이디·이메일 중 한쪽만 같은 경우 → alert 로 안내
+              // 이유: 아래쪽 빨간 문구는 눈에 잘 안 띄고, 복구하려면 둘 다 같아야 한다는 걸 꼭 알려야 해서
+              if (err.code === 'RESTORE_MISMATCH') {
+                window.alert(err.message);
+                return; // finally 는 그대로 실행되어 버튼이 다시 활성화됨
+              }
               setError(err.message);
             } finally {
               submitting.current = false;
@@ -450,6 +461,7 @@ function AccountSignupLogin({ page, go, onLogin }) {
                   setCheckedUsername('');
                   // [추가 12/01 고은] 값을 바꾸면 이전 중복 문구를 지움
                   setCheckMessage((prev) => ({ ...prev, username: '' }));
+                  setRestoreNotice((prev) => ({ ...prev, username: '' })); // [추가 12/02 고은]
                 }}
                 placeholder="영문·숫자·밑줄 4~50자"
                 autoComplete="username"
@@ -458,8 +470,12 @@ function AccountSignupLogin({ page, go, onLogin }) {
                 중복확인
               </button>
             </div>
-            {checkedUsername === username && username && (
+            {/* [수정 12/02 고은] 복구 안내가 있으면 "사용 가능" 대신 복구 안내를 보여 줌 */}
+            {checkedUsername === username && username && !restoreNotice.username && (
               <small role="status">사용 가능한 아이디입니다.</small>
+            )}
+            {checkedUsername === username && username && restoreNotice.username && (
+              <small role="status">{restoreNotice.username}</small>
             )}
             {/* [추가 12/01 고은] 중복 · 형식 오류 문구: "사용 가능" 문구와 같은 자리에 빨간색으로 */}
             {/* (style 을 쓴 이유: .field > small 의 회색이 .error 클래스보다 우선이라 클래스로는 색이 안 바뀜) */}
@@ -515,6 +531,7 @@ function AccountSignupLogin({ page, go, onLogin }) {
                 setCheckedEmail('');
                 // [추가 12/01 고은] 값을 바꾸면 이전 중복 문구를 지움
                 setCheckMessage((prev) => ({ ...prev, email: '' }));
+                setRestoreNotice((prev) => ({ ...prev, email: '' })); // [추가 12/02 고은]
                 setProof('');
                 setPendingId('');
                 setDevCode('');
@@ -529,8 +546,12 @@ function AccountSignupLogin({ page, go, onLogin }) {
               </button>
             )}
           </div>
-          {signup && checkedEmail === email && email && (
+          {/* [수정 12/02 고은] 복구 안내가 있으면 "사용 가능" 대신 복구 안내를 보여 줌 */}
+          {signup && checkedEmail === email && email && !restoreNotice.email && (
             <small role="status">사용 가능한 이메일입니다.</small>
+          )}
+          {signup && checkedEmail === email && email && restoreNotice.email && (
+            <small role="status">{restoreNotice.email}</small>
           )}
           {/* [추가 12/01 고은] 이메일 중복 · 형식 오류 문구도 같은 자리에 (아이디와 같은 방식) */}
           {signup && checkMessage.email && (

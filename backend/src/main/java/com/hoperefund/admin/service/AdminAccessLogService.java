@@ -46,7 +46,6 @@ public class AdminAccessLogService {
         return adminAccessLogMapper.countAccessLogs(startDate, nextDay(endDate), ipAddress);
     }
 
-
     /**
      * [추가 11/23] 관리자가 접근 기록 목록을 조회한 사실을 ACCESS_LOG에 저장.
      *
