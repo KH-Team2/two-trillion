@@ -1649,6 +1649,27 @@ footer > span:last-child {
 .comparison .after h2 {
   color: var(--blue);
 }
+/* [추가 12/02 · 이우진 · TT-224] 결과 이력 「열기」 내역이 카드 밖으로 넘치지 않게 (통합 테스트 TAX-09 의견)
+   표 안에 공제 내역 표(최소 폭 640px)가 들어가 있어 바깥 표가 그만큼 넓어졌음 → 바깥 표 폭을 카드에 맞춰 고정
+   (공제 내역 표는 원래 감싸는 칸 .deduction-response-scroll 안에서 가로로 스크롤됨) */
+.history-table {
+  table-layout: fixed;
+}
+.history-table th:nth-child(2) {
+  width: 32%;
+}
+.history-table th:nth-child(3) {
+  width: 110px;
+}
+.history-table th:nth-child(4) {
+  width: 64px;
+}
+.history-table > tbody > tr > td {
+  overflow-wrap: anywhere;
+}
+.history-table .deduction-response-table th:first-child {
+  min-width: 84px;
+}
 table {
   width: 100%;
   border-collapse: collapse;
@@ -1839,10 +1860,15 @@ table select {
   font-size: var(--fs-small);
   color: #a0acc0;
 }
-.benefit-row > span:nth-last-child(2) {
+/* [수정 12/02 · 이우진 · TT-223] 「나의 자격 정보」 값을 오른쪽 끝에 맞춤 (통합 테스트 TAX-06 의견)
+   예전 선택자(span:nth-last-child(2))는 값 칸(마지막 span)에 걸리지 않아 값이 설명 바로 옆에 붙어 줄마다 위치가 달랐음 */
+.benefit-row > span:last-child {
   font-size: var(--fs-small);
-  color: #9baac0;
+  font-weight: 600;
+  color: var(--ink);
   margin-left: auto;
+  text-align: right;
+  white-space: nowrap;
 }
 .benefit-row:last-of-type {
   margin-bottom: 20px;
