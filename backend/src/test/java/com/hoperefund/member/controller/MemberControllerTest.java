@@ -204,6 +204,19 @@ class MemberControllerTest {
                 .andExpect(jsonPath("$.data.available").value(true));
     }
 
+    // [추가 12/01 고은] 탈퇴 후 30일 이내 아이디 → 200 · available true + restorable true
+    @Test
+    void checkLoginIdReturnsRestorable() throws Exception {
+
+        given(memberService.checkLoginId("hope_user"))
+                .willReturn(new MemberAvailabilityResponseDTO(true, "탈퇴 후 30일 이내예요", true));
+
+        mockMvc.perform(get(URL + "/availability").param("loginId", "hope_user"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.available").value(true))
+                .andExpect(jsonPath("$.data.restorable").value(true));
+    }
+
     // 중복확인에 값이 없거나 둘 다 보내면 → 400
     @Test
     void checkAvailabilityNeedsExactlyOneParam() throws Exception {

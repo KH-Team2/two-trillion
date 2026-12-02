@@ -122,10 +122,10 @@ export function passwordChangeFormError(form) {
 
 export function createMemberApi(request = apiRequest) {
   return {
-    // 아이디 중복확인 → {available, message}
+    // 아이디 중복확인 → {available, message, restorable} (restorable: 탈퇴 후 30일 이내 · 같은 아이디+이메일로 가입하면 복구 · 12/01)
     checkLoginId: (loginId) =>
       request(`/api/auth/members/availability?loginId=${encodeURIComponent(loginId.trim())}`),
-    // 이메일 중복확인 → {available, message}
+    // 이메일 중복확인 → {available, message, restorable}
     checkEmail: (email) =>
       request(`/api/auth/members/availability?email=${encodeURIComponent(email.trim())}`),
     // 인증번호 발송 → {verificationId, expiresAt, devCode}
