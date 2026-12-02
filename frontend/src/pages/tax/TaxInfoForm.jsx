@@ -581,7 +581,7 @@ export default function TaxInfoForm({
                 </p>
               )}
               {f('housingSaving', '주택청약 연간 납입액')}
-              <p>연간 환산 월세: {(d.rent * 12).toLocaleString()}원</p>
+              <p>연간 환산 월세: {((d.rent || 0) * 12).toLocaleString()}원</p>
             </>
           )}
           {step === 5 && (
