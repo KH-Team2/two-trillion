@@ -2,6 +2,16 @@
 
 최신 작업이 맨 위에 오도록 기록한다.
 
+### [2026-12-03] 시연 서버 실행 파일 안내 문구 영어로 · bat 줄바꿈 CRLF 고정 (TT-229)
+- **작업 내용**:
+  - `시연서버_켜기.bat` · `시연서버_끄기.bat`: 화면에 보이는 안내 · 주석을 영어로 바꿈 (동작 순서 · 명령은 그대로) · `chcp 65001` 줄 삭제 (한글이 없어 필요 없음)
+  - `.gitattributes` 새로 추가: `*.bat` · `*.cmd` 는 받을 때 CRLF 줄바꿈
+- **변경 사유**:
+  - 12/03 서버 PC에 develop 을 ZIP 으로 반영할 때 bat 가 LF 줄바꿈으로 들어가, 한글 안내 줄이 명령으로 실행되며 깨짐 (`'hatbot'은(는) 내부 또는 외부 명령…` · `frontend` 로 이동 못 해 `package.json` 없음)
+- **검증 결과**:
+  - 서버 PC(192.168.30.30): 영어 버전 bat 로 `docker compose up -d --build` → 화면 build · preview(3000) 실행 확인
+  - 코드 · API · DB 변경 없음
+
 ### [2026-12-03] 시연용 로컬 배포 · 도커 구성 · 실행 파일 (TT-226)
 - **작업 내용**:
   - `docker-compose.yml`: backend · calc · chatbot 컨테이너 · 각 폴더 `.env` 를 읽기 전용으로 연결 (이미지에 넣지 않음) · 컨테이너끼리는 서비스 이름으로 호출(`CALC_BASE_URL=http://calc:8000` · `CHATBOT_BASE_URL=http://chatbot:8001`) · chatbot 은 PC 의 Ollama 를 `host.docker.internal:11434` 로 호출
