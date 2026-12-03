@@ -60,7 +60,6 @@ public class AdminPredictionService {
         writeAccessLog(adminId, LIST_SCREEN, ipAddress);
     }
 
-
     /**
      * ACCESS_LOG에 접근 기록 1건을 저장합니다.
      *

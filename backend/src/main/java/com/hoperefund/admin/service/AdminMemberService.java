@@ -123,7 +123,6 @@ public class AdminMemberService {
         writeAccessLog(currentAdminId, LIST_SCREEN + "/" + targetMemberId + "/role", ipAddress);
     }
 
-
     /**
      * [추가 11/23 고은] ACCESS_LOG에 관리자 접근 기록 1건 저장.
      *

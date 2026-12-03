@@ -278,7 +278,7 @@ function PredictionHistory({ taxYear, basePredictionId, latestId }) {
       ) : rows.length === 0 ? (
         !error && <p className="empty">저장된 결과가 없어요.</p>
       ) : (
-        <table>
+        <table className="history-table">
           <thead>
             <tr>
               <th>이름</th>

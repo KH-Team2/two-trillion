@@ -46,7 +46,12 @@ public class MemberService {
     // TODO: MEMBER.DATA_ORIGIN 허용 값 팀 확인 필요 (화면 입력 데이터 = INPUT 으로 임시 사용)
     private static final String DATA_ORIGIN_INPUT = "INPUT";
     // [추가 12/01 고은] 탈퇴 후 30일 이내 중복확인 안내 문구 (복구되는 경우는 같은 아이디 · 이메일 두 값이 모두 같을 때)
-    static final String RESTORABLE_MESSAGE = "탈퇴 후 30일 이내예요. 같은 아이디·이메일로 가입하면 계정이 복구돼요";
+    // [수정 12/02 고은] 아이디 확인 / 이메일 확인 때 "나머지 한쪽도 같게 쓰라"고 각각 안내하도록 문구를 둘로 나눔
+    static final String RESTORABLE_LOGIN_ID_MESSAGE = "복구 가능한 계정이에요. 이메일도 기존 이메일과 동일하게 작성해주세요.";
+    static final String RESTORABLE_EMAIL_MESSAGE = "복구 가능한 계정이에요. 아이디도 기존 아이디와 동일하게 작성해주세요.";
+    // [추가 12/02 고은] 아이디·이메일 중 한쪽만 기존 계정과 같을 때 가입 시 띄우는 안내 문구
+    static final String RESTORE_MISMATCH_MESSAGE =
+            "아이디와 이메일이 모두 기존 계정과 같아야 복구돼요. 새 계정으로 가입하려면 둘 다 다른 것으로 써 주세요.";
 
     // 중복확인 API 용 형식 검사 (가입 요청은 MemberSignupRequestDTO 의 @Valid 가 같은 규칙으로 검사)
     private static final Pattern LOGIN_ID_PATTERN = Pattern.compile("^[a-z0-9_]{4,50}$");
@@ -89,6 +94,13 @@ public class MemberService {
         // 이유: 탈퇴를 취소하고 기존 데이터(소득 · 카드 내역)를 되살리기 위해 (null = 복구 대상 아님 → 기존 중복 검사)
         Long restoreMemberId = memberMapper.selectRestorableMemberId(loginId, email).orElse(null);
         if (restoreMemberId == null) {
+            // [추가 12/02 고은] 30일 이내 탈퇴 계정의 아이디 "또는" 이메일 한쪽만 같으면 복구도 새 가입도 안 됨 → 전용 안내
+            // 이유: 기존 "이미 사용 중" 문구로는 왜 막혔는지 알 수 없어서 (화면은 이 코드를 보고 alert 를 띄움)
+            if (memberMapper.countRestorableByLoginId(loginId) > 0
+                    || memberMapper.countRestorableByEmail(email) > 0) {
+                throw new BusinessException(
+                        HttpStatus.CONFLICT, "RESTORE_MISMATCH", RESTORE_MISMATCH_MESSAGE);
+            }
             if (memberMapper.countByLoginId(loginId) > 0) {
                 throw duplicateLoginId();
             }
@@ -167,7 +179,7 @@ public class MemberService {
             // [추가 12/01 고은] 30일 이내 탈퇴 회원의 아이디면 사용 불가가 아니라 "복구 안내"로 보낸다
             // (available = true 여야 화면이 가입 단계로 넘어가고, 이메일까지 같아야 실제로 복구된다)
             if (memberMapper.countRestorableByLoginId(loginId) > 0) {
-                return new MemberAvailabilityResponseDTO(true, RESTORABLE_MESSAGE, true);
+                return new MemberAvailabilityResponseDTO(true, RESTORABLE_LOGIN_ID_MESSAGE, true);
             }
             return new MemberAvailabilityResponseDTO(false, "이미 사용 중인 아이디예요");
         }
@@ -184,7 +196,7 @@ public class MemberService {
         if (memberMapper.countByEmail(email) > 0) {
             // [추가 12/01 고은] 30일 이내 탈퇴 회원의 이메일이면 복구 안내 (아이디와 같은 방식)
             if (memberMapper.countRestorableByEmail(email) > 0) {
-                return new MemberAvailabilityResponseDTO(true, RESTORABLE_MESSAGE, true);
+                return new MemberAvailabilityResponseDTO(true, RESTORABLE_EMAIL_MESSAGE, true);
             }
             return new MemberAvailabilityResponseDTO(false, "이미 가입된 이메일이에요");
         }
