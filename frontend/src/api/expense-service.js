@@ -76,7 +76,19 @@ export function uploadTotals(rows, taxYear = getDefaultTaxYear()) {
     { credit: 0, debit: 0, cash: 0 },
   );
 }
-export function transactionExamples(rows, category, limit = 15) {
+// [추가 12/03 고은] 거래 1건이 집계에서 빠지는 이유 (빠지지 않으면 빈 글자) · EXP-16
+// 이유: 거래 조회의 「집계 포함 합계」에 공제 대상 아님 · 다른 연도 거래까지 더해져, 위쪽 연도 집계와 달랐음
+// taxYear를 안 주면(대시보드 등) 연도는 따지지 않음
+export function excludedReason(r, taxYear) {
+  if (r.duplicateState === 'pending') return '중복 확인 전';
+  if (r.duplicateState === 'excluded') return '중복 확인';
+  if (!isCounted(r)) return '결제수단 확인 전';
+  if (['공제 제외', '공제 대상 아님'].includes(r.category)) return '공제 대상 아님';
+  // slice(0, 4): '2026-03-02'의 앞 4글자 = 연도
+  if (taxYear && Number(r.date.slice(0, 4)) !== taxYear) return '다른 연도';
+  return '';
+}
+export function transactionExamples(rows, category, limit = 15, taxYear) {
   const all = rows
     .filter(
       (r) =>
@@ -89,7 +101,8 @@ export function transactionExamples(rows, category, limit = 15) {
   return {
     count: all.length,
     total: all.reduce((s, r) => s + r.amount, 0),
-    countedTotal: all.filter(isCounted).reduce((s, r) => s + r.amount, 0),
+    // [수정 12/03 고은] isCounted → excludedReason (공제 대상 아님 · 다른 연도도 뺌)
+    countedTotal: all.filter((r) => !excludedReason(r, taxYear)).reduce((s, r) => s + r.amount, 0),
     examples: all.slice(0, limit),
   };
 }
