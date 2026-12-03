@@ -84,3 +84,32 @@ export function fetchIncome(taxYear, options = {}) {
     offlineMessage: '소득 조회 서버에 연결할 수 없어요.',
   });
 }
+
+/**
+ * [추가 12/03 고은] 2단계(소득 정보)를 벗어날 때 소득 4칸만 서버에 저장
+ * 이유: 마지막 「계산하기」를 눌러야만 저장돼서, 그 전에 입력한 값은 다른 브라우저에서 안 보였음
+ * PUT은 한 해 소득 전체를 덮어쓰므로, 서버에 저장된 값을 먼저 읽고(GET) 4칸만 바꿔서 보내요.
+ * - 저장된 소득이 있으면: 나머지 칸(가족 · 월세 · 연금 · 감면 등)은 서버 값 그대로
+ * - 처음 저장이면: 나머지 칸은 화면 값 · 감면을 아직 안 골랐으면 「아니요(N)」 (DB 칸이 Y/N만 가능)
+ */
+export async function saveIncomeStep(d, options = {}) {
+  let saved = null;
+  try {
+    saved = await fetchIncome(getTaxYear(d), options);
+  } catch (error) {
+    // NOT_FOUND(아직 저장한 소득 없음)만 정상 · 다른 오류는 그대로 알림
+    if (error.code !== 'NOT_FOUND') throw error;
+  }
+  const base = saved ? incomeToInput(saved) : { ...d, sme: SME_YN[d.sme] ? d.sme : '아니요' };
+  return saveIncome(
+    {
+      ...base,
+      taxYear: d.taxYear,
+      salary: d.salary,
+      paid: d.paid,
+      nationalPension: d.nationalPension,
+      healthEmploymentInsurance: d.healthEmploymentInsurance,
+    },
+    options,
+  );
+}
