@@ -245,9 +245,17 @@ public class AdminTaxCriteriaService {
     }
 
     /**
-     * [추가 11/26 고은] ACCESS_LOG 한 줄 저장 (F-20 · F-21 · LoginService와 같은 규칙)
+     * [추가 11/26 고은] ACCESS_LOG에 관리자 공제 기준값 변경 기록 1건 저장.
      *
-     * <p>번호가 겹치면 한 번 더 시도 · 그래도 실패하면 서버 로그만 (기록 실패 때문에 기준값 수정이 막히지 않게)
+     * <p>LOG_ID는 AccessLogMapper.xml의 SEQ_ACCESS_LOG.NEXTVAL로 생성함.
+     * 기존 MAX(LOG_ID) + 1 방식의 번호 충돌 방지 재시도는 더 이상 필요하지 않음.
+     *
+     * <p>현재 AccessLogService.record()를 거치지 않고
+     * AccessLogMapper.insertAccessLog()를 직접 호출함.
+     *
+     * <p>기존 DuplicateKeyException 재시도 코드는 유지하고 있으며,
+     * 기록 저장에 실패하면 서버 로그를 남겨 기준값 관리 기능이
+     * 중단되지 않도록 처리함.
      */
     private void writeAccessLog(Long adminId, String screen, String ipAddress) {
         for (int attempt = 1; attempt <= 2; attempt++) {

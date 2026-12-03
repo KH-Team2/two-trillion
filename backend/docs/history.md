@@ -2,6 +2,105 @@
 
 최신 작업이 맨 위에 오도록 기록한다.
 
+### [2026-12-03] 시연용 로컬 배포 · 도커 구성 · 실행 파일 (TT-226)
+- **작업 내용**:
+  - `docker-compose.yml`: backend · calc · chatbot 컨테이너 · 각 폴더 `.env` 를 읽기 전용으로 연결 (이미지에 넣지 않음) · 컨테이너끼리는 서비스 이름으로 호출(`CALC_BASE_URL=http://calc:8000` · `CHATBOT_BASE_URL=http://chatbot:8001`) · chatbot 은 PC 의 Ollama 를 `host.docker.internal:11434` 로 호출
+  - backend 는 이 PC 안에서만 8080 (`127.0.0.1:8080`) · calc · chatbot 은 내부망만 · 화면(nginx) 컨테이너는 `profile nginx` 로 선택
+  - `SERVER_TOMCAT_REMOTEIP_INTERNALPROXIES`: Docker 게이트웨이(172.x) · 127.0.0.1 에서 온 `X-Forwarded-For` 를 믿도록 (12/02 IP 식별 수정과 같은 목적)
+  - `backend/Dockerfile`(Maven 빌드 → JRE 17) · `calc` · `chatbot` (Python 3.11 · uvicorn) · `frontend` (nginx · 선택) · 각 `.dockerignore`
+  - `시연서버_켜기.bat` · `시연서버_끄기.bat`: `.env` · Docker 확인 → `docker compose up -d --build` → 화면 `npm run build` · `npm run preview` (3000) 한 번에
+  - `DOCKER.md` 실행 방법 · 최상위 `README.md` 기술 스택 · 프로젝트 구조 · 실행 방법에 도커 추가
+  - 코드 · API · DB 변경 없음 · 기존 실행 방식(STS · uvicorn · `npm run dev`)은 그대로 사용 가능
+- **변경 사유**:
+  - 강사님 안내: 시연은 빌드 결과물로 서버를 동작시키는 로컬 PC 배포 (도커 방식도 가이드에 포함)
+  - 서비스가 Java(backend) · Python(calc · chatbot) 로 나뉘어 PC 마다 실행 환경을 맞추는 대신 실행 환경째 이미지로 묶음
+  - 화면은 도커 밖에서 실행: 윈도우 Docker Desktop 은 들어온 접속의 주소를 게이트웨이(`172.18.0.1`)로 바꿔 넘겨, 화면까지 도커에 넣으면 접근 기록 · 같은 IP 로그인 실패 횟수가 모든 접속자에게 하나로 묶임 (12/02 nginx 로그 · ACCESS_LOG 로 확인)
+- **검증 결과**:
+  - 서버 PC(192.168.30.30): Docker Desktop(WSL 2) 설치 → develop 최신(`c9bc0ac`) + 도커 파일로 bat 실행 → `http://192.168.30.30:3000` 로그인 · 대시보드 · 계산 확인 · 다른 PC 접속 확인
+  - 관리자 접근 기록에 실제 접속 PC IP(192.168.30.x) 기록 확인 (12/02 우진 PC · 옆 PC 로 확인한 것과 같은 구성)
+  - `.env` 는 커밋 안 함 (`.gitignore`)
+
+### [2026-12-02] Vite 프록시 환경에서 실제 접속자 IP 식별 오류 수정 (F-09-01 · D-16)
+- **작업 내용**:
+  - `frontend/vite.config.js`: `/api` 프록시 요청 시 `req.socket.remoteAddress`로 실제 접속자 IP를 확인하여 `X-Forwarded-For` 헤더에 전달
+  - 클라이언트가 임의로 전달한 `Forwarded` · `X-Forwarded-For` 헤더를 제거한 후 실제 IP로 덮어써 IP 위조 방지
+  - `application.yml`: `server.forward-headers-strategy: native` 설정 추가 · Tomcat의 전달 헤더 처리 활성화 및 신뢰 프록시를 루프백 주소로 제한
+  - `MemberController` · `AccessLogFilter`의 기존 `getRemoteAddr()` 방식 유지
+  - 기존 로그인 실패 제한 정책(1분 내 50회 이상 실패 시 12시간 차단) 유지
+  - API · DB 스키마 변경 없음
+- **변경 사유**:
+  - 시연용 PC에 여러 사용자가 동시 접속하여 테스트하는 과정에서 모든 접속자의 IP가 Vite 프록시의 루프백 주소(`0:0:0:0:0:0:0:1`)로 기록됨
+  - 서로 다른 사용자의 로그인 실패 기록이 동일 IP로 집계되어 전체 사용자의 로그인이 12시간 동안 차단되는 문제 발생
+  - 실제 접속자 IP를 기준으로 접근 기록을 저장하고 로그인 제한을 적용하도록 수정
+- **검증 결과**:
+  - 시연용 PC 및 외부 PC 간 접속 테스트 예정
+  - 접속 PC별 `ACCESS_LOG.IP_ADDRESS` 기록 확인 예정
+  - IP별 로그인 실패 횟수 집계 및 차단 여부 확인 예정
+  - 전달 헤더 위조 방지 검증 예정
+
+### [2026-12-02] 탈퇴 후 30일 이내 재가입 시 계정 복구 (TT-219 · F-01-01 · F-01-05)
+- **작업 내용**:
+  - `MemberMapper`: `selectRestorableMemberId` · `countRestorableByLoginId` · `countRestorableByEmail` · `restoreMember` 추가 (탈퇴 후 30일 이내 · `STATUS`와 `WITHDRAWN_AT`을 한 문장에서 변경)
+  - `MemberService.signup`: 30일 이내 탈퇴 회원의 같은 아이디 + 같은 이메일이면 새 회원 대신 복구 (비밀번호 · 생년월일 · 성별 · 동의는 새 입력값 · 이메일 인증 설정은 가입과 동일)
+  - `MemberService.signup`: 30일 이내 탈퇴 회원의 아이디 또는 이메일 한쪽만 같으면 409 `RESTORE_MISMATCH` (「계정을 복구하려면 아이디와 이메일이 모두 기존 계정과 같아야 해요! …」) · 화면은 이 코드를 보고 알림창을 띄움
+  - `MemberService.checkLoginId` · `checkEmail`: 30일 이내 탈퇴 회원이면 `available: true` · `restorable: true` + 복구 안내 문구 (아이디용: 이메일도 기존과 같게 · 이메일용: 아이디도 기존과 같게)
+  - `EmailVerificationService.send`: 30일 이내 탈퇴 회원의 이메일은 중복 오류 없이 인증번호 발송 (복구 가입도 이메일 인증을 거침)
+  - 테스트: `MemberServiceTest` 9건 · `MemberControllerTest` 1건 · `EmailVerificationServiceTest` 1건 추가
+  - DB 변경 없음
+- **변경 사유**:
+  - 30일 이내 재가입 시 탈퇴를 취소해 기존 데이터(소득 · 카드 내역)를 되살리기 위해 · 30일 이후 식별 불가 처리는 기존 97번 SQL 그대로
+  - 이메일 중복 검사가 인증번호 발송을 막아서 복구 가입이 끝까지 되지 않았음
+  - 한쪽만 같을 때 「이미 사용 중」 문구로는 복구 조건(둘 다 같아야 함)을 알 수 없었음
+- **검증 결과**: `./mvnw verify` 400건 통과 · 화면으로 확인:
+  - 탈퇴 → 같은 아이디 · 이메일로 가입 시 회원번호 그대로 복구 · 새 비밀번호로 로그인 · 이전 데이터 유지
+  - 복구 대상 이메일로 인증번호 발송 · 중복확인 시 복구 안내 문구 표시
+  - 아이디만 같거나 이메일만 같게 가입하면 409 `RESTORE_MISMATCH` · 30일이 지나면 복구 불가
+  - 이메일 인증을 켠 환경에서의 복구 가능
+  
+### [2026-12-01] 남의 데이터 요청을 ACCESS_LOG 에 DENIED 로 기록 (F-09-01 · F-09-02)
+- **작업 내용**:
+  - `NotFoundException`: `othersData(메시지)` 추가 (데이터는 있지만 다른 회원 것) · 응답은 그냥 404 와 같음
+  - `GlobalExceptionHandler`: `othersData` 면 요청에 `AccessLogFilter.OTHERS_DATA` 표시만 남김 (응답 본문 · 상태 그대로)
+  - `AccessLogFilter`: 403 다음 순서로 「404 + 표시 → DENIED」 확인 · 조회(GET)도 기록 · 표시 없는 404 는 기존 규칙 그대로
+  - 번호를 받는 API 6개에서 0건일 때만 주인 확인 SQL 1번 → 남의 것이면 `othersData`
+    - 업로드 삭제 · 거래 조회(`uploadId`): `ExpenseMapper.findUploadOwner` · `ExpenseServiceImpl`
+    - 계산 결과 열기 · 시뮬레이션 기준 결과: `PredictionMapper.findPredictionOwner` · `CalculationService` (내 결과인데 연도만 다르면 그냥 404)
+    - 맞춤 절세 가이드 GET · POST: `GuideMapper.findPredictionOwner` · `GuideServiceImpl.recommend` (`BusinessException(NOT_FOUND)` → `NotFoundException` · 응답 코드 · 문구 같음)
+    - 상담 지난 메시지(HTTP): `ConsultService.checkReadAccess` 추가 · 기존 `canAccess()`를 재사용하여 상담방 접근 권한을 검사하고, 접근이 거부된 경우에만 `ConsultMapper.findRoomOwner()`로 상담방 존재 여부를 추가 확인하도록 수정
+  - 존재하지 않는 상담방은 일반 404, 다른 회원의 상담방은 `NotFoundException.othersData()`로 처리하여 `ACCESS_LOG`에 `DENIED` 기록
+  - 관리자는 기존 권한 규칙대로 접근 가능하며, 메시지 보내기(STOMP)는 기존 `checkAccess()` 유지
+  - 기존 `canAccess()`를 재사용하여 상담방 접근 권한 판단 로직의 중복을 방지
+  - 테스트: `AccessLogFilterTest` · `GlobalExceptionHandlerTest`(+ `TestErrorController`) · `ExpenseServiceImplTest` · `CalculationServiceTest` · `GuideServiceTest` · `ConsultServiceTest`
+  - `GuideClient`: develop 에서 들어온 줄바꿈을 `spotless:apply` 가 정리 (동작 변경 없음)
+- **변경 사유**: 남의 데이터는 404 로 숨기지만(api-rules) 명세 F-09-02 「위반 시 DENIED 기록」이 빠져 있었음 · 0건이면 「없음」과 「남의 것」을 구분하지 못해 기록이 없었음
+- **검증 결과**: `./mvnw spotless:check` 통과 · `./mvnw -B verify` 385개 통과 · BUILD SUCCESS · DB 연결 실제 확인(주인 조회 SQL) 미검증 · `api-rules.md` 는 수정하지 않음
+
+### [2026-12-01] 비밀번호 변경 · 탈퇴 후 토큰 전부 만료 · 대표 관리자 탈퇴 · 권한 해제 차단 (TT-217 · F-01-04 · F-01-05 · F-01-06)
+- **작업 내용**:
+  - `common/service/TokenService`: 회원별 기준 시각 `revokedBefore`(메모리) · `revokeAll(memberId)` 추가 → `verify`가 그 시각과 같거나 앞에 발급된 토큰(iat 초 단위)을 무효로 봄 · 기준 시각 + 유효시간이 지나면 목록에서 지움
+  - `member/service/MemberProfileService.changePassword`: 저장 뒤 `revokeAll` (지금 토큰 포함 · 다른 기기 토큰도 무효)
+  - `member/service/MemberWithdrawalService.withdraw`: 지금 토큰 로그아웃 + `revokeAll` · 대표 관리자는 409 `PROTECTED_ADMIN` 「대표 관리자 계정은 탈퇴할 수 없어요」
+  - `admin/service/AdminMemberService.updateMemberRole`: 대표 관리자를 USER로 내리면 409 `PROTECTED_ADMIN` 「대표 관리자의 권한은 해제할 수 없어요」 (본인이 내리면 기존 `SELF_DEMOTE`가 먼저)
+  - `application.yml` `admin.protected-member-id: ${PROTECTED_ADMIN_ID:1001}` (더미데이터 기준 1001) · `.env.example`에 선택 항목 추가
+  - 테스트: `TokenServiceTest` 2건 · `MemberWithdrawalServiceTest` 1건 · `AdminMemberServiceTest` 1건 추가 · `MemberProfileServiceTest` 생성자 · 확인 줄 수정
+  - API · DB 변경 없음
+- **변경 사유**: 2026-11-28 tasks.md 미반영 항목(비밀번호 변경 · 탈퇴 후 토큰 · 관리자 탈퇴) · 기존에는 탈퇴해도 지금 토큰 1개만 막고 비밀번호 변경은 토큰을 막지 않았음 · 관리자가 0명이 되는 것 방지
+  - 기준 시각은 ERD에 칸이 없어 로그아웃 목록처럼 서버 메모리에 둠 (DB 변경 마감) → 서버를 다시 켜면 그 전 토큰이 만료(최대 2시간)까지 다시 통과함
+- **검증 결과**: `./mvnw verify` 364건 통과 · BUILD SUCCESS (추가 테스트 4건 포함) · Talend API Tester로 확인 (테스트 회원 · 대표 관리자 1001):
+  - 비밀번호 변경 200 → 변경 전 토큰 2개 모두 401 · 새 비밀번호 로그인 200 · 현재 비밀번호 틀림 400 `CURRENT_PASSWORD_MISMATCH` 뒤 토큰 유지(200)
+  - 탈퇴 200 → 다른 기기(두 번째 로그인) 토큰 401
+  - 1001 탈퇴 409 `PROTECTED_ADMIN`(토큰 유지) · 다른 관리자가 1001 권한 해제 409 `PROTECTED_ADMIN` · 1001 본인 해제 409 `SELF_DEMOTE` · 다른 관리자 해제 200
+
+### [2026-11-28] develop 반영 · 관리자 접근 기록 중복 정리 (F-09-01)
+- **작업 내용**:
+  - develop 병합: `LoginService` 결과 상수를 `AccessLogService.SUCCESS · FAIL · DENIED`로 통일 · IP 차단 확인(`isIpBlocked`)은 `AccessLogService.countIpBlockTriggers`로 연결 · `api-rules.md` 403 · 429 줄 정리
+  - `README.md` · `.env.example` · `application.yml`: 이전 병합에서 남은 옛날 내용을 develop 최신 내용으로 맞춤 (README 는 접근 기록 필터 · 서비스 폴더 설명만 추가)
+  - `AccessLogFilter`: 관리자 서비스가 성공 기록을 직접 남기는 요청(GET access-logs · members · predictions / PUT members/{id}/role · tax-criteria / POST tax-criteria · tax-criteria/years)은 성공이면 필터가 남기지 않음 (`isRecordedByAdminService`) · 실패는 필터가 FAIL 로 남김
+  - 그 밖의 관리자 주소(기준값 조회 · 변경 이력 · 문의 목록 · 문의 답변 등)는 계속 필터가 기록
+  - `AccessLogFilterTest`: 관리자 서비스 기록 요청 성공 → 안 남김 · 실패 → FAIL · 서비스가 안 남기는 주소 → 기록 테스트
+- **변경 사유**: develop 의 관리자 서비스(11/23)와 필터가 같은 관리자 요청을 둘 다 기록해 ACCESS_LOG 가 2줄씩 쌓임 → 팀원 코드는 그대로 두고 필터에서 겹치는 부분만 뺌
+- **검증 결과**: `./mvnw spotless:check` 통과 · `./mvnw -B verify` (CHATBOT_API_TOKEN 테스트용 값) 373개 통과 · BUILD SUCCESS
+
 ### [2026-11-28] tasks.md 정리
 - **작업 내용**: `docs/tasks.md`를 코드와 대조한 뒤 내용을 모두 비움 (「없음」만 남김)
   - 반영: expense X-Member-Id → 로그인 토큰 · 메일 발송 구조 · 재설정 코드 재발송 제한 · 아이디 찾기 가입 여부(명세) · 팀 API 명세 주소 추가 · 공용 DB 확인
@@ -214,6 +313,25 @@
 - **검증 결과**
   - FAQ 카테고리 선택 → 용어 선택 → 상세 답변 조회 정상 동작 확인
   - 자유 질문 → FAQ 분류 → 고정 FAQ 답변 반환 정상 동작 확인
+
+### [2026-11-22] 접근 기록 저장 (F-09-01)
+- **작업 내용**:
+  - `common/filter/AccessLogFilter` (새 파일): 응답이 끝나면(finally) 상태 코드를 보고 ACCESS_LOG 에 기록 · `SecurityConfig` ⑥ `addFilterAfter(…, JwtAuthenticationFilter.class)` (회원번호를 읽고 뒤에서 나는 403 도 보이는 자리) · Bean 으로 등록하지 않음
+    - 대상 (D-14): 업로드 `POST /api/card-uploads` · 계산 `POST /api/calculations/**` · `POST /api/simulations/**` · 관리자 `/api/admin/**` (조회 포함 · 모든 방식)
+    - 결과: 2xx → `SUCCESS` · 403 → `DENIED`(주소와 관계없이) · 그 밖의 4xx · 5xx · 처리되지 않은 예외 → `FAIL` (예외는 그대로 넘김)
+    - 남기지 않음: 401(로그인 안 함 · 토큰 만료 · 11/22 결정: 만료 때 화면이 여러 주소를 한꺼번에 불러 의미 없는 기록이 쌓임) · 로그인(`LoginService`가 따로 남김) · 그 밖의 주소 · OPTIONS
+    - `MEMBER_ID` = 토큰의 회원번호 (로그인 전이면 NULL) · `SCREEN` = 요청 주소 (100자 넘으면 자름) · `IP_ADDRESS` = `getRemoteAddr()` (`X-Forwarded-For` 안 씀)
+  - `common/service/AccessLogService` (새 파일): `record(memberId, screen, ip, result)` · 결과 값 상수 `SUCCESS` · `FAIL` · `DENIED` · 저장 실패는 `log.error`만 (본래 동작을 막지 않음)
+  - `AccessLogMapper.xml`: `LOG_ID` 를 `MAX + 1` → `SEQ_ACCESS_LOG.NEXTVAL` · `LoginService`: Mapper 직접 호출 · 번호 겹침 재시도 → `AccessLogService.record` 한 줄
+  - 하지 않은 것: 남의 데이터 요청(404) `DENIED` 기록 · 97번 SQL(오래된 기록 정리) · IP 기준 제한(D-16 보류)
+- **변경 사유**: 기능명세서 F-09-01 · 참고 저장소 sjlimiei26/5_Framework `log-demo/AccessLogFilter`(`OncePerRequestFilter` + finally 에서 상태 코드로 기록) · final_project_sample(SecurityConfig 단계 번호 주석 · 필터 끼워 넣기) · secure-coding-lab-student(화면에는 짧게 · 원인은 서버 로그에만)
+- **검증 결과**: `./mvnw spotless:check` 통과 · `./mvnw -B verify` 272건 중 270건 통과 (실패 2건은 기존 expense `회원번호_헤더가_없으면_401` · 변경 전에도 같은 2건 실패 확인)
+  - 새 테스트: `AccessLogFilterTest` 7건 · `AccessLogServiceTest` 3건 · `SecurityConfigTest` 1건(실제 필터 순서에서 403 → DENIED · 관리자 404 → FAIL · 401 → 기록 없음) · `LoginServiceTest` 재시도 테스트 → 저장 실패해도 로그인 성공으로 바꿈
+  - 로컬 Oracle 로 확인 (2026-11-22 · `DELETE FROM ACCESS_LOG` 로 기존 15건 정리 후 · 회원 1002(USER) · PowerShell 로 API 호출): `LOG_ID` 1부터 차례로 11건 (시퀀스 번호 겹침 없음)
+    - 로그인 성공 `SUCCESS` · 비밀번호 틀림 `FAIL`(회원번호 있음) · 없는 아이디 `FAIL`(`MEMBER_ID` NULL)
+    - `/api/card-uploads` `FAIL` (기존 expense `X-Member-Id` 문제로 400) · `/api/calculations/2026` `FAIL` · `/api/admin/members` `DENIED`
+    - 기록 안 됨 확인: 소득 조회 `GET /api/incomes/2026` · 토큰 없이 계산(401) · `IP_ADDRESS` 는 `0:0:0:0:0:0:0:1` (같은 PC · IPv6)
+  - 미검증: 업로드 · 계산 `SUCCESS` (업로드는 expense 헤더 문제 · 계산은 2026 소득 저장 후) · 관리자 계정으로 관리자 동작 · 화면(브라우저)에서 호출
 
 ### [2026-11-21] 회원 탈퇴 (F-01-05)
 - **작업 내용**:

@@ -1,6 +1,11 @@
 # Spring Boot 서버 실행 포트
 server:
   port: ${SERVER_PORT:8080}
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      remote-ip-header: X-Forwarded-For
+      internal-proxies: '127\.0\.0\.1|::1|0:0:0:0:0:0:0:1'
 
 # [추가 11/25 · 이우진 · TT-179] 허용할 화면 주소 (CorsConfig · 상담 채팅 WebSocketConfig 가 같이 씀)
 # 개발: 기본값 그대로 · 배포: 환경변수 ALLOWED_ORIGINS 에 운영 화면 주소 (쉼표로 여러 개 · * 는 안 됨: 로그인 정보 허용과 같이 못 씀)
@@ -91,6 +96,12 @@ member:
 jwt:
   secret: ${JWT_SECRET:}
   expiration: ${JWT_EXPIRATION:2h}
+
+# [추가 12/01] 대표 관리자 회원번호 · 이 회원은 탈퇴 · 관리자 권한 해제를 막는다 (관리자 최소 1명)
+# 더미데이터 기준 1001 · DB마다 번호가 다르면 .env에 PROTECTED_ADMIN_ID 로 바꾼다
+# (MemberWithdrawalService · AdminMemberService)
+admin:
+  protected-member-id: ${PROTECTED_ADMIN_ID:1001}
 
 # Python 계산 서버 연결 설정
 # prediction/client/HttpCalcClient가 사용 (X-Calc-Token 헤더 · 연결·응답 제한 시간)

@@ -1,6 +1,8 @@
 package com.hoperefund.common.exception;
 
 import com.hoperefund.common.dto.ApiResponse;
+import com.hoperefund.common.filter.AccessLogFilter;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -117,8 +119,13 @@ public class GlobalExceptionHandler {
     }
 
     // 조회한 데이터가 없을 때
+    // [수정 12/01 · F-09-02] 남의 데이터면 요청에 표시만 남긴다 → AccessLogFilter 가 DENIED 로 기록 (응답은 같은 404)
     @ExceptionHandler(NotFoundException.class)
-    public ResponseEntity<ApiResponse<Void>> handleNotFoundData(NotFoundException e) {
+    public ResponseEntity<ApiResponse<Void>> handleNotFoundData(
+            NotFoundException e, HttpServletRequest request) {
+        if (e.isOthersData()) {
+            request.setAttribute(AccessLogFilter.OTHERS_DATA, Boolean.TRUE);
+        }
         log.warn("데이터 없음: {}", e.getMessage());
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(ApiResponse.fail("NOT_FOUND", e.getMessage()));

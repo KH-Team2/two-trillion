@@ -83,7 +83,8 @@ export default function TaxGuidePanel({ predictionId }) {
         </span>
 
         <div className="tax-guide-title">
-          <h3>맞춤 절세 가이드</h3>
+          {/* [수정 12/03 이우진 · TT-225] 「맞춤」 삭제 (멘토링 의견 · 동석님 요청) */}
+          <h3>절세 가이드</h3>
           <p>입력하신 정보를 바탕으로 확인할 항목을 안내합니다.</p>
         </div>
 
@@ -92,7 +93,7 @@ export default function TaxGuidePanel({ predictionId }) {
 
       {loading && (
         <p className="tax-guide-status" role="status">
-          맞춤 절세 가이드를 불러오는 중입니다...
+          절세 가이드를 불러오는 중입니다...
         </p>
       )}
 

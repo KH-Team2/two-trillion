@@ -16,7 +16,11 @@ import { SCENARIO_NAME_MAX } from '@/api/prediction-service.js';
 import { ExpenseUpload } from '@/components/expense/ExpenseUpload.jsx';
 // [추가 11/27 고은] 내 회원정보 조회(GET /api/members/me)와 성별 코드표 (TT-131)
 import { memberApi, GENDER_CODE } from '@/api/member-api.js';
+// [추가 12/01 고은] 서버 회원정보의 자격 정보 → 화면 칸 값 (회사 규모 · 무주택 세대주 모양 바꾸기 포함)
+import { qualificationToInput } from '@/api/qualification-service.js';
 const steps = ['기본 정보', '소득 정보', '지출 정보', '부양가족', '주거 정보', '공제·감면'];
+// [추가 12/03 · 이우진 · TT-225] 단계 제목 조사: 받침 있으면 「을」 (부양가족을 · 공제·감면을) · 없으면 「를」
+const objectParticle = (word) => ((word.charCodeAt(word.length - 1) - 0xac00) % 28 ? '을' : '를');
 // [추가 11/27 고은] 서버 성별 코드(M/F) → 화면 선택지(남성/여성)
 // GENDER_CODE는 {남성: 'M', 여성: 'F'} → Object.entries로 [['남성','M'], ...]을 만든 뒤
 //   [코드, 이름] 순서로 뒤집어 {M: '남성', F: '여성'}을 만듦 (Object.fromEntries: [키, 값] 목록 → 객체)
@@ -64,6 +68,7 @@ export default function TaxInfoForm({
   // 이유: 로그인 응답에는 아이디 · 권한만 있어서, 서버 로그인 회원은 이 세 칸이 비어 있었음
   // - 화면이 처음 나타날 때 한 번 GET /api/members/me 를 부름 ([serverMember]: 이 값이 바뀔 때만 다시 실행)
   // - setD((prev) => ...): 응답이 늦게 와도 그사이 입력한 다른 칸은 그대로 두고 세 칸만 바꿈
+  //   [수정 12/01 고은] 정보 입력 화면에서는 자격 정보 칸도 같이 바꿈 (아래 qualificationToInput)
   // - 이메일은 서버가 일부를 가려서(maskedEmail · 예: ab****@gmail.com) 줌 · 세 칸 모두 읽기 전용
   // - active: 응답이 오기 전에 화면을 떠났으면 상태를 바꾸지 않음 (닫힌 화면을 고치려다 나는 경고 방지)
   useEffect(() => {
@@ -76,6 +81,11 @@ export default function TaxInfoForm({
         setProfileError('');
         setD((prev) => ({
           ...prev,
+          // [추가 12/01 고은] 자격 정보(군 복무 · 입사일 · 회사 규모 · 무주택 세대주)도 서버 값으로 채움
+          // 이유: 마이페이지에서 바꾼 값이 이 화면에 안 보였음 · 계산할 때 이 값을 다시 서버에 저장함(calculation-service)
+          // 시뮬레이션에서는 채우지 않음: 「바꿔 보는 값」이라 서버 값으로 되돌리면 안 됨
+          //   (시뮬레이션 시작값은 App startSim에서 이미 서버 값으로 맞춰요)
+          ...(mode === 'simulation' ? {} : qualificationToInput(profile)),
           birth: profile.birthDate || '',
           gender: GENDER_LABEL[profile.gender] || '',
           email: profile.maskedEmail || '',
@@ -88,7 +98,8 @@ export default function TaxInfoForm({
     return () => {
       active = false;
     };
-  }, [serverMember]);
+    // [수정 12/01 고은] mode 추가 · 이유: 위에서 mode 값을 읽어서 (화면마다 key가 달라 실제로는 처음 한 번만 실행)
+  }, [serverMember, mode]);
   const [tx, setTx] = useState(() => structuredClone(transactions)),
     [uploadMeta, setUploadMeta] = useState(() => structuredClone(upload));
   // 파일 추가·삭제 또는 귀속 연도 변경 시 업로드 거래에서만 실제 지출 합계를 갱신합니다.
@@ -253,7 +264,10 @@ export default function TaxInfoForm({
         }}
       >
         <div className="section-number">STEP 0{step + 1}</div>
-        <h2>{steps[step]}를 확인해주세요</h2>
+        <h2>
+          {steps[step]}
+          {objectParticle(steps[step])} 확인해주세요
+        </h2>
         <p className="muted">
           {mode === 'simulation'
             ? '저장된 정보가 자동으로 입력되어 있어요. 원하는 항목만 바꿔보세요.'
@@ -315,7 +329,15 @@ export default function TaxInfoForm({
                 'paid',
                 '연간 기납부 소득세',
                 'number',
-                '지방소득세·4대 보험료가 아니라 급여에서 미리 납부한 소득세입니다.',
+                // [수정 12/01 고은] 설명 한 줄 → 설명 + 확인하는 곳 안내 · 이유: 어디서 금액을 찾는지 알 수 없었음
+                //   <>...</> : 태그 여러 개를 하나로 묶는 빈 태그(Fragment) · <br /> : 줄바꿈
+                <>
+                  지방소득세·4대 보험료가 아니라 급여에서 미리 납부한 소득세입니다.
+                  <br />
+                  올해 확인: 급여명세서의 「소득세」 (남은 달은 예상액 더하기)
+                  <br />
+                  지난 연도 확인: 원천징수영수증의 「기납부세액」 소득세 (홈택스 지급명세서)
+                </>,
                 '원',
                 '급여명세서의 「소득세」를 1년치로 더한 금액이에요',
               )}
@@ -342,7 +364,13 @@ export default function TaxInfoForm({
           {step === 2 && (
             <>
               <div className="review full">
-                <h3>{d.taxYear}년 업로드 거래 집계</h3>
+                {/* [수정 12/01 고은] 제목 줄 오른쪽에 전체 합계 추가 · 이유: 결제수단별 합계만 있고 전체 합계가 없었음
+                    h3 안에 넣어서 제목과 같은 글자색 · 크기 (양끝 배치는 globals.css .review-title)
+                    toLocaleString('ko-KR'): 5290010 → '5,290,010' (콤마 찍기) */}
+                <h3 className="review-title">
+                  <span>{d.taxYear}년 업로드 거래 집계</span>
+                  <span>전체 {(d.credit + d.debit + d.cash).toLocaleString('ko-KR')}원</span>
+                </h3>
                 <div>
                   신용카드 <b>{d.credit.toLocaleString()}원</b>
                 </div>
@@ -558,7 +586,7 @@ export default function TaxInfoForm({
                 </p>
               )}
               {f('housingSaving', '주택청약 연간 납입액')}
-              <p>연간 환산 월세: {(d.rent * 12).toLocaleString()}원</p>
+              <p>연간 환산 월세: {((d.rent || 0) * 12).toLocaleString()}원</p>
             </>
           )}
           {step === 5 && (
@@ -581,7 +609,8 @@ export default function TaxInfoForm({
                   required
                   type="number"
                   min="0"
-                  max="120"
+                  // [수정 12/01 고은] 120 → 999 (services.js validateTaxData · 서버 @Max 999와 같게)
+                  max="999"
                   step="1"
                   disabled={mode === 'simulation'}
                   value={d.militaryMonths ?? 0}

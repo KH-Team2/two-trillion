@@ -1,6 +1,6 @@
 package com.hoperefund.admin.mapper;
 
-import com.hoperefund.admin.dto.AccessLogResponseDTO;
+import com.hoperefund.admin.dto.AccessLogResponseDto;
 import java.time.LocalDate;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
@@ -15,7 +15,7 @@ public interface AdminAccessLogMapper {
     //   이유(PR #45 리뷰): 날짜를 글자로 받으면 2026-11-32처럼 잘못된 값이 SQL TO_DATE까지 가서 DB 오류(500)
     //   → 컨트롤러에서 LocalDate로 받아 형식 오류는 400으로 막고, SQL에는 날짜 그대로 넘김
     //   endDateExclusive = 끝 날짜 + 1일 (그 날 23:59:59까지 포함하려고 「다음 날 0시 미만」으로 비교 · Service에서 계산)
-    List<AccessLogResponseDTO> selectAccessLogs(
+    List<AccessLogResponseDto> selectAccessLogs(
             @Param("startDate") LocalDate startDate,
             @Param("endDateExclusive") LocalDate endDateExclusive,
             @Param("ipAddress") String ipAddress,

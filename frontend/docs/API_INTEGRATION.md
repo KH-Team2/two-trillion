@@ -61,8 +61,73 @@
 ## 그 밖의 연결 위치
 
 - 고객센터 문의(`SupportPage.jsx`) · 관리자 문의 관리(`AdminTools.jsx` `InquiryManagement`): 서버 API(`inquiry-service.js` · PR #53) · 관리자의 회원(`admin-member-service.js`) · 기준값(`tax-criteria-service.js`) · 예측 결과(`admin-prediction-service.js`) · 접근 기록(`access-log-service.js`) 탭도 서버 API (예전 브라우저 시연 코드 `prototype-records.js`는 git 기록에 있음)
-- AI 상담(`ChatbotPage.jsx` · 대시보드 상담 카드): 「준비 중」 · 상담방/메시지 저장, Gemma3·RAG 호출 연결 필요 (예전 고정 응답 `ChatPanel.jsx`는 git 기록에 있음)
+
+- 세금 용어 FAQ 챗봇: `components/chatbot/` · `api/faq-service.js`에서 Spring Boot FAQ API 사용. 카테고리·용어 선택 및 자유 질문을 지원합니다. 기존 `ChatPanel.jsx`의 체험용 고정 응답과는 별개입니다.
+- 맞춤 절세 가이드: `components/guide/TaxGuidePanel.jsx` · `api/guide-service.js`에서 계산 결과별 추천 상품 설명의 생성·조회 API 사용. Gemma 설명 생성과 Oracle 저장은 서버에서 담당합니다.
+- 기존 AI 상담 페이지(`pages/chatbot/ChatbotPage.jsx`)와 과거 대화 저장·RAG 구상은 현재 FAQ 챗봇/맞춤 절세 가이드 구현과 구분합니다. FAQ 챗봇은 대화 이력을 Oracle에 저장하지 않습니다.
+
 - `App.jsx`, `userService`: 입력·계산 이력·시나리오 조회/저장을 서버로 교체. 원본과 가상 입력은 분리 유지.
+
+
+## 세금 용어 FAQ 챗봇 · 맞춤 절세 가이드 연동
+
+### 세금 용어 FAQ 챗봇
+
+호출 흐름:
+
+`React → Spring Boot(JWT) → FastAPI(X-Chatbot-Token) → FAQ 데이터 / Gemma 3`
+
+Frontend:
+- `components/chatbot/FaqLayout.jsx`: 로그인 상태에 따른 챗봇 표시
+- `components/chatbot/FaqContext.jsx`: 메시지·요청·세션 상태 관리
+- `components/chatbot/FaqChatbot.jsx`: FAQ 목록과 질문·답변 UI
+- `api/faq-service.js`: Spring Boot FAQ API 호출
+
+외부 API:
+
+| 방식 | 경로 | 용도 |
+| --- | --- | --- |
+| GET | `/api/faq-categories` | FAQ 카테고리 조회 |
+| GET | `/api/faqs` | FAQ 목록 조회 |
+| GET | `/api/faqs/{faqId}` | 선택한 FAQ 상세 답변 조회 |
+| POST | `/api/faq-matches` | 자유 질문의 FAQ 분류 |
+
+처리 규칙:
+- 카테고리·용어 버튼은 등록된 FAQ ID를 직접 조회합니다.
+- 자유 질문은 FastAPI에서 단순 매칭을 우선 적용하고, 필요할 때만 Gemma 3로 FAQ ID를 분류합니다.
+- Gemma 3가 세법 답변을 직접 생성하지 않습니다.
+- 실제 답변은 `chatbot/app/data/tax_terms.json`에 등록된 고정 FAQ 데이터를 사용합니다.
+- 질문 중 개인정보가 탐지되거나 숫자가 포함되면 현재 정책에 따라 차단할 수 있습니다.
+- 챗봇 서버 장애 시 Spring Boot의 `CHATBOT_UNAVAILABLE` 오류를 전달합니다.
+
+### 맞춤 절세 가이드
+
+호출 흐름:
+`React → Spring Boot(JWT) → 추천 조건 판정·DB 조회 → FastAPI /guide/generate → Gemma 3 또는 fallback → Spring Boot 저장·응답`
+
+Frontend:
+- `components/guide/TaxGuidePanel.jsx`: 추천 상품과 절세 가이드 표시
+- `api/guide-service.js`: Spring Boot 가이드 API 호출
+
+외부 API:
+| 방식 | 경로 | 용도 |
+| --- | --- | --- |
+| POST | `/api/predictions/{predictionId}/recommendations` | 계산 결과별 추천 설명 생성·저장 |
+| GET | `/api/predictions/{predictionId}/recommendations` | 저장된 추천 설명 조회 |
+
+처리 규칙:
+- 추천 대상은 Spring Boot가 계산 결과를 바탕으로 판정합니다.
+- 추천 상품은 주택청약종합저축·연금저축·IRP입니다.
+- FastAPI는 `tax_guides.json`의 `facts`를 바탕으로 Gemma 3를 이용해 상품 설명을 생성합니다.
+- 생성 실패 또는 내용 검증 실패 시 `fallback_content`를 사용합니다.
+- 생성 결과는 Spring Boot가 `RECOMMENDATION`에 저장하고, 저장된 설명은 재사용합니다.
+- React와 FastAPI가 직접 세액을 계산하지 않습니다.
+
+### 참고 문서
+- `../../backend/docs/api-rules.md`: 외부 API 및 공통 응답 규칙
+- `../../backend/docs/history.md`: FAQ·절세 가이드 구현 이력
+- `../../chatbot/README.md`: FastAPI·Gemma 3 상세 동작 및 실행 방법
+
 
 ## 소비 유형 표 복구 후 표시 경계
 

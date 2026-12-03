@@ -17,7 +17,9 @@ import { Logo, Btn, Tag, MiniChart } from '@/components/common/site-primitives.j
 // 현재 사이트의 랜딩 화면을 그대로 분리했습니다.
 // [수정 11/23] 체험 진입 버튼 삭제 · 이유: 체험판 기능 삭제 결정
 //   비회원은 회원가입, 비로그인 회원은 로그인만 할 수 있어서 모든 버튼이 회원가입 · 로그인으로만 이동해요
-export default function HomePage({ go }) {
+// [수정 12/03 이우진 · TT-225] loggedIn(App.jsx 가 전달): 로그인했으면 버튼 문구 · 이동을 대시보드 기준으로
+//   (로그인 · 회원가입 버튼이 보여도 누르면 대시보드로 돌아가 헷갈렸음) · AI 문구는 실제 기능(절세 가이드 · 용어 도우미)에 맞춤
+export default function HomePage({ go, loggedIn = false }) {
   return (
     <>
       <main className="landing">
@@ -38,12 +40,15 @@ export default function HomePage({ go }) {
               놓치기 쉬운 절세 혜택은 꼼꼼하게 찾아보세요.
             </p>
             <div className="hero-actions">
-              <Btn onClick={() => go('signup')}>
-                나의 예상 환급액 알아보기 <ArrowRight size={18} />
+              <Btn onClick={() => go(loggedIn ? 'dashboard' : 'signup')}>
+                {loggedIn ? '나의 예상 환급액 확인하기' : '나의 예상 환급액 알아보기'}{' '}
+                <ArrowRight size={18} />
               </Btn>
-              <button className="text-btn" onClick={() => go('login')}>
-                로그인 <ArrowUpRight size={17} />
-              </button>
+              {!loggedIn && (
+                <button className="text-btn" onClick={() => go('login')}>
+                  로그인 <ArrowUpRight size={17} />
+                </button>
+              )}
             </div>
             <div className="hero-trust">
               <span>
@@ -104,7 +109,7 @@ export default function HomePage({ go }) {
                 <Sparkles />
               </span>
               <div>
-                <b>희망 AI가 알려드려요</b>
+                <b>절세 혜택을 알아보세요</b>
                 <p>청년 감면 혜택도 확인해볼까요?</p>
               </div>
               <ArrowUpRight size={18} />
@@ -118,8 +123,8 @@ export default function HomePage({ go }) {
             어려운 세금 용어 대신, <b>나에게 필요한 이야기.</b>
           </span>
           <div>
-            정보 입력 <ChevronRight size={15} /> 예상 결과 확인 <ChevronRight size={15} /> AI 맞춤
-            가이드
+            정보 입력 <ChevronRight size={15} /> 예상 결과 확인 <ChevronRight size={15} /> 조건 변경
+            시뮬레이션
           </div>
         </div>
         <section id="features" className="feature-section">
@@ -137,8 +142,8 @@ export default function HomePage({ go }) {
               [
                 Sparkles,
                 '02',
-                '나를 이해하는 AI 가이드',
-                '계산 결과가 왜 나왔는지, 어떤 혜택을\n확인해야 하는지 쉽게 알아보세요.',
+                'AI와 함께 이해하는 연말정산',
+                '어려운 연말정산 용어와 궁금한 세금 개념을\n쉽게 알아보세요.',
               ],
               [
                 SlidersHorizontal,
@@ -147,7 +152,11 @@ export default function HomePage({ go }) {
                 '카드 사용, 월세 등 조건을 바꾸고\n변경 전후 결과를 비교하세요.',
               ],
             ].map(([Icon, n, title, desc]) => (
-              <button className="feature" key={n} onClick={() => go('login')}>
+              <button
+                className="feature"
+                key={n}
+                onClick={() => go(loggedIn ? 'dashboard' : 'login')}
+              >
                 <div>
                   <span className="feature-icon">
                     <Icon size={24} />
@@ -174,14 +183,18 @@ export default function HomePage({ go }) {
               <br />
               시뮬레이션까지, 한곳에서 이어집니다.
             </p>
-            <Btn onClick={() => go('signup')}>
-              회원가입하고 시작하기 <ArrowRight size={16} />
+            <Btn onClick={() => go(loggedIn ? 'dashboard' : 'signup')}>
+              {loggedIn ? '대시보드로 이동하기' : '회원가입하고 시작하기'} <ArrowRight size={16} />
             </Btn>
           </div>
           <div>
             {[
               ['01', '나의 소득·지출 입력', '여섯 단계로 나누어 필요한 정보를 입력해요.'],
-              ['02', '예상 결과와 AI 설명 확인', '환급액과 공제 항목을 함께 이해해요.'],
+              [
+                '02',
+                '예상 결과와 절세 가이드 확인',
+                '예상 환급액을 확인하고 놓치기 쉬운 절세 혜택을 알아봐요.',
+              ],
               ['03', '조건 변경하고 결과 비교', '저장된 정보로 바로 시작하고 차이를 확인해요.'],
             ].map(([n, t, d]) => (
               <article key={n}>
@@ -203,7 +216,7 @@ export default function HomePage({ go }) {
       </main>
       <footer>
         <Logo />
-        <span>© 2025 희망환급. 청년을 위한 연말정산 프로토타입.</span>
+        <span>© 2026 희망환급. 청년을 위한 연말정산 서비스</span>
         <span>예상 계산 서비스 · 실제 세무 신고에 사용할 수 없습니다.</span>
       </footer>
     </>

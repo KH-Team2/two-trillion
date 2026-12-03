@@ -17,7 +17,7 @@
   color: white;
   padding: 15px 19px;
   box-shadow: 0 6px 24px #2767f538;
-  font-size: 13px;
+  font-size: var(--fs-small);
   font-weight: 700;
 }
 .tax-faq-panel {
@@ -42,12 +42,12 @@
 }
 .tax-faq-header h2 {
   color: white;
-  font-size: 16px;
+  font-size: var(--fs-lead);
   margin: 0;
 }
 .tax-faq-header p {
   margin: 4px 0 0;
-  font-size: 11px;
+  font-size: var(--fs-small);
   opacity: 0.85;
 }
 .tax-faq-header > button {
@@ -76,7 +76,7 @@
 .tax-faq-bubble {
   padding: 12px 14px;
   border-radius: 14px;
-  font-size: 13px;
+  font-size: var(--fs-small);
   line-height: 1.75;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -94,7 +94,7 @@
 }
 .tax-faq-bubble small {
   display: block;
-  font-size: 10px;
+  font-size: var(--fs-caption);
   margin-top: 8px;
   color: #77869c;
 }
@@ -111,12 +111,12 @@
   max-width: 94%;
 }
 .tax-faq-sender {
-  font-size: 10px;
+  font-size: var(--fs-caption);
   color: #7b889b;
   margin: 0 2px 5px;
 }
 .tax-faq-notice {
-  font-size: 11px;
+  font-size: var(--fs-small);
   color: #7c899c;
   line-height: 1.65;
   margin: 10px 0;
@@ -134,7 +134,7 @@
   flex-direction: column;
   gap: 8px;
   flex-basis: 100%;
-  font-size: 12px;
+  font-size: var(--fs-small);
   color: #52617a;
   margin-bottom: 4px;
 }
@@ -147,7 +147,7 @@
   border: 0;
   color: #2767f5;
   padding: 3px 0;
-  font-size: 11px;
+  font-size: var(--fs-small);
 }
 .tax-faq-choices > button {
   display: inline-flex;
@@ -155,12 +155,12 @@
   justify-content: center;
   width: auto;
   max-width: 100%;
-  padding: 9px 15px;
+  padding: 6px 12px;
   border-radius: 9999px;
   border: 1px solid #dce6fa;
   background: #ffffff;
   color: #2863cb;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   font-weight: 500;
   line-height: 1.5;
   text-align: center;
@@ -189,7 +189,7 @@
   border-radius: 10px;
   background: #f8faff;
   padding: 11px;
-  font-size: 13px;
+  font-size: var(--fs-small);
   color: #34445d;
 }
 .tax-faq-form button {
@@ -225,7 +225,7 @@
     bottom: max(12px, env(safe-area-inset-bottom));
   }
   .tax-faq-panel {
-    width: calc(100vw - 24px);
+    width: min(360px, calc(100vw - 24px));
     height: min(580px, calc(100dvh - 100px));
   }
   .tax-faq-launcher {

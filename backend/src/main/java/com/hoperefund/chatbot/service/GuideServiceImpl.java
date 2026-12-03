@@ -3,12 +3,11 @@ package com.hoperefund.chatbot.service;
 import com.hoperefund.chatbot.client.GuideClient;
 import com.hoperefund.chatbot.dto.GuideInputDTO;
 import com.hoperefund.chatbot.mapper.GuideMapper;
-import com.hoperefund.common.exception.BusinessException;
+import com.hoperefund.common.exception.NotFoundException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -18,6 +17,8 @@ import tools.jackson.databind.ObjectMapper;
 
 @Service
 public class GuideServiceImpl implements GuideService {
+
+    static final String PREDICTION_NOT_FOUND = "계산 결과를 찾을 수 없습니다.";
 
     private final GuideMapper guideMapper;
     private final GuideClient guideClient;
@@ -42,8 +43,13 @@ public class GuideServiceImpl implements GuideService {
         GuideInputDTO input = guideMapper.findGuideInput(memberId, predictionId);
 
         // 계산 결과가 없거나 다른 회원의 결과라면 404
+        // [수정 12/01 · F-09-02] 다른 회원의 결과면 ACCESS_LOG 에 DENIED 로 남도록 구분 (응답 코드 · 문구는 그대로)
         if (input == null) {
-            throw new BusinessException(HttpStatus.NOT_FOUND, "NOT_FOUND", "계산 결과를 찾을 수 없습니다.");
+            Long owner = guideMapper.findPredictionOwner(predictionId);
+            if (owner != null && owner != memberId) {
+                throw NotFoundException.othersData(PREDICTION_NOT_FOUND);
+            }
+            throw new NotFoundException(PREDICTION_NOT_FOUND);
         }
 
         List<String> codes = new ArrayList<>();

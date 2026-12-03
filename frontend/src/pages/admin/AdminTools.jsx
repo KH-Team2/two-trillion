@@ -289,7 +289,8 @@ export function AccessLog() {
         전체 {meta?.total ?? 0}건 · {page} / {totalPages}쪽
       </p>
       <div className="table-scroll">
-        <table>
+        {/* [수정 12/03 이우진 · TT-225] access-log-table 추가 · 이유: 창이 좁으면 「시각」이 「2026- / 12-03 / 11:44」처럼 세 줄로 쪼개져 읽기 어려움 → 시각 칸 폭은 유지하고 가로 스크롤 (globals.css 23번) */}
+        <table className="access-log-table">
           <thead>
             <tr>
               {[
@@ -406,7 +407,13 @@ export function MemberManagement({ onChange }) {
       onChange?.();
     } catch (e) {
       // 409: 자기 자신 해제 · 성별 없는 관리자 · 이미 그 권한 · 탈퇴 회원 → 서버 문구 그대로
-      setMessage(e.message);
+      // [추가 12/01 고은] 대표 관리자(409 PROTECTED_ADMIN)는 알림 창(alert)으로 알림 · 다른 오류는 지금처럼 표 아래에 표시
+      //   이유: 표 아래 작은 글씨로는 못 보고 지나치기 쉬워서 (alert: 확인 버튼이 있는 브라우저 알림 창)
+      if (e.code === 'PROTECTED_ADMIN') {
+        alert(e.message);
+      } else {
+        setMessage(e.message);
+      }
       setLoading(false);
     }
   }

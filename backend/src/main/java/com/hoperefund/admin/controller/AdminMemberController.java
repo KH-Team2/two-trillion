@@ -1,7 +1,7 @@
 package com.hoperefund.admin.controller;
 
 import com.hoperefund.admin.dto.MaskedMemberResponseDto;
-import com.hoperefund.admin.dto.MemberRoleUpdateDTO;
+import com.hoperefund.admin.dto.MemberRoleUpdateDto;
 import com.hoperefund.admin.service.AdminMemberService;
 import com.hoperefund.common.dto.ApiResponse;
 import com.hoperefund.common.dto.PageMeta;
@@ -73,7 +73,7 @@ public class AdminMemberController {
     @PutMapping("/{id}/role")
     public ApiResponse<Void> updateMemberRole(
             @PathVariable("id") Long memberId,
-            @Valid @RequestBody MemberRoleUpdateDTO requestDto,
+            @Valid @RequestBody MemberRoleUpdateDto requestDto,
             @AuthenticationPrincipal Long currentAdminId, // 현재 로그인한 관리자 ID (토큰에서)
             HttpServletRequest request) {
         adminMemberService.updateMemberRole(

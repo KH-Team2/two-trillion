@@ -36,6 +36,7 @@ class ExpenseServiceImplTest {
     @InjectMocks private ExpenseServiceImpl expenseService;
 
     private static final long MEMBER = 1L;
+    private static final long OTHER_MEMBER = 2L; // [추가 12/01 · F-09-02] 다른 회원 (남의 데이터)
     private static final LocalDate JAN_1_2026 = LocalDate.of(2026, 1, 1);
     private static final LocalDate JAN_1_2027 = LocalDate.of(2027, 1, 1);
 
@@ -60,11 +61,26 @@ class ExpenseServiceImplTest {
     @Test
     void 남의_업로드로_조회하면_404() {
         when(expenseMapper.countMyUpload(99L, MEMBER)).thenReturn(0);
+        when(expenseMapper.findUploadOwner(99L)).thenReturn(OTHER_MEMBER);
 
+        // [수정 12/01 · F-09-02] 응답은 같은 404 · 남의 데이터 표시 (ACCESS_LOG 에 DENIED)
         assertThatThrownBy(() -> expenseService.getExpenses(MEMBER, null, 99L))
-                .isInstanceOf(NotFoundException.class);
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage(ExpenseServiceImpl.UPLOAD_NOT_FOUND)
+                .satisfies(e -> assertThat(((NotFoundException) e).isOthersData()).isTrue());
         // 거래 목록 SQL은 아예 안 부름
         verify(expenseMapper, never()).findExpenses(anyLong(), any(), any(), any());
+    }
+
+    // [추가 12/01 · F-09-02] 정말 없는 업로드는 같은 404 · 남의 데이터 표시 없음
+    @Test
+    void 없는_업로드로_조회하면_404_남의_데이터_아님() {
+        when(expenseMapper.countMyUpload(99L, MEMBER)).thenReturn(0);
+        when(expenseMapper.findUploadOwner(99L)).thenReturn(null);
+
+        assertThatThrownBy(() -> expenseService.getExpenses(MEMBER, null, 99L))
+                .isInstanceOf(NotFoundException.class)
+                .satisfies(e -> assertThat(((NotFoundException) e).isOthersData()).isFalse());
     }
 
     @Test
@@ -111,12 +127,26 @@ class ExpenseServiceImplTest {
     }
 
     @Test
-    void 없거나_남의_업로드를_삭제하면_404() {
+    void 없는_업로드를_삭제하면_404() {
         when(expenseMapper.deleteMyUpload(99L, MEMBER)).thenReturn(0);
+        when(expenseMapper.findUploadOwner(99L)).thenReturn(null);
 
         assertThatThrownBy(() -> expenseService.deleteUpload(MEMBER, 99L))
                 .isInstanceOf(NotFoundException.class)
-                .hasMessage(ExpenseServiceImpl.UPLOAD_NOT_FOUND);
+                .hasMessage(ExpenseServiceImpl.UPLOAD_NOT_FOUND)
+                .satisfies(e -> assertThat(((NotFoundException) e).isOthersData()).isFalse());
+    }
+
+    // [추가 12/01 · F-09-02] 남의 업로드 삭제 시도 → 같은 404 + 남의 데이터 표시 (ACCESS_LOG 에 DENIED)
+    @Test
+    void 남의_업로드를_삭제하면_404_남의_데이터() {
+        when(expenseMapper.deleteMyUpload(99L, MEMBER)).thenReturn(0);
+        when(expenseMapper.findUploadOwner(99L)).thenReturn(OTHER_MEMBER);
+
+        assertThatThrownBy(() -> expenseService.deleteUpload(MEMBER, 99L))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage(ExpenseServiceImpl.UPLOAD_NOT_FOUND)
+                .satisfies(e -> assertThat(((NotFoundException) e).isOthersData()).isTrue());
     }
 
     @Test

@@ -23,6 +23,28 @@ function conditionValue(key, value) {
   if (COUNT_UNIT[key]) return `${n}${COUNT_UNIT[key]}`;
   return `${money(n)}원`;
 }
+// 「변경한 조건」 비교에서 빼는 칸
+// [추가 11/30 · TT-213] 이름 · 생년월일 · 성별 · 이메일: 시뮬레이션에서 바꿀 수 없는 읽기 전용 칸
+// 이유: 정보 입력 화면이 이 칸을 회원정보로 채우는데(TT-208) 비교 기준값은 그 전에 복사돼 비어 있어서,
+//   바꾸지 않은 생년월일 · 성별 · 이메일이 「변경한 조건」에 바뀐 것처럼 나왔음
+const NOT_CONDITION = [
+  'consent',
+  'rentPeriod',
+  'socialInsurance',
+  'legacyAnnualRent',
+  'legacyRentNeedsReview',
+  'legacyInsuranceNeedsReview',
+  'name',
+  'birth',
+  'gender',
+  'email',
+];
+// 기준과 값이 다른 조건 칸 이름 (「변경한 조건」 표 · 「변경한 조건이 없습니다」 판단에 같이 씀)
+function changedKeys(base, sim) {
+  return [...new Set([...Object.keys(base), ...Object.keys(sim)])].filter(
+    (k) => !NOT_CONDITION.includes(k) && JSON.stringify(base[k]) !== JSON.stringify(sim[k]),
+  );
+}
 
 export default function SimulationPage({
   setMode,
@@ -106,86 +128,69 @@ export default function SimulationPage({
                 </tr>
               </thead>
               <tbody>
-                {[...new Set([...Object.keys(baseData), ...Object.keys(sim)])]
-                  .filter(
-                    (k) =>
-                      ![
-                        'consent',
-                        'rentPeriod',
-                        'socialInsurance',
-                        'legacyAnnualRent',
-                        'legacyRentNeedsReview',
-                        'legacyInsuranceNeedsReview',
-                      ].includes(k) && JSON.stringify(baseData[k]) !== JSON.stringify(sim[k]),
-                  )
-                  .map((k) => (
-                    <tr key={k}>
-                      <td>
-                        {{
-                          nationalPension: '국민연금',
-                          healthEmploymentInsurance: '건강·고용보험료',
-                          taxYear: '귀속 연도',
-                          housingSaving: '주택청약',
-                          pensionSaving: '연금저축',
-                          irp: 'IRP',
-                          simulationSpend: '소비 유형별 가상 추가액',
-                          scenarioName: '시나리오명',
-                          salary: '총급여',
-                          paid: '기납부세액',
-                          credit: '신용카드',
-                          debit: '체크카드',
-                          cash: '현금영수증',
-                          family: '부양가족',
-                          rent: '월세 월 납부액',
-                          children: '20세 이하 자녀 수',
-                          militaryMonths: '군 복무 개월 수',
-                          companySize: '회사 규모',
-                          headOfHousehold: '무주택 세대주',
-                          rentPeriod: '월세 입력 단위',
-                          sme: '감면 자격',
-                          name: '이름',
-                          birth: '생년월일',
-                          gender: '성별',
-                          housing: '주택 상태',
-                          employed: '취업일',
-                          email: '이메일',
-                        }[k] || k}
-                      </td>
-                      <td>
-                        {typeof baseData[k] === 'number'
-                          ? conditionValue(k, baseData[k])
-                          : baseData[k] == null
-                            ? '없음'
-                            : typeof baseData[k] === 'object'
-                              ? '기존 가상 소비 ' + (baseData[k]?.length || 0) + '건'
-                              : String(baseData[k])}
-                      </td>
-                      <td>
-                        {typeof sim[k] === 'number'
-                          ? conditionValue(k, sim[k])
-                          : typeof sim[k] === 'object'
-                            ? Array.isArray(sim[k])
-                              ? sim[k]
-                                  .map(
-                                    (row) =>
-                                      `${{ GENERAL: '일반', TRANSIT: '대중교통', MARKET: '전통시장', CULTURE: '문화체육' }[row.category] || row.category} / ${{ CREDIT: '신용카드', CHECK: '체크카드', CASH: '현금영수증' }[row.payment] || row.payment} ${money(row.amount)}원`,
-                                  )
-                                  .join(', ')
-                              : '변경 정보'
-                            : String(sim[k])}
-                      </td>
-                    </tr>
-                  ))}
+                {changedKeys(baseData, sim).map((k) => (
+                  <tr key={k}>
+                    <td>
+                      {{
+                        nationalPension: '국민연금',
+                        healthEmploymentInsurance: '건강·고용보험료',
+                        taxYear: '귀속 연도',
+                        housingSaving: '주택청약',
+                        pensionSaving: '연금저축',
+                        irp: 'IRP',
+                        simulationSpend: '소비 유형별 가상 추가액',
+                        scenarioName: '시나리오명',
+                        salary: '총급여',
+                        paid: '기납부세액',
+                        credit: '신용카드',
+                        debit: '체크카드',
+                        cash: '현금영수증',
+                        family: '부양가족',
+                        rent: '월세 월 납부액',
+                        children: '20세 이하 자녀 수',
+                        militaryMonths: '군 복무 개월 수',
+                        companySize: '회사 규모',
+                        headOfHousehold: '무주택 세대주',
+                        rentPeriod: '월세 입력 단위',
+                        sme: '감면 자격',
+                        name: '이름',
+                        birth: '생년월일',
+                        gender: '성별',
+                        housing: '주택 상태',
+                        employed: '취업일',
+                        email: '이메일',
+                      }[k] || k}
+                    </td>
+                    <td>
+                      {typeof baseData[k] === 'number'
+                        ? conditionValue(k, baseData[k])
+                        : baseData[k] == null
+                          ? '없음'
+                          : typeof baseData[k] === 'object'
+                            ? '기존 가상 소비 ' + (baseData[k]?.length || 0) + '건'
+                            : String(baseData[k])}
+                    </td>
+                    <td>
+                      {typeof sim[k] === 'number'
+                        ? conditionValue(k, sim[k])
+                        : typeof sim[k] === 'object'
+                          ? Array.isArray(sim[k])
+                            ? sim[k]
+                                .map(
+                                  (row) =>
+                                    `${{ GENERAL: '일반', TRANSIT: '대중교통', MARKET: '전통시장', CULTURE: '문화체육' }[row.category] || row.category} / ${{ CREDIT: '신용카드', CHECK: '체크카드', CASH: '현금영수증' }[row.payment] || row.payment} ${money(row.amount)}원`,
+                                )
+                                .join(', ')
+                            : '변경 정보'
+                          : String(sim[k])}
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
-            {JSON.stringify({
-              ...baseData,
-              consent: false,
-            }) ===
-              JSON.stringify({
-                ...sim,
-                consent: false,
-              }) && <p className="empty">변경한 조건이 없습니다.</p>}
+            {changedKeys(baseData, sim).length === 0 && (
+              <p className="empty">변경한 조건이 없습니다.</p>
+            )}
             <div className="review">
               <div>
                 변경 후 결정세액 <b>{money(sr.decidedTax)}원</b>
@@ -273,7 +278,7 @@ function PredictionHistory({ taxYear, basePredictionId, latestId }) {
       ) : rows.length === 0 ? (
         !error && <p className="empty">저장된 결과가 없어요.</p>
       ) : (
-        <table>
+        <table className="history-table">
           <thead>
             <tr>
               <th>이름</th>

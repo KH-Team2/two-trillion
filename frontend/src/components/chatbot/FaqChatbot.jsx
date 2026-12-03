@@ -56,12 +56,13 @@ export default function FaqChatbot() {
   async function send(event) {
     event.preventDefault();
     if (!question.trim() || busy || rateLimited) return;
-    const sentQuestion = question;
+    const sentQuestion = question.trim();
     const success = await submit({ question: sentQuestion });
-    if (success) {
-      setQuestion('');
-    }
+
+  if (success) {
+    setQuestion('');
   }
+}
   return (
     <div className="tax-faq-widget">
       {open && (
@@ -108,9 +109,10 @@ export default function FaqChatbot() {
               ))}
             </div>
             {busy && (
-              <p role="status" className="tax-faq-notice">
-                답변을 불러오는 중이에요…
-              </p>
+              <div className="tax-faq-message assistant" role="status">
+                <span className="tax-faq-sender">세금 용어 도우미</span>
+                <div className="tax-faq-bubble assistant">답변을 기다리는 중이에요…</div>
+              </div>
             )}
             <div className="tax-faq-choices">
               {rateLimited && (
@@ -144,7 +146,7 @@ export default function FaqChatbot() {
                       key={item.id}
                       disabled={busy || loadingFaqs}
                       onClick={() => {
-                        void submit({ id: item.id });
+                        void submit({ id: item.id, term: item.term });
                         setCategory(null);
                       }}
                     >

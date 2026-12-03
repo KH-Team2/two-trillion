@@ -1,6 +1,6 @@
 package com.hoperefund.admin.controller;
 
-import com.hoperefund.admin.dto.AccessLogResponseDTO;
+import com.hoperefund.admin.dto.AccessLogResponseDto;
 import com.hoperefund.admin.service.AdminAccessLogService;
 import com.hoperefund.common.dto.ApiResponse;
 import com.hoperefund.common.dto.PageMeta;
@@ -40,7 +40,7 @@ public class AdminAccessLogController {
      * <p>[추가 11/23] 조회할 때마다 「누가 · 어느 IP에서 봤는지」를 ACCESS_LOG에 남겨요 (기능명세서 F-08-02 비고)
      */
     @GetMapping
-    public ApiResponse<List<AccessLogResponseDTO>> getAccessLogs(
+    public ApiResponse<List<AccessLogResponseDto>> getAccessLogs(
             // [추가 11/23] 로그인 토큰에서 꺼낸 관리자 회원 번호 (기록의 MEMBER_ID로 저장)
             @AuthenticationPrincipal Long adminId,
             // [추가 11/23] HttpServletRequest: 지금 들어온 요청 자체 · getRemoteAddr()로 접속 IP를 꺼내요
@@ -58,7 +58,7 @@ public class AdminAccessLogController {
             // @Min · @Max: 숫자 범위 검사 · 벗어나면 Controller 실행 전에 400 (공통 처리기: 「요청 값을 확인해 주세요」)
             @RequestParam(value = "page", defaultValue = "1") @Min(1) int page,
             @RequestParam(value = "size", defaultValue = "10") @Min(1) @Max(MAX_SIZE) int size) {
-        List<AccessLogResponseDTO> logs =
+        List<AccessLogResponseDto> logs =
                 adminAccessLogService.getAccessLogs(startDate, endDate, ipAddress, page, size);
         int total = adminAccessLogService.countAccessLogs(startDate, endDate, ipAddress);
         // [추가 11/23] 조회가 끝난 뒤에 기록 → 이번 조회 기록은 다음 조회부터 목록에 보여요

@@ -19,6 +19,10 @@ public interface GuideMapper {
     // 동일 계산 결과에 대한 추천 저장을 순서대로 처리하기 위한 행 잠금
     Long lockPrediction(@Param("memberId") long memberId, @Param("predictionId") long predictionId);
 
+    // [추가 12/01 · F-09-02] 계산 결과 주인 회원번호 (없으면 null) · 본인 결과 확인에 실패했을 때만 부름
+    // 로그인 회원과 다르면 남의 데이터 → ACCESS_LOG 에 DENIED 기록 (응답은 같은 404)
+    Long findPredictionOwner(@Param("predictionId") long predictionId);
+
     // 추천 JSON 한 건 저장
     int insertRecommendation(
             @Param("memberId") long memberId,

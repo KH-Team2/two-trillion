@@ -13,13 +13,11 @@ export function FaqProvider({ children, sessionId }) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [busy, setBusy] = useState(false);
-  // 요청 횟수 제한
   const [blockedUntil, setBlockedUntil] = useState(0);
   const [remainingSeconds, setRemainingSeconds] = useState(0);
   const blockedUntilRef = useRef(0);
   const pending = useRef(false);
   const generation = useRef(0);
-  // 로그인 회원 변경 시 상태 초기화
   useEffect(() => {
     generation.current += 1;
     pending.current = false;
@@ -30,7 +28,6 @@ export function FaqProvider({ children, sessionId }) {
     setBlockedUntil(0);
     setRemainingSeconds(0);
   }, [sessionId]);
-  // 30초 카운트다운
   useEffect(() => {
     if (!blockedUntil) return;
     function updateRemaining() {
@@ -45,21 +42,27 @@ export function FaqProvider({ children, sessionId }) {
     const timer = setInterval(updateRemaining, 250);
     return () => clearInterval(timer);
   }, [blockedUntil]);
-  async function submit({ id, question }) {
+  async function submit({ id, question, term }) {
     if (pending.current || Date.now() < blockedUntilRef.current || (!id && !question?.trim()))
       return false;
     pending.current = true;
     setBusy(true);
     const current = generation.current;
+    // 1. API 응답을 기다리지 않고 사용자 질문부터 표시
+    setMessages((previous) => [
+      ...previous,
+      {
+        role: 'user',
+        text: question?.trim() || term || '선택한 용어',
+      },
+    ]);
     try {
+      // 2. FAQ API 응답 대기
       const faq = id ? await getFaqById(id) : await askFaq(question.trim());
       if (current !== generation.current) return false;
+      // 3. 응답이 도착하면 답변만 추가
       setMessages((previous) => [
         ...previous,
-        {
-          role: 'user',
-          text: question?.trim() || faq?.term || faq?.question || '선택한 용어',
-        },
         {
           role: 'assistant',
           text: faq?.answer || FAQ_FALLBACK,
@@ -71,28 +74,16 @@ export function FaqProvider({ children, sessionId }) {
       if (current !== generation.current) return false;
       const isPrivacyError = error?.code === 'PERSONAL_INFO_DETECTED';
       const isRateLimitError = error?.code === 'RATE_LIMIT_EXCEEDED';
-      // 개인정보 차단 또는 요청 횟수 초과
       const isBlocked = isPrivacyError || isRateLimitError;
-      // HTTP 429 발생 시 30초 제한 시작
       if (isRateLimitError) {
         const until = Date.now() + 30_000;
-
         blockedUntilRef.current = until;
         setBlockedUntil(until);
         setRemainingSeconds(30);
       }
+      // 4. 차단된 질문은 채팅 목록에서 제거
       setMessages((previous) => [
-        ...previous,
-        // 개인정보 차단 및 요청 제한 질문은 표시하지 않음
-        ...(!isBlocked
-          ? [
-              {
-                role: 'user',
-                text: question?.trim() || '선택한 용어',
-              },
-            ]
-          : []),
-
+        ...(isBlocked ? previous.slice(0, -1) : previous),
         {
           role: 'assistant',
           text: isBlocked ? error.message : '답변을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',

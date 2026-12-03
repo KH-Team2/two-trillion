@@ -1,11 +1,14 @@
 package com.hoperefund.common.exception;
 
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.hoperefund.common.filter.AccessLogFilter;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -50,6 +53,30 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.error.code").value("NOT_FOUND"))
                 .andExpect(jsonPath("$.error.message").exists())
                 .andExpect(jsonPath("$.error.errorId").doesNotExist());
+    }
+
+    // [추가 12/01 · F-09-02] 그냥 없는 데이터 → 404 · 남의 데이터 표시 없음
+    @Test
+    void notFoundDataReturns404WithoutMark() throws Exception {
+
+        mockMvc.perform(get("/api/test-errors/not-found"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error.code").value("NOT_FOUND"))
+                .andExpect(jsonPath("$.error.message").value("테스트 데이터를 찾을 수 없어요"))
+                .andExpect(request().attribute(AccessLogFilter.OTHERS_DATA, nullValue()));
+    }
+
+    // [추가 12/01 · F-09-02] 남의 데이터 → 응답은 그냥 없는 404 와 똑같고, 요청에만 표시 (AccessLogFilter 가 DENIED 기록)
+    @Test
+    void othersDataReturnsSame404AndMarksRequest() throws Exception {
+
+        mockMvc.perform(get("/api/test-errors/others-data"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.error.code").value("NOT_FOUND"))
+                .andExpect(jsonPath("$.error.message").value("테스트 데이터를 찾을 수 없어요"))
+                .andExpect(jsonPath("$.error.errorId").doesNotExist())
+                .andExpect(request().attribute(AccessLogFilter.OTHERS_DATA, Boolean.TRUE));
     }
 
     // 업무 오류 테스트 (서비스가 정한 상태 코드 · 오류 코드 · 문구)

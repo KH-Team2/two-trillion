@@ -5,7 +5,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class AccessLogResponseDTO {
+public class AccessLogResponseDto {
     /* F-21 (접근 기록 및 failCount) */
 
     // [수정 11/20] 주석만 수정 · 값은 ACCESS_LOG.LOG_ID (PR #45 리뷰: ACCESS_ID 칸은 없음) · 화면 칸 이름은 그대로 둠

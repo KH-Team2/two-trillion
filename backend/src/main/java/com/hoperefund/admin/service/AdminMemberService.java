@@ -9,6 +9,7 @@ import com.hoperefund.common.mapper.AccessLogMapper;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -34,6 +35,12 @@ public class AdminMemberService {
 
     // [추가 11/23 고은] 공통 접근 기록 저장 매퍼 (로그인 · F-21과 같은 것)
     private final AccessLogMapper accessLogMapper;
+
+    // [추가 12/01 고은] 권한 해제를 막을 대표 관리자 회원번호 (application.yml admin.protected-member-id · 탈퇴와 같은 값)
+    // 이유: 이 회원은 탈퇴도 권한 해제도 못 하게 막아서 관리자가 항상 한 명 이상 남게 한다
+    // final 이 아니라 생성자에 들어가지 않는다 → Spring 이 객체를 만든 뒤 설정값을 넣어 준다 (테스트는 기본값 1001)
+    @Value("${admin.protected-member-id:1001}")
+    private long protectedAdminId = 1001L;
 
     // 회원 목록 조회 (마스킹 적용 및 검색/필터 지원)
     // [수정 11/23 고은] ① page를 0부터 → 1부터 (팀 공통 PageMeta) · offset = (page - 1) * size
@@ -94,6 +101,14 @@ public class AdminMemberService {
                     HttpStatus.CONFLICT, "SELF_DEMOTE", "자기 자신의 관리자 권한은 해제할 수 없어요");
         }
 
+        // [추가 12/01 고은] 다른 관리자도 대표 관리자의 관리자 권한은 해제할 수 없어요 (관리자 최소 1명)
+        //   대표 관리자가 자기 자신을 내리는 경우는 바로 위 SELF_DEMOTE에서 먼저 걸려요
+        //   위 SAME_ROLE 검사를 지났으니 대상은 지금 ADMIN이고 USER로 내리려는 경우예요
+        if (targetMemberId == protectedAdminId && ROLE_USER.equals(newRole)) {
+            throw new BusinessException(
+                    HttpStatus.CONFLICT, "PROTECTED_ADMIN", "대표 관리자의 권한은 해제할 수 없어요");
+        }
+
         // 예외 2: 성별 정보가 없는 관리자는 일반 회원(USER)으로 변경 불가 (10/28 · DB CK_MEMBER_GENDER_REQ)
         // [수정 11/23 고은] 문구를 명세 F-01-06 그대로 · 대상은 위 검사로 이미 ADMIN이에요
         if (ROLE_USER.equals(newRole)
@@ -109,12 +124,16 @@ public class AdminMemberService {
     }
 
     /**
-     * [추가 11/23 고은] ACCESS_LOG 한 줄 저장 (LoginService.writeAccessLog · F-21 recordView와 같은 규칙)
+     * [추가 11/23 고은] ACCESS_LOG에 관리자 접근 기록 1건 저장.
      *
-     * <ul>
-     *   <li>번호(MAX + 1)가 다른 요청과 겹치면(DuplicateKeyException) 한 번 더 시도해요
-     *   <li>그래도 실패하면 서버 로그만 남겨요 → 기록 실패 때문에 관리자 기능이 막히지 않게
-     * </ul>
+     * <p>LOG_ID는 AccessLogMapper.xml의 SEQ_ACCESS_LOG.NEXTVAL로 생성함.
+     * 기존 MAX(LOG_ID) + 1 방식의 번호 충돌 방지 재시도는 더 이상 필요하지 않음.
+     *
+     * <p>현재 AccessLogService.record()를 거치지 않고
+     * AccessLogMapper.insertAccessLog()를 직접 호출함.
+     *
+     * <p>기존 DuplicateKeyException 재시도 코드는 유지하고 있으며,
+     * 기록 저장에 실패하면 서버 로그를 남겨 관리자 기능이 중단되지 않도록 처리함.
      */
     private void writeAccessLog(Long adminId, String screen, String ipAddress) {
         for (int attempt = 1; attempt <= 2; attempt++) {
