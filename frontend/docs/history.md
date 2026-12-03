@@ -8,7 +8,7 @@
   - 대시보드 `pages/dashboard/Dashboard.jsx`: 「계산 API 결과」 2곳 · 「계산 API에서 제공한 결과입니다」 · 「계산 연동 필요」 → 「아직 계산 전」 · 공제 설명의 「서버가 · 서버 계산」 7곳 · 「머신러닝 미사용」 배지 삭제 · 그룹 비교 설명의 서버(DB) · XLSX · 정제
   - `components/common/DeductionDetails.jsx`: 공제 유형 칸 한글 이름 아래 코드(INCOME_DEDUCTION · CARD 등) 줄 삭제
   - 그룹 통계 `pages/statistics/GroupStats.jsx` · 시뮬레이션 `pages/simulation/SimulationPage.jsx` · 혜택 진단 `pages/tax/BenefitsPage.jsx` · `App.jsx` 안내(계산 완료 · 시나리오 저장 안 됨)
-  - 정보 입력 `pages/tax/TaxInfoForm.jsx` 6곳 · 카드 업로드 `components/expense/ExpenseUpload.jsx` (서버 · 공공데이터 대조 · 머신러닝 · 「백엔드 · 계산 서버가 켜져 있는지」 · 삭제 확인 문구)
+  - 정보 입력 `pages/tax/TaxInfoForm.jsx` (#99 병합 후 2단계 저장 안내 · 저장 실패 문구 포함) · `components/expense/SimulationSpend.jsx` · 카드 업로드 `components/expense/ExpenseUpload.jsx` (서버 · 공공데이터 대조 · 머신러닝 · 「백엔드 · 계산 서버가 켜져 있는지」 · 삭제 확인 문구)
   - 회원가입 `pages/auth/AccountForms.jsx`: 안내 · 개인정보 동의 문구의 「희망환급 서버(DB)」
   - 연결이 끊겼을 때 문구: `api/*-service.js` · `api/http.js` · `api/api-client.js`의 「○○ 서버에 연결할 수 없어요」 → 「지금 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.」로 통일 (관리자 포함 · 오류 코드 OFFLINE은 그대로)
   - 관리자: 접근 기록 칸 이름 「화면 · API」 → 「접속한 주소」 · 「서버 연결 작업 중」 → 「준비 중」 · 기준값 안내(계산 코드 · 계산 서버가 5분 동안 기억)
@@ -17,6 +17,20 @@
 - **변경 사유**: 강사님 12/03 피드백 (사용자는 API · 서버 · DB를 모른다는 가정으로 문구 정리 · 텍스트만)
 - **확인**: npm test (37개 PASS) · npm run build 통과 · Prettier(LF 기준) 통과 (FaqChatbot.jsx · admin-prediction-service 테스트의 기존 경고는 이번 변경 아님)
 - **참고**: 백엔드가 보내는 오류 문구(예: 「계산 서버에 잠시 연결할 수 없어요」)는 이번에 안 바꿈
+
+### [2026-12-03] 테스트케이스 소득/지출 비고 반영 · 새로고침 유지 · 2단계 서버 저장 (F-02-01 · F-02-02 · F-02-04)
+- **작업 내용**:
+  - 2단계(소득 정보)를 벗어날 때 소득 4칸 서버 저장 (`income-service.js` `saveIncomeStep` · 시뮬레이션 제외 · 첫 저장에서 감면 미선택은 N)
+  - 새로고침해도 입력값 · 단계 · 시뮬레이션 유지 (sessionStorage · 입력 화면을 벗어나거나 로그아웃하면 삭제)
+  - 금액 상한 안내를 화면 아래 토스트로 표시 · 가상 소비 금액에 「원」 단위 · 빈칸은 0원
+  - 시뮬레이션 가상 소비 금액에 쉼표 표시
+  - 가상 항목을 카드로 표시 · 선택 삭제 · 마지막 항목이 0원이면 추가 막기 (`SimulationSpend.jsx`로 분리)
+  - 국민연금 · 건강·고용보험료 빈칸은 0원 · 홈택스 안내를 선택 상자 아래로 이동
+  - 금액이 상한을 넘으면 그 단계에서 이전 · 다음 이동 모두 막음
+  - 금액 상한을 해당 단계에서 검사 (INC-18 · INC-19) · 읽기 전용 칸 회색 바탕 (INC-05)
+  - 5MB 초과 파일은 보내기 전에 안내 (EXP-12) · 거래 조회 「집계 포함 합계」에서 공제 대상 아님 · 다른 연도 제외 (EXP-16)
+- **변경 사유**: 통합 테스트(소득/지출 시트) 비고 · 팀원 새로고침 확인 결과
+- **검증 결과**: 화면 확인 통과 · `npm test` · `npm run build` · 고친 파일 prettier 통과
 
 ### [2026-12-03] UI 점검 · 대시보드 금액 카드 줄 맞춤 · 폭별 넘침 · 한글 줄바꿈 · 상담 채팅 글자 크기 (TT-225 · F-06-01)
 - **작업 내용**:

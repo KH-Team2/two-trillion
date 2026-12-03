@@ -10,7 +10,14 @@ import {
   SlidersHorizontal,
   Users,
 } from 'lucide-react';
-import { normalizeTaxData, validateTaxData } from '@/api/services.js';
+// [수정 12/03 고은] amountLimitError(금액 상한) · draftStore(임시 보관) · reviveAmounts 추가
+import {
+  normalizeTaxData,
+  validateTaxData,
+  amountLimitError,
+  draftStore,
+  reviveAmounts,
+} from '@/api/services.js';
 import { uploadTotals, uploadBlocker } from '@/api/expense-service.js';
 import { SCENARIO_NAME_MAX } from '@/api/prediction-service.js';
 import { ExpenseUpload } from '@/components/expense/ExpenseUpload.jsx';
@@ -18,6 +25,10 @@ import { ExpenseUpload } from '@/components/expense/ExpenseUpload.jsx';
 import { memberApi, GENDER_CODE } from '@/api/member-api.js';
 // [추가 12/01 고은] 서버 회원정보의 자격 정보 → 화면 칸 값 (회사 규모 · 무주택 세대주 모양 바꾸기 포함)
 import { qualificationToInput } from '@/api/qualification-service.js';
+// [추가 12/02 고은] 서버에 저장된 소득 조회(GET /api/incomes/{연도}) · 서버 값 → 화면 칸 값 (INC-08)
+// [수정 12/03 고은] saveIncomeStep 추가 (2단계를 벗어날 때 서버 저장)
+import { fetchIncome, incomeToInput, saveIncomeStep } from '@/api/income-service.js';
+import { SimulationSpend } from '@/components/expense/SimulationSpend.jsx';
 const steps = ['기본 정보', '소득 정보', '지출 정보', '부양가족', '주거 정보', '공제·감면'];
 // [추가 12/03 · 이우진 · TT-225] 단계 제목 조사: 받침 있으면 「을」 (부양가족을 · 공제·감면을) · 없으면 「를」
 const objectParticle = (word) => ((word.charCodeAt(word.length - 1) - 0xac00) % 28 ? '을' : '를');
@@ -27,6 +38,14 @@ const objectParticle = (word) => ((word.charCodeAt(word.length - 1) - 0xac00) % 
 const GENDER_LABEL = Object.fromEntries(
   Object.entries(GENDER_CODE).map(([label, code]) => [code, label]),
 );
+// [추가 12/03 고은] 빈칸으로 두면 0원으로 보는 금액 칸
+const BLANK_AS_ZERO = ['nationalPension', 'healthEmploymentInsurance'];
+// [추가 12/03 고은] 단계 번호(0부터) → 그 단계에 있는 금액 칸 (상한을 넘으면 그 단계를 못 벗어남)
+const STEP_AMOUNT_KEYS = {
+  1: ['salary', 'paid', 'nationalPension', 'healthEmploymentInsurance'],
+  4: ['rent', 'housingSaving'],
+  5: ['pensionSaving', 'irp'],
+};
 function Field({ label, children, hint }) {
   return (
     <label className="field">
@@ -53,10 +72,20 @@ export default function TaxInfoForm({
   onCancel,
   onTaxYearChange,
   serverMember = false, // [추가 11/27 고은] 서버 로그인 회원이면 true (TaxInputPage가 넘겨줌)
+  notify = () => {}, // [추가 12/03 고은] 화면 아래 잠깐 뜨는 알림(토스트) · App의 notify를 받음
+  draftOwner = 'guest', // [추가 12/03 고은] 임시 보관을 회원별로 나누는 이름 (TaxInputPage가 넘겨줌)
 }) {
+  // [추가 12/03 고은] 새로고침 전에 임시 보관한 값 (없으면 null) · 같은 모드(일반/시뮬레이션)일 때만 씀
+  // useState(함수)[0]: 화면이 처음 나타날 때 한 번만 읽음
+  const [restored] = useState(() => {
+    const saved = draftStore.load('form', draftOwner);
+    return saved?.mode === mode ? saved : null;
+  });
   // 편집 중인 값은 임시 상태입니다. 완료할 때만 App의 저장/계산 처리에 전달합니다.
-  const [d, setD] = useState(() => normalizeTaxData(data)),
-    [step, setStep] = useState(0),
+  // [수정 12/03 고은] 임시 보관값이 있으면 그 값 · 단계에서 이어서 시작 (새로고침하면 1단계로 가던 문제 · EXP-33)
+  const [d, setD] = useState(() => normalizeTaxData(restored ? reviveAmounts(restored.d) : data)),
+    [step, setStep] = useState(restored?.step ?? 0),
+    [saveNote, setSaveNote] = useState(''), // [추가 12/03 고은] 2단계 서버 저장에 실패했을 때 안내
     [profileError, setProfileError] = useState(''), // [추가 11/27 고은] 회원정보를 못 불러왔을 때 안내 문구
     [err, setErr] = useState('');
   // [추가 11/20 고은] 입력 폼(<form>)을 가리키는 손잡이
@@ -85,7 +114,8 @@ export default function TaxInfoForm({
           // 이유: 마이페이지에서 바꾼 값이 이 화면에 안 보였음 · 계산할 때 이 값을 다시 서버에 저장함(calculation-service)
           // 시뮬레이션에서는 채우지 않음: 「바꿔 보는 값」이라 서버 값으로 되돌리면 안 됨
           //   (시뮬레이션 시작값은 App startSim에서 이미 서버 값으로 맞춰요)
-          ...(mode === 'simulation' ? {} : qualificationToInput(profile)),
+          // [수정 12/03 고은] 임시 보관값을 되살린 경우도 제외 · 이유: 새로고침 전에 고친 자격 정보가 서버 값으로 되돌아감
+          ...(mode === 'simulation' || restored ? {} : qualificationToInput(profile)),
           birth: profile.birthDate || '',
           gender: GENDER_LABEL[profile.gender] || '',
           email: profile.maskedEmail || '',
@@ -99,9 +129,66 @@ export default function TaxInfoForm({
       active = false;
     };
     // [수정 12/01 고은] mode 추가 · 이유: 위에서 mode 값을 읽어서 (화면마다 key가 달라 실제로는 처음 한 번만 실행)
-  }, [serverMember, mode]);
-  const [tx, setTx] = useState(() => structuredClone(transactions)),
-    [uploadMeta, setUploadMeta] = useState(() => structuredClone(upload));
+  }, [serverMember, mode, restored]);
+  // [추가 12/03 고은] 임시 보관값을 되살린 귀속 연도 (그 연도는 서버 값으로 덮어쓰지 않음)
+  const draftYear = useRef(restored?.d.taxYear ?? null);
+  // [추가 12/02 고은] 저장한 소득(총급여 · 기납부세액 · 보험료 · 가족 · 월세 · 청약 · 연금 · 감면)을 서버 값으로 채움 (INC-08)
+  // 이유: 화면 값은 이 브라우저(localStorage)에 보관된 것이라, 다른 PC · 시크릿 창에서는 서버에 저장돼 있어도 빈칸이었음
+  // - 정보 입력(normal)에서만 채움: 시뮬레이션은 「바꿔 보는 값」이라 App startSim이 정한 출발값을 유지
+  // - 귀속 연도(d.taxYear)가 바뀌면 그 연도의 저장값으로 다시 채움
+  // - 저장된 소득이 없으면(NOT_FOUND) · 연결 실패 · 연도를 입력하는 중(예: 「20」)이면 화면 값 그대로 둠
+  // - Promise.resolve().then(...): fetchIncome이 바로 던지는 오류(연도 형식 오류)도 아래 catch로 보냄
+  // - active: 응답이 오기 전에 연도가 또 바뀌었거나 화면을 떠났으면 늦은 응답을 무시
+  useEffect(() => {
+    if (!serverMember || mode === 'simulation') return undefined;
+    // [추가 12/03 고은] 새로고침으로 되살린 값은 그대로 둠 · 연도를 바꾸면 그때부터 다시 서버 값을 불러옴
+    if (draftYear.current === d.taxYear) return undefined;
+    draftYear.current = null;
+    let active = true;
+    Promise.resolve()
+      .then(() => fetchIncome(d.taxYear))
+      .then((saved) => {
+        if (active) setD((prev) => ({ ...prev, ...incomeToInput(saved) }));
+      })
+      .catch(() => {
+        // 저장된 소득이 없거나 못 불러오면 브라우저 입력값 그대로 둠
+      });
+    return () => {
+      active = false;
+    };
+  }, [serverMember, mode, d.taxYear]);
+  // [수정 12/03 고은] 거래 목록 · 파일 목록도 임시 보관값이 있으면 그것부터
+  const [tx, setTx] = useState(() => structuredClone(restored?.tx ?? transactions)),
+    [uploadMeta, setUploadMeta] = useState(() =>
+      structuredClone(restored?.tx ? restored.uploadMeta : upload),
+    );
+  // [추가 12/03 고은] 사용자가 화면을 한 번이라도 만진 뒤부터 값 · 단계를 임시 보관
+  // 이유: 만지기 전에도 저장하면, 화면이 막 열렸을 때의 기본값이 진짜 값을 덮을 수 있음
+  const touched = useRef(Boolean(restored));
+  useEffect(() => {
+    if (!touched.current) return;
+    const base = { mode, step, d };
+    // 거래가 아주 많아 용량을 넘으면 거래 목록은 빼고 저장 (3단계에 가면 서버에서 다시 불러옴)
+    if (!draftStore.save('form', draftOwner, { ...base, tx, uploadMeta }))
+      draftStore.save('form', draftOwner, base);
+  }, [mode, step, d, tx, uploadMeta, draftOwner]);
+  // [추가 12/03 고은] 2단계(step 1)를 벗어날 때 소득 4칸을 서버에 저장 · 화면 이동은 기다리지 않고 바로 함
+  // [수정 12/03 고은] d 대신 data를 받음 · 이유: 빈칸을 0으로 바꾼 값을 바로 저장하려고
+  //   (setD로 바꾼 값은 다음 화면 갱신 때야 d에 반영됨)
+  const saveStepIncome = (data) => {
+    const filled = Number.isFinite(data.salary) && Number.isFinite(data.paid);
+    const problem = filled
+      ? amountLimitError(data)
+      : '총급여 · 기납부 소득세를 모두 입력해 주세요.';
+    if (problem) {
+      setSaveNote(`소득은 아직 저장하지 않았어요. ${problem}`);
+      return;
+    }
+    setSaveNote('');
+    saveIncomeStep(data).catch((error) =>
+      setSaveNote(`소득을 저장하지 못했어요. ${error.message}`),
+    );
+  };
   // 파일 추가·삭제 또는 귀속 연도 변경 시 업로드 거래에서만 실제 지출 합계를 갱신합니다.
   // 시뮬레이션은 서버 카드 합계(spendTotals)를 보여 줘요 (기준 계산과 같은 값 · TT-118)
   useEffect(() => {
@@ -111,7 +198,31 @@ export default function TaxInfoForm({
     (d.children ?? 0) > d.family
       ? '20세 이하 자녀 수는 추가 부양가족 수(본인 제외)보다 많을 수 없습니다.'
       : '';
+  // [추가 12/03 고은] 금액 상한 안내는 상담 채팅 알림과 같은 토스트로 보여 줌 (폼 안의 빨간 글씨는 지움)
+  const showLimit = (message) => {
+    setErr('');
+    notify(message);
+  };
   const move = (next) => {
+    touched.current = true; // [추가 12/03 고은] 단계 이동도 「만진 것」
+    // [추가 12/03 고은] 지금 단계의 금액이 상한을 넘으면 「이전」 · 「다음」 · 위 단계 버튼 모두 막음 (INC-18)
+    // 이유: 「이전」으로는 넘어갈 수 있었고, 그 뒤 앞 단계에서 같은 오류로 막혀 고치러 돌아오지 못할 수 있었음
+    // ?? []: 금액 칸이 없는 단계는 빈 목록 → 검사할 것이 없음
+    const limitError = amountLimitError(d, STEP_AMOUNT_KEYS[step] ?? []);
+    if (limitError) {
+      showLimit(limitError); // [수정 12/03 고은] setErr → 토스트
+      return;
+    }
+    // [추가 12/03 고은] 2단계를 벗어날 때 국민연금 · 건강·고용보험료가 빈칸(NaN)이면 0으로 채움
+    // Number.isFinite(값): 정상적인 숫자면 true
+    let data = d;
+    if (step === 1) {
+      data = { ...d };
+      BLANK_AS_ZERO.forEach((key) => {
+        if (!Number.isFinite(data[key])) data[key] = 0;
+      });
+      setD(data);
+    }
     if (next > step) {
       // [추가 11/20 고은] 앞으로 넘어갈 때 지금 단계 입력칸을 브라우저 규칙(필수 · 정수 · 0 이상)으로 검사
       // reportValidity(): 틀린 칸이 있으면 그 칸에 말풍선을 띄우고 false를 돌려줌 → 넘어가지 않음
@@ -125,7 +236,7 @@ export default function TaxInfoForm({
       const toIncomeOnly = step === 0 && next === 1;
       const error = toIncomeOnly
         ? ''
-        : validateTaxData(d) || (step >= 2 && mode !== 'simulation' ? uploadBlocker(tx) : '');
+        : validateTaxData(data) || (step >= 2 && mode !== 'simulation' ? uploadBlocker(tx) : '');
       if (error) {
         setErr(error);
         return;
@@ -143,6 +254,9 @@ export default function TaxInfoForm({
       }
     }
     setErr('');
+    // [추가 12/03 고은] 위 검사를 통과해 2단계를 벗어나면 서버 저장
+    // 시뮬레이션은 제외: 「만약에」 값이라 저장하면 실제 소득(연도별 1행)을 덮어씀
+    if (step === 1 && next !== 1 && mode !== 'simulation' && serverMember) saveStepIncome(data);
     setStep(next);
   };
   // [수정 11/29 고은] 금액 칸(type 'number')은 쉼표를 찍어 보여 주는 글자 칸으로 바꿈
@@ -153,10 +267,11 @@ export default function TaxInfoForm({
   const f = (key, label, type = 'number', hint = '', unit = '원', placeholder = '') => (
     <Field label={label} hint={hint}>
       <input
-        required
+        // [수정 12/03 고은] 빈칸을 0으로 보는 칸은 필수(required)에서 뺌 · 흐린 0을 보여 줌
+        required={!BLANK_AS_ZERO.includes(key)}
         type={type === 'number' ? 'text' : type}
         inputMode={type === 'number' ? 'numeric' : undefined}
-        placeholder={placeholder || undefined}
+        placeholder={BLANK_AS_ZERO.includes(key) ? '0' : placeholder || undefined}
         readOnly={
           ['name', 'birth', 'email'].includes(String(key)) ||
           (mode === 'simulation' && key === 'employed')
@@ -235,6 +350,13 @@ export default function TaxInfoForm({
         // [추가 11/20 고은] 위 formRef가 이 폼을 가리키게 연결
         ref={formRef}
         className="card form-card"
+        // [추가 12/03 고은] 폼 안에서 값을 바꾸거나 버튼을 누르면 임시 보관 시작 (Capture: 안쪽 요소보다 먼저 알아챔)
+        onChangeCapture={() => {
+          touched.current = true;
+        }}
+        onClickCapture={() => {
+          touched.current = true;
+        }}
         onSubmit={(e) => {
           e.preventDefault();
           // [수정 11/23 고은] 마지막 단계 전에는 「다음 단계」 검사를 move 함수에 맡김
@@ -243,6 +365,12 @@ export default function TaxInfoForm({
           //   → 위쪽 단계 버튼과 「다음 단계」 버튼이 같은 규칙(move)으로 검사하도록 맞춤
           if (step < 5) {
             move(step + 1);
+            return;
+          }
+          // [추가 12/03 고은] 마지막 「저장하고 계산하기」에서도 금액 상한은 토스트로 안내
+          const limitError = amountLimitError(d);
+          if (limitError) {
+            showLimit(limitError);
             return;
           }
           const error =
@@ -271,7 +399,8 @@ export default function TaxInfoForm({
         <p className="muted">
           {mode === 'simulation'
             ? '저장된 정보가 자동으로 입력되어 있어요. 원하는 항목만 바꿔보세요.'
-            : '입력한 정보는 계산할 때 내 계정에 저장됩니다.'}
+            : // [수정 12/03 고은] 2단계 서버 저장이 생겨 문구를 맞춤
+              '소득 정보는 2단계에서 이동할 때, 나머지 정보는 계산할 때 내 계정에 저장됩니다.'}
         </p>
         <div className="form-grid">
           {step === 0 && (
@@ -401,106 +530,16 @@ export default function TaxInfoForm({
                   : '실제 사용금액은 CSV·XLSX 업로드로만 입력합니다. 선택 연도의 집계 포함 거래를 자동 합산합니다.'}
               </p>
               {mode === 'simulation' ? (
-                <div className="inline-note full">
-                  <h3>소비 유형·결제수단별 가상 추가 사용액</h3>
-                  <p>
-                    업로드 없이 원본 지출에 가상 금액을 추가합니다. 원본 거래는 변경되지 않습니다.
-                    계산하면 기존 계산 결과와 나란히 비교해요.
-                  </p>
-                  {(d.simulationSpend || []).map((row, i) => (
-                    <div className="form-grid" key={i}>
-                      <select
-                        aria-label={`가상 소비 유형 ${i + 1}`}
-                        value={row.category}
-                        onChange={(e) =>
-                          setD({
-                            ...d,
-                            simulationSpend: d.simulationSpend.map((r, j) =>
-                              j === i ? { ...r, category: e.target.value } : r,
-                            ),
-                          })
-                        }
-                      >
-                        {[
-                          ['GENERAL', '일반'],
-                          ['TRANSIT', '대중교통'],
-                          ['MARKET', '전통시장'],
-                          ['CULTURE', '문화체육'],
-                        ].map(([v, l]) => (
-                          <option key={v} value={v}>
-                            {l}
-                          </option>
-                        ))}
-                      </select>
-                      <select
-                        aria-label={`가상 결제수단 ${i + 1}`}
-                        value={row.payment}
-                        onChange={(e) =>
-                          setD({
-                            ...d,
-                            simulationSpend: d.simulationSpend.map((r, j) =>
-                              j === i ? { ...r, payment: e.target.value } : r,
-                            ),
-                          })
-                        }
-                      >
-                        {[
-                          ['CREDIT', '신용카드'],
-                          ['CHECK', '체크카드'],
-                          ['CASH', '현금영수증'],
-                        ].map(([v, l]) => (
-                          <option key={v} value={v}>
-                            {l}
-                          </option>
-                        ))}
-                      </select>
-                      <input
-                        aria-label={`가상 추가 금액 ${i + 1}`}
-                        type="number"
-                        min="0"
-                        required
-                        value={row.amount}
-                        onChange={(e) =>
-                          setD({
-                            ...d,
-                            simulationSpend: d.simulationSpend.map((r, j) =>
-                              j === i ? { ...r, amount: Number(e.target.value) } : r,
-                            ),
-                          })
-                        }
-                      />
-                      <button
-                        type="button"
-                        className="text-btn"
-                        onClick={() =>
-                          setD({
-                            ...d,
-                            simulationSpend: d.simulationSpend.filter((_, j) => j !== i),
-                          })
-                        }
-                      >
-                        가상 항목 삭제
-                      </button>
-                    </div>
-                  ))}
-                  <button
-                    type="button"
-                    className="btn secondary"
-                    onClick={() =>
-                      setD({
-                        ...d,
-                        simulationSpend: [
-                          ...(d.simulationSpend || []),
-                          { category: 'GENERAL', payment: 'CREDIT', amount: 0 },
-                        ],
-                      })
-                    }
-                  >
-                    가상 소비 추가
-                  </button>
-                </div>
+                // [수정 12/03 고은] 여기 있던 가상 항목 코드를 SimulationSpend로 옮김
+                // 이유: 항목을 카드로 묶고 선택 삭제 · 0원 추가 막기를 넣으면서 코드가 길어짐
+                <SimulationSpend
+                  rows={d.simulationSpend || []}
+                  onChange={(simulationSpend) => setD({ ...d, simulationSpend })}
+                  notify={notify}
+                />
               ) : (
                 <ExpenseUpload
+                  taxYear={d.taxYear} // [추가 12/03 고은] 거래 조회의 「집계 포함 합계」에서 다른 연도를 빼려고
                   rows={tx}
                   meta={uploadMeta}
                   onChange={(rows, meta) => {
@@ -687,6 +726,12 @@ export default function TaxInfoForm({
         {err && (
           <p className="error" role="alert">
             {err}
+          </p>
+        )}
+        {/* [추가 12/03 고은] 2단계 서버 저장 실패 안내 (다음 단계 이동은 막지 않음) */}
+        {saveNote && mode !== 'simulation' && (
+          <p className="error" role="status">
+            {saveNote}
           </p>
         )}
         <div className="form-bottom">

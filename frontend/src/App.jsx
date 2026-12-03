@@ -3,7 +3,14 @@ import { migrateCalculationHistory } from '@/api/calculation-contract.js';
 import { useHashRouting } from '@/routes/useHashRouting.js';
 import React from 'react';
 import { useState, useEffect, useRef } from 'react';
-import { initial, normalizeTaxData, userService } from '@/api/services.js';
+// [수정 12/03 고은] draftStore · reviveAmounts 추가 (새로고침해도 입력 · 시뮬레이션 유지)
+import {
+  initial,
+  normalizeTaxData,
+  userService,
+  draftStore,
+  reviveAmounts,
+} from '@/api/services.js';
 import { fetchLatestCalculation, saveAndCalculate } from '@/api/calculation-service.js';
 import { fetchGroupStats } from '@/api/statistics-service.js';
 import { AUTH_EXPIRED_EVENT } from '@/api/api-client.js';
@@ -224,7 +231,34 @@ export default function App() {
     setSimTx([]);
     setSimUpload(null);
     setMode('normal');
+    // [추가 12/03 고은] 시뮬레이션 입력 중 새로고침했으면 그대로 되살림
+    // 이유: 새로고침하면 일반 입력으로 바뀌어, 모르고 계산하면 원래 정보를 덮어쓸 수 있었음
+    // 위에서 초기화한 뒤에 덮어써야 해서 이 위치에 둠
+    const sim = session && location.hash === '#input' ? draftStore.load('sim', session.id) : null;
+    if (sim) {
+      setSimulation(reviveAmounts(sim.simulation));
+      setCompareBase(reviveAmounts(sim.compareBase));
+      setBaseResult(sim.baseResult);
+      setSimCard(sim.simCard);
+      setSimTx(sim.simTx);
+      setSimUpload(sim.simUpload);
+      setMode('simulation');
+    }
   }, [session?.id]);
+  // [추가 12/03 고은] 시뮬레이션 입력 화면에 있는 동안 출발값을 임시 보관 (바꾸는 중인 값은 TaxInfoForm이 보관)
+  useEffect(() => {
+    if (mode !== 'simulation' || page !== 'input' || !simulation || !session) return;
+    const base = { simulation, compareBase, baseResult, simCard };
+    if (!draftStore.save('sim', session.id, { ...base, simTx, simUpload }))
+      draftStore.save('sim', session.id, { ...base, simTx: [], simUpload: null });
+  }, [mode, page, simulation, compareBase, baseResult, simCard, simTx, simUpload]);
+  // [추가 12/03 고은] 입력 화면을 「직접 벗어나면」 임시 보관을 지움 → 다시 들어오면 지금처럼 새로 시작
+  // useRef로 직전 화면을 기억해 두고, input → 다른 화면일 때만 실행 (새로고침은 여기에 해당하지 않음)
+  const previousPage = useRef(page);
+  useEffect(() => {
+    if (previousPage.current === 'input' && page !== 'input') draftStore.clear(session?.id);
+    previousPage.current = page;
+  }, [page]);
   useHashRouting({ setPage, setMode, setFormSeed, setMobile });
   // 대시보드 · 통계 화면에 들어왔는데 서버 계산 결과가 화면에 없으면, DB에 저장된 최근 결과를 불러와요
   // (다른 브라우저에서 계산했거나 브라우저 저장이 지워졌어도 결과가 보이게)
@@ -282,6 +316,7 @@ export default function App() {
   }
   // [수정 11/23] 사이드바 · 상단 계정 메뉴가 같이 쓰는 로그아웃
   function logout() {
+    draftStore.clear(session?.id); // [추가 12/03 고은] 로그아웃하면 임시 보관도 삭제
     accountService.logout();
     setSession(null);
     go('login');
@@ -328,11 +363,13 @@ export default function App() {
     setSimTx(transactions.map((t) => ({ ...t })));
     setSimUpload(upload ? { ...upload } : null);
     setSimulation({ ...start });
+    draftStore.clear(session?.id); // [추가 12/03 고은] 새 시뮬레이션은 이전 임시 보관 없이 시작
     setMode('simulation');
     setFormSeed((s) => s + 1);
     go('input');
   }
   function normalInput() {
+    draftStore.clear(session?.id); // [추가 12/03 고은] 「정보 입력」을 새로 열면 임시 보관 없이 시작
     setMode('normal');
     setFormSeed((s) => s + 1);
     go('input');
@@ -510,6 +547,7 @@ export default function App() {
                   go={go}
                   calculate={calculate}
                   sim={sim}
+                  notify={notify} // [추가 12/03 고은] 금액 상한 안내를 토스트로
                 />
               ) : (
                 <>

@@ -17,11 +17,14 @@ import {
   uploadFiles,
   makeMeta,
   flagDuplicates,
-  isCounted,
+  excludedReason, // [수정 12/03 고은] isCounted 대신 (제외 이유까지 알려 줌)
   removeUpload,
 } from '@/api/expense-service.js';
 // [수정 11/23 고은] recordAccess(브라우저 접근 기록) 삭제 · 이유: 체험판 기능 삭제 결정 · 접근 기록은 서버(ACCESS_LOG)가 남겨요
-export function ExpenseUpload({ rows, meta, onChange }) {
+// [추가 12/03 고은] 파일 크기 상한 5MB (back application.yml max-file-size와 같게)
+// 1024 * 1024 = 1MB(바이트 단위)
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+export function ExpenseUpload({ rows, meta, onChange, taxYear }) {
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
     [source, setSource] = useState('card'),
@@ -256,8 +259,13 @@ export function ExpenseUpload({ rows, meta, onChange }) {
             <option value="card">카드사 이용내역</option>
             <option value="hometax">홈택스 현금영수증 사용내역</option>
           </select>
+          {/* [수정 12/03 고은] 안내를 오른쪽 칸 → 선택 상자 아래로 옮김 (결제수단 칸의 안내와 같은 모양) */}
+          {source === 'hometax' && (
+            <small>홈택스 출처의 모든 거래는 현금영수증으로 처리합니다.</small>
+          )}
         </label>
-        {source === 'card' ? (
+        {/* && : 왼쪽이 참일 때만 오른쪽을 화면에 그림 */}
+        {source === 'card' && (
           <label className="field">
             <span>파일에 결제수단이 없는 경우</span>
             <select value={fallback} onChange={(e) => setFallback(e.target.value)}>
@@ -267,8 +275,6 @@ export function ExpenseUpload({ rows, meta, onChange }) {
             </select>
             <small>파일에 유효한 결제수단이 있으면 해당 값을 우선합니다.</small>
           </label>
-        ) : (
-          <p>홈택스 출처의 모든 거래는 현금영수증으로 처리합니다.</p>
         )}
       </div>
       <div className="actions">
@@ -317,6 +323,13 @@ export function ExpenseUpload({ rows, meta, onChange }) {
                     .join(''),
                   at = new Date().toISOString();
                 try {
+                  // [추가 12/03 고은] 5MB가 넘으면 서버에 보내지 않고 바로 안내 (EXP-12)
+                  // 이유: 큰 파일은 서버가 받는 도중 연결을 끊어 「서버에 연결할 수 없어요」로 보일 때가 있었음
+                  if (file.size > MAX_FILE_BYTES) {
+                    throw Object.assign(new Error('파일이 너무 커요. 더 작은 파일로 올려 주세요'), {
+                      code: 'PAYLOAD_TOO_LARGE',
+                    });
+                  }
                   // [수정 11/17 고은] 브라우저 해석 → 서버 업로드 (TT-112)
                   // 1) 파일을 서버로 보냄 · 결제수단은 카드사 파일에서 사용자가 골랐을 때만 보냄
                   //    (홈택스 파일은 서버가 현금영수증으로 정함)
@@ -368,16 +381,21 @@ export function ExpenseUpload({ rows, meta, onChange }) {
                     source,
                     status: '처리 실패',
                     error: err.message,
+                    errorCode: err.code, // [추가 12/03 고은] 아래 파일 카드에서 안내를 고르려고
                   });
                   // [수정 11/17 고은] 서버 오류 코드별 안내 · 이유: 서버가 준 문구에 「다음에 할 일」을 덧붙임
                   // [수정 11/17 고은 · TT-113] 결제수단 · 중복은 이제 위 uploadWithChoices가 물어보고 다시 보냄
                   //   → 여기까지 오는 건 다시 보냈는데도 같은 오류가 난 드문 경우라 짧게 안내
+                  // [수정 12/03 고은] || → ?? 와 PAYLOAD_TOO_LARGE: '' 추가
+                  // 이유: 파일 크기 안내 뒤에 「첫 행에 … 칸이 있는지 확인」이 같이 붙었음 (EXP-12)
+                  //   ??는 값이 없을 때(undefined)만 오른쪽을 씀 · ||는 빈 글자 ''도 오른쪽으로 넘어가서 바꿈
                   const hint =
                     {
                       PAY_METHOD_REQUIRED: '결제수단을 다시 골라 주세요.',
                       DUPLICATE_WARNING: '이미 올린 파일인지 확인해주세요.',
                       OFFLINE: '잠시 후 다시 시도해 주세요.',
-                    }[err.code] ||
+                      PAYLOAD_TOO_LARGE: '',
+                    }[err.code] ??
                     '첫 행에 거래일자(승인일시) · 가맹점명 · 이용금액 칸이 있는지 확인한 뒤 다시 업로드해주세요.';
                   messages.push(`${file.name}: ${err.message} ${hint}`);
                 }
@@ -504,7 +522,10 @@ export function ExpenseUpload({ rows, meta, onChange }) {
               </p>
               {file.error && (
                 <p className="error">
-                  {file.error} · 안내된 헤더와 오류 행을 확인한 뒤 다시 추가해주세요.
+                  {file.error}
+                  {/* [수정 12/03 고은] 파일 크기 오류에는 헤더 · 오류 행 안내를 붙이지 않음 (EXP-12) */}
+                  {file.errorCode !== 'PAYLOAD_TOO_LARGE' &&
+                    ' · 안내된 헤더와 오류 행을 확인한 뒤 다시 추가해주세요.'}
                 </p>
               )}
               {unknown && (
@@ -596,11 +617,11 @@ export function ExpenseUpload({ rows, meta, onChange }) {
         집계 제외, 별개 거래로 확인한 경우에만 포함합니다. 카드사와 현금영수증의 결제수단이 다른
         거래는 자동 중복 판정을 하지 않습니다. 결제수단 누락은 임의로 신용카드에 포함하지 않습니다.
       </p>
-      <TransactionExamples rows={rows} />
+      <TransactionExamples rows={rows} taxYear={taxYear} />
     </div>
   );
 }
-export function TransactionExamples({ rows }) {
+export function TransactionExamples({ rows, taxYear }) {
   const [open, setOpen] = useState(false),
     [category, setCategory] = useState('일반'),
     [file, setFile] = useState(''),
@@ -612,6 +633,7 @@ export function TransactionExamples({ rows }) {
     file ? rows.filter((r) => (r.uploadId || 'legacy') === file) : rows,
     category,
     limit,
+    taxYear, // [추가 12/03 고은] EXP-16
   );
   return (
     <div className="transaction-examples">
@@ -698,13 +720,10 @@ export function TransactionExamples({ rows }) {
                     <td>
                       {r.classificationBasis || r.method}
                       <small className="block-note">
-                        {r.duplicateState === 'pending'
-                          ? '중복 확인 전 · 집계 제외'
-                          : r.duplicateState === 'excluded'
-                            ? '중복 확인 · 집계 제외'
-                            : isCounted(r)
-                              ? '집계 포함'
-                              : '결제수단 확인 전 · 집계 제외'}
+                        {/* [수정 12/03 고은] 공제 대상 아님 · 다른 연도도 「집계 제외」로 표시 (EXP-16) */}
+                        {excludedReason(r, taxYear)
+                          ? `${excludedReason(r, taxYear)} · 집계 제외`
+                          : '집계 포함'}
                       </small>
                     </td>
                   </tr>

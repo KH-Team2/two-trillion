@@ -96,7 +96,7 @@ export default function Dashboard({
       type: '세액공제',
       name: '월세',
       status: data.rent <= 0 || data.housing === '주택 보유' ? '미적용' : REVIEW,
-      reason: `월세 월 납부액 ${money(data.rent)}원 입력 · 주택 상태 ${data.housing}. ${data.housing === '주택 보유' ? '무주택 요건 미충족으로 표시합니다.' : data.rent <= 0 ? '월세 입력 금액이 없습니다.' : '급여·세대·주택·계약·납부증빙 등 확인 필요.'} 세액공제액은 서버 계산 결과입니다.`,
+      reason: `월세 월 납부액 ${money(data.rent)}원 입력 · 주택 상태 ${data.housing}. ${data.housing === '주택 보유' ? '무주택 요건 미충족으로 표시합니다.' : data.rent <= 0 ? '월세 입력 금액이 없습니다.' : '급여·세대·주택·계약·납부증빙 등 확인 필요.'} 세액공제액은 계산 결과에 반영됩니다.`,
     },
     {
       id: 'social',

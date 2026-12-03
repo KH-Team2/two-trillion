@@ -4434,3 +4434,48 @@ th,
 .stats-explanation > .btn {
   margin-top: 22px;
 }
+
+/* [추가 12/03 고은] 정보 입력의 읽기 전용 · 선택 불가 칸은 회색 바탕 (INC-05)
+   이유: 고칠 수 있는 칸과 똑같이 흰색이라 구분이 안 됐음
+   [readonly] · :disabled : 읽기 전용 / 사용 불가 상태인 칸만 고르는 선택자
+   !important: 앞에 적힌 입력칸 흰 바탕 규칙보다 이 색을 우선 적용 */
+.form-card input[readonly],
+.form-card input:disabled,
+.form-card select:disabled {
+  background: #eef1f6 !important;
+  color: #5b6678;
+  cursor: not-allowed;
+}
+
+/* [추가 12/03 고은] 시뮬레이션 가상 소비 금액 칸 · 위에 제목이 없어서 「원」을 세로 가운데에 둠 */
+.spend-amount input {
+  width: 100%;
+}
+.spend-amount .input-unit {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* [추가 12/03 고은] 시뮬레이션 가상 항목 카드 · 두 칸씩 두 줄
+   첫 줄: 소비 유형 · 결제수단 / 둘째 줄: 금액 · 삭제 버튼(오른쪽)
+   minmax(0, 1fr): 두 칸을 같은 폭으로 (칸이 카드 밖으로 넘치지 않게) */
+.spend-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 30px;
+  align-items: center;
+}
+.spend-row .field {
+  margin: 0;
+}
+/* justify-self: end → 자기 칸의 오른쪽 끝 · align-self: end → 아래쪽 */
+.upload-file .spend-delete {
+  justify-self: end;
+  align-self: end;
+}
+/* 좁은 화면(휴대폰)에서는 한 줄에 한 칸씩 */
+@media (max-width: 760px) {
+  .spend-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

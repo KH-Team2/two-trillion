@@ -53,6 +53,68 @@ export function normalizeTaxData(d) {
     rentPeriod: 'monthly',
   };
 }
+// [추가 12/03 고은] 금액 상한 (back IncomeRequestDTO의 @Max와 같은 값 · 같은 문구)
+// 이유: 상한을 서버만 검사해서 6단계 저장까지 가서야 알 수 있었고, 아주 큰 수는 「요청 데이터 형식」 안내가 떴음 (INC-18 · INC-19)
+// [화면 칸 이름, 최댓값, 안내 문구] · 1_000_000_000 = 10억 (숫자 사이 _는 읽기 쉽게 넣는 구분선)
+const AMOUNT_LIMITS = [
+  ['salary', 1_000_000_000, '총급여가 너무 커요'],
+  ['paid', 1_000_000_000, '기납부세액이 너무 커요'],
+  ['nationalPension', 1_000_000_000, '금액이 너무 커요'],
+  ['healthEmploymentInsurance', 1_000_000_000, '금액이 너무 커요'],
+  ['rent', 100_000_000, '금액이 너무 커요'],
+  ['housingSaving', 100_000_000, '금액이 너무 커요'],
+  ['pensionSaving', 100_000_000, '금액이 너무 커요'],
+  ['irp', 100_000_000, '금액이 너무 커요'],
+];
+/** 상한을 넘은 첫 번째 칸의 안내 문구 (없으면 빈 글자) */
+// keys: 검사할 칸 이름 목록 (안 주면 모든 칸)
+export function amountLimitError(d, keys) {
+  // find: 조건에 맞는 첫 번째 줄을 찾음 · ?.[2]: 찾았으면 3번째 값(문구), 못 찾았으면 undefined
+  // (!keys || keys.includes(key)): 목록이 없거나, 목록에 있는 칸일 때만
+  return (
+    AMOUNT_LIMITS.find(([key, max]) => (!keys || keys.includes(key)) && d[key] > max)?.[2] || ''
+  );
+}
+
+// ───────── [추가 12/03 고은] 새로고침해도 남는 「입력 중 임시 보관」 ─────────
+// sessionStorage: 브라우저 탭 하나가 열려 있는 동안 값을 보관하는 곳 (새로고침 O · 탭을 닫으면 사라짐)
+// name: 'form'(입력 화면 값 · 단계) · 'sim'(시뮬레이션 출발값) · owner: 회원 구분 (다른 계정 값이 섞이지 않게)
+const draftKey = (name, owner) => `hope-draft-${owner}-${name}`;
+export const draftStore = {
+  load(name, owner) {
+    try {
+      // JSON.parse: 저장해 둔 글자를 다시 객체로 바꿈
+      return JSON.parse(sessionStorage.getItem(draftKey(name, owner)));
+    } catch {
+      return null; // 저장소를 못 쓰거나 깨진 값
+    }
+  },
+  /** 저장에 성공하면 true (용량 초과 등으로 실패하면 false) */
+  save(name, owner, value) {
+    try {
+      sessionStorage.setItem(draftKey(name, owner), JSON.stringify(value));
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  clear(owner) {
+    try {
+      ['form', 'sim'].forEach((name) => sessionStorage.removeItem(draftKey(name, owner)));
+    } catch {
+      // 저장소를 못 쓰는 브라우저 → 지울 것도 없음
+    }
+  },
+};
+/** JSON으로 저장하면 NaN(빈 금액 칸)이 null로 바뀜 → 다시 NaN으로 (null이면 화면의 toLocaleString에서 오류) */
+export function reviveAmounts(d) {
+  const out = { ...d };
+  AMOUNT_LIMITS.forEach(([key]) => {
+    if (out[key] === null) out[key] = NaN;
+  });
+  return out;
+}
+
 export function validateTaxData(d) {
   if (!Number.isInteger(d.taxYear) || d.taxYear < 1900 || d.taxYear > 9999)
     return '귀속 연도를 확인해주세요.';
@@ -94,6 +156,9 @@ export function validateTaxData(d) {
     ].some((v) => !Number.isFinite(v) || v < 0)
   )
     return '금액은 0 이상으로 입력해주세요.';
+  // [추가 12/03 고은] 상한 검사 → 해당 단계의 「다음 단계」에서 바로 막힘 (INC-18 · INC-19)
+  const limitError = amountLimitError(d);
+  if (limitError) return limitError;
   if (!['중소기업', '중견기업', '대기업', '확인 필요'].includes(d.companySize ?? '확인 필요'))
     return '회사 규모를 선택해주세요.';
   return '';
