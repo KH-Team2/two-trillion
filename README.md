@@ -54,6 +54,9 @@
 - FastAPI
 - Ollama (Gemma 3 4B)
 
+### Deployment
+- Docker · Docker Compose (Docker Desktop · WSL 2) · 시연용 로컬 배포 (`DOCKER.md`)
+
 ### Collaboration
 - Git
 - GitHub
@@ -100,6 +103,10 @@
  two-trillion/
  ├── .gitignore                               # 4개 프로젝트 공통 Git 제외 설정
  ├── README.md                                # 저장소 최상위 안내
+ ├── DOCKER.md                                # 도커로 시연 서버 실행 방법 · 화면을 도커 밖에서 띄우는 이유
+ ├── docker-compose.yml                       # backend · calc · chatbot 컨테이너 (화면 nginx 는 profile 선택)
+ ├── 시연서버_켜기.bat                         # .env · Docker 확인 → compose up → 화면 build · preview(3000)
+ ├── 시연서버_끄기.bat                         # 컨테이너 정리 (docker compose down)
  │
  ├── frontend/                                # React + Vite · 화면/UI
  │   ├── .env.example                         # 약관·개인정보·금융정보 동의 버전 변수 예시
@@ -116,6 +123,10 @@
  │   ├── package-lock.json                    # npm 의존성 잠금 파일
  │   ├── postcss.config.js                    # PostCSS 설정
  │   ├── vite.config.js                       # Vite 설정
+ │   ├── Dockerfile                           # 화면 빌드 → nginx 이미지 (선택 · DOCKER.md)
+ │   ├── .dockerignore                        # 도커 빌드에서 뺄 파일 (node_modules · .env 등)
+ │   ├── docker/
+ │   │   └── nginx.conf                       # nginx 화면 서버 · /api · /ws 프록시 설정
  │   ├── public/
  │   │   └── favicon.svg                      # 파비콘
  │   ├── scripts/
@@ -234,6 +245,8 @@
  │   ├── AGENTS.md                            # 백엔드 개발 규칙
  │   ├── README.md                            # 실행·DB 환경변수·검증 안내
  │   ├── pom.xml                              # Maven 의존성·빌드 설정
+ │   ├── Dockerfile                           # Maven 빌드 → JRE 17 실행 이미지
+ │   ├── .dockerignore                        # 도커 빌드에서 뺄 파일 (target · .env 등)
  │   ├── .mvn/
  │   ├── .env.example                         # 환경변수 이름 안내 (.env는 커밋하지 않음)
  │   ├── docs/
@@ -334,6 +347,8 @@
  │   ├── requirements.txt                     # 서버 의존성
  │   ├── requirements-dev.txt                 # 개발·검증 의존성
  │   ├── pyproject.toml                       # Ruff·pytest 설정
+ │   ├── Dockerfile                           # Python 3.11 · uvicorn 8000 실행 이미지
+ │   ├── .dockerignore                        # 도커 빌드에서 뺄 파일 (.venv · .env 등)
  │   │
  │   ├── app/
  │   │   ├── __init__.py
@@ -418,6 +433,8 @@
  │   ├── requirements.txt                     # 실행 의존성
  │   ├── requirements-dev.txt                 # 테스트·개발 의존성
  │   ├── pyproject.toml                       # Ruff·pytest 설정
+ │   ├── Dockerfile                           # Python 3.11 · uvicorn 8001 실행 이미지
+ │   ├── .dockerignore                        # 도커 빌드에서 뺄 파일 (.venv · .env 등)
  │   ├── app/
  │   │   ├── __init__.py
  │   │   ├── main.py                          # FastAPI 진입점·환경변수 로딩
@@ -452,3 +469,8 @@
 - Backend: `backend/README.md`
 - Calculation Server: `calc/README.md`
 - Chatbot Server: `chatbot/README.md`
+
+### 시연(로컬 배포) — 도커
+
+- Docker Desktop · Ollama 실행 → 각 폴더에 `.env` 넣기 → `시연서버_켜기.bat` 더블클릭 → `http://localhost:3000` (다른 PC는 `http://<이 PC IP>:3000`)
+- 끄기: 화면 창 `Ctrl + C` → `시연서버_끄기.bat` · 자세한 내용과 직접 실행 순서는 `DOCKER.md`
