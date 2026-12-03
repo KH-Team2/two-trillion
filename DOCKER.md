@@ -1,4 +1,4 @@
-# Docker로 시연 서버 실행 (선택)
+# Docker로 시연 서버 실행
 
 [추가 12/02 · 이우진] 강사님 「로컬에 배포하기」 가이드의 Docker Compose 방식. 기존 실행 방식(STS · `npm run dev` · uvicorn)은 그대로 쓸 수 있음.
 
@@ -29,7 +29,21 @@
 3. `.env` 의 DB 주소가 `localhost` 면 안 됨 → DB PC 의 IP 로 (backend `DB_URL`, calc `DB_DSN`)
    - 컨테이너 안에서 localhost 는 컨테이너 자신
 
-## 실행 · 종료
+## 실행 · 종료 (한 번에 · 실행 파일)
+
+[추가 12/03 · 이우진 · TT-226] 아래 「직접 실행」 순서를 묶은 실행 파일 (프로젝트 폴더 맨 위)
+
+| 파일 | 하는 일 |
+|---|---|
+| `시연서버_켜기.bat` | `.env` 4개 · Docker Desktop 확인 → 예전 컨테이너 정리 → `docker compose up -d --build` → 화면 `npm install`(처음만) · `npm run build` · `npm run preview` (3000 · `VITE_API_PROXY=http://127.0.0.1:8080`) |
+| `시연서버_끄기.bat` | `docker compose --profile nginx down` (화면 창은 먼저 `Ctrl + C`) |
+
+- 켜기 전: Docker Desktop(Engine running) · Ollama 실행 · STS · uvicorn · `npm run dev` 끄기 (포트 8080 · 8000 · 8001 겹침)
+- 켜기 창은 시연 내내 닫지 않기 (닫으면 화면이 꺼짐)
+- 코드를 새로 받으면(develop 머지 후) `시연서버_켜기.bat` 다시 실행 → 바뀐 코드로 이미지를 다시 만듦
+- 12/03 서버 PC(192.168.30.30) 적용: 접속 `http://192.168.30.30:3000` · 로그인 · 계산 · 챗봇 · 접근 기록 IP 확인
+
+## 실행 · 종료 (직접 실행)
 
 1. 서버 3개(backend · calc · chatbot) — 프로젝트 폴더(cmd)
    ```
