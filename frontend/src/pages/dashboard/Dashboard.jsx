@@ -18,7 +18,8 @@ import { settlementLabel, settlementTone } from '@/api/services.js';
 // [수정 11/29 고은] 값이 숫자가 아니면(NaN · null · 정보 입력 전) '-'로 표시
 // 이유: 총급여 기본값을 없애서(services.js initial) 입력 전에는 'NaN원'이 보이거나 null이면 오류가 남
 const money = (value) => (Number.isFinite(value) ? value.toLocaleString('ko-KR') : '-');
-const pending = '계산 연동 필요';
+// [수정 12/03 이우진 · TT-227] 개발 용어 빼기 (계산 연동 · 서버 · 머신러닝 · XLSX · 정제)
+const pending = '아직 계산 전';
 // [수정 11/19 TT-124] 공제·감면 목록 상태 이름: 「확인 필요」 → 「증빙 확인」
 // 이유: 공제액은 서버가 계산하고, 이 상태는 「입력은 됐고 요건·증빙 서류는 본인이 확인」이라는 뜻이라
 //   「확인 필요」는 계산이 안 된 것처럼 읽힘 (증빙 확인은 본인 몫)
@@ -78,7 +79,7 @@ export default function Dashboard({
       name: '신용·체크카드·현금영수증',
       status: REVIEW,
       reason:
-        '업로드된 거래를 서버가 분류해 문턱(총급여 25%)·공제율·한도를 적용해 계산했습니다. 카드 사용분의 적격 여부와 증빙은 본인 확인이 필요합니다.',
+        '올린 카드 내역을 분류해 문턱(총급여 25%)·공제율·한도를 적용해 계산했습니다. 카드 사용분의 적격 여부와 증빙은 본인 확인이 필요합니다.',
     },
     {
       id: 'family',
@@ -87,7 +88,7 @@ export default function Dashboard({
       status: data.family > 0 ? REVIEW : '미적용',
       reason:
         data.family > 0
-          ? `${data.family}명 입력 · 인적공제는 서버 계산 결과에 반영됩니다. 가족별 소득·연령·중복공제 요건과 증빙은 본인 확인이 필요합니다.`
+          ? `${data.family}명 입력 · 인적공제는 계산 결과에 반영됩니다. 가족별 소득·연령·중복공제 요건과 증빙은 본인 확인이 필요합니다.`
           : '추가 부양가족 0명 입력. 본인 기본공제만 계산에 반영됩니다.',
     },
     {
@@ -116,7 +117,7 @@ export default function Dashboard({
       type: '세액공제',
       name: '연금저축·IRP',
       status: (data.pensionSaving ?? 0) + (data.irp ?? 0) > 0 ? REVIEW : '미적용',
-      reason: `연금저축 ${money(data.pensionSaving ?? 0)}원 / IRP ${money(data.irp ?? 0)}원 입력. 세액공제율·한도는 서버 계산 결과입니다.`,
+      reason: `연금저축 ${money(data.pensionSaving ?? 0)}원 / IRP ${money(data.irp ?? 0)}원 입력. 세액공제율·한도는 계산 결과에 반영됩니다.`,
     },
     {
       id: 'sme',
@@ -150,9 +151,10 @@ export default function Dashboard({
       r.taxableIncome === null ? pending : `${money(r.taxableIncome)}원`,
       '소득공제와 종합한도 반영 후 산출',
     ],
-    ['산출세액', `${money(r.calculatedTax)}원`, '계산 API 결과'],
+    // [수정 12/03 이우진 · TT-227] 「계산 API 결과」 → 사용자 말로 (강사님 12/03 · 개발 용어 빼기)
+    ['산출세액', `${money(r.calculatedTax)}원`, '과세표준에 세율을 적용한 금액'],
     ['세액감면·공제', step(r.calculatedTax - r.decidedTax), '산출세액 − 결정세액'],
-    ['결정세액', `${money(r.decidedTax)}원`, '계산 API 결과'],
+    ['결정세액', `${money(r.decidedTax)}원`, '세액공제·감면을 빼고 최종으로 내는 세금'],
     [
       settlementLabel(r.expectedRefund),
       `${money(Math.abs(r.expectedRefund))}원`,
@@ -252,8 +254,8 @@ export default function Dashboard({
                 ))}
               </ol>
               <div className="dash-note">
-                기납부세액 {money(r.withheldTax)}원은 결정세액 계산 후 정산에 사용됩니다. 계산
-                API에서 제공한 결과입니다.
+                {/* [수정 12/03 이우진 · TT-227] 「계산 API에서 제공한 결과입니다」 문장 삭제 (개발 용어) */}
+                기납부세액 {money(r.withheldTax)}원은 결정세액과 비교해 환급액을 정하는 데 쓰여요.
               </div>
               <DeductionDetails details={r.details} />
             </details>
@@ -330,7 +332,7 @@ export default function Dashboard({
                                   <td colSpan={2} rowSpan={m.types.length}>
                                     카드 공제는 문턱 · 한도가 결제수단 · 공제율 순서로 적용돼 소비
                                     유형별로 나누지 않아요. 실제 공제액은 아래 「공제·감면 상세
-                                    내역」에 서버 계산 그대로 있어요.
+                                    내역」에 계산된 그대로 있어요.
                                   </td>
                                 )}
                               </tr>
@@ -350,8 +352,7 @@ export default function Dashboard({
                           <b>최저사용기준</b>
                           <p>
                             총급여 {money(data.salary)}원 × 25% = {money(m.minimum)}원. 이 금액을
-                            넘은 사용분부터 공제되며, 공제율이 낮은 항목부터 차감해 서버가
-                            계산합니다.
+                            넘은 사용분부터 공제되며, 공제율이 낮은 항목부터 차감해 계산합니다.
                           </p>
                         </div>
                         <div>
@@ -359,7 +360,7 @@ export default function Dashboard({
                           <p>
                             일반 사용분은 신용카드 15%, 체크·직불·선불카드 및 현금영수증 30%가 안내
                             기준입니다. 업로드 결제수단을 표시하며 누락 값은 확인 필요로 구분합니다.{' '}
-                            공제율·한도 적용액은 서버 계산 결과(공제·감면 상세 내역)에 있습니다.
+                            공제율·한도 적용액은 「공제·감면 상세 내역」에 있습니다.
                           </p>
                         </div>
                         <div>
@@ -376,7 +377,7 @@ export default function Dashboard({
                           <b>추가공제·한도</b>
                           <p>
                             최저사용기준 차감 순서와 급여별 기본한도 · 추가한도(전통시장 · 대중교통
-                            · 문화체육) · 자녀 수별 한도는 서버가 계산합니다. ‘공제 대상 아님’도
+                            · 문화체육) · 자녀 수별 한도는 자동으로 계산합니다. ‘공제 대상 아님’도
                             현재 분류 결과이며 증빙 검증 전입니다.
                           </p>
                         </div>
@@ -441,7 +442,6 @@ export default function Dashboard({
             </p>
             <div className="dash-provenance">
               <Badge tone="gray">상호명 대조 {m.matched}건</Badge>
-              <Badge tone="gray">머신러닝 미사용</Badge>
               <Badge tone="gray">조회 전용</Badge>
               <Badge tone="amber">미매칭·기타 {m.other}건</Badge>
             </div>
@@ -503,8 +503,8 @@ export default function Dashboard({
               결정세액·환급세액 그래프에 각각 표시합니다. 두 집단은 독립적이며 성별·연령·급여를
               동시에 만족하는 평균이 아닙니다.{' '}
               {m.groupFromServer
-                ? `집단 평균은 국세청 ${m.statYear}년 귀속 통계를 정제해 서버(DB)에 저장한 값이며, 내가 속한 집단은 서버가 회원 정보와 저장된 총급여로 찾습니다.`
-                : `집단 평균은 제공된 국세청 ${m.statYear}년 귀속 XLSX에서 정제한 값이며, 서버에 연결되지 않아 화면에 보관한 통계로 표시합니다.`}
+                ? `집단 평균은 국세청 ${m.statYear}년 귀속 통계를 정리한 값이며, 내가 속한 집단은 회원 정보와 총급여로 찾아요.`
+                : `집단 평균은 국세청 ${m.statYear}년 귀속 통계를 정리한 값이며, 지금은 통계를 불러오지 못해 미리 넣어 둔 값으로 보여 드려요.`}
             </p>
             <p className="dash-description">
               나의 결과는 {m.taxYear}년 귀속 계산 결과, 비교 통계는 {m.statYear}년 귀속입니다.

@@ -271,7 +271,7 @@ export default function TaxInfoForm({
         <p className="muted">
           {mode === 'simulation'
             ? '저장된 정보가 자동으로 입력되어 있어요. 원하는 항목만 바꿔보세요.'
-            : '입력한 정보는 계산할 때 희망환급 서버에 저장됩니다.'}
+            : '입력한 정보는 계산할 때 내 계정에 저장됩니다.'}
         </p>
         <div className="form-grid">
           {step === 0 && (
@@ -381,11 +381,11 @@ export default function TaxInfoForm({
                   현금영수증 <b>{d.cash.toLocaleString()}원</b>
                 </div>
                 {spendTotals ? (
-                  <p>서버에 저장된 카드 사용 내역 합계예요. 기존 계산 결과와 같은 값이에요.</p>
+                  <p>저장된 카드 사용 내역 합계예요. 기존 계산 결과와 같은 값이에요.</p>
                 ) : spendTotalsMissing ? (
                   <p>
-                    서버 카드 사용 내역을 불러오지 못해 이 브라우저의 거래로 보여 줘요. 계산할 때
-                    서버 합계를 다시 불러와요.
+                    저장된 카드 사용 내역을 불러오지 못해 이 화면에 있는 거래로 보여 줘요. 계산할 때
+                    다시 불러와요.
                   </p>
                 ) : (
                   <p>
@@ -405,7 +405,7 @@ export default function TaxInfoForm({
                   <h3>소비 유형·결제수단별 가상 추가 사용액</h3>
                   <p>
                     업로드 없이 원본 지출에 가상 금액을 추가합니다. 원본 거래는 변경되지 않습니다.
-                    계산 서버에 연결되면 기존 계산 결과와 서버 계산으로 비교해요.
+                    계산하면 기존 계산 결과와 나란히 비교해요.
                   </p>
                   {(d.simulationSpend || []).map((row, i) => (
                     <div className="form-grid" key={i}>
@@ -547,7 +547,7 @@ export default function TaxInfoForm({
                 <b>기본공제 요건을 확인해주세요</b>
                 <p>
                   실제 공제 가능 여부는 가족별 연령·소득·중복 공제를 확인해야 합니다. 인적공제는
-                  입력한 인원으로 서버가 계산합니다.
+                  입력한 인원으로 계산합니다.
                 </p>
               </div>
             </>
@@ -654,7 +654,7 @@ export default function TaxInfoForm({
                     </small>
                   </Field>
                 )}
-                <p>보험료·청약·연금은 서버 계산에서 공제율·한도를 적용해 반영됩니다.</p>
+                <p>보험료·청약·연금은 계산할 때 공제율·한도를 적용해 반영됩니다.</p>
                 <h3>계산 전 마지막 확인</h3>
                 <div>
                   총급여 <b>{d.salary.toLocaleString()}원</b>

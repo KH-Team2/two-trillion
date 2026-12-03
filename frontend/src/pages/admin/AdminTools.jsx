@@ -296,7 +296,7 @@ export function AccessLog() {
               {[
                 '번호',
                 '회원 번호',
-                '화면 · API',
+                '접속한 주소',
                 '시각',
                 'IP',
                 '결과',

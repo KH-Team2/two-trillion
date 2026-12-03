@@ -113,7 +113,7 @@ try {
         },
       },
     ),
-    (e) => e.code === 'OFFLINE' && /관리자 서버/.test(e.message),
+    (e) => e.code === 'OFFLINE' && /연결이 원활하지 않아요/.test(e.message),
   );
 
   // ── 화면 글자 ──

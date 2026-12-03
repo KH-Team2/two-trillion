@@ -19,7 +19,7 @@ export const CHECKING_MESSAGE = '확인 후 답변 드리겠습니다.';
 // 제목 최대 글자 수 (서버 @Size(max = 66)와 같음 · DB 200바이트 ÷ 한글 3바이트)
 export const TITLE_MAX = 66;
 
-const OFFLINE_MESSAGE = '고객센터 서버에 연결할 수 없어요.';
+const OFFLINE_MESSAGE = '지금 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.';
 
 /**
  * 화면 입력값 → 서버 InquiryCreateRequestDto 이름 (inquiryType · title · content).

@@ -380,7 +380,7 @@ export default function App() {
       notify(
         server.predictionId
           ? '바꾼 조건으로 계산하고 시나리오로 저장했어요. 원본 정보는 그대로예요.'
-          : '바꾼 조건으로 계산했어요. (서버 저장 설정이 꺼져 있어 시나리오는 저장되지 않았어요)',
+          : '바꾼 조건으로 계산했어요. (이번 결과는 시나리오로 저장되지 않았어요)', // [수정 12/03 이우진 · TT-227] 개발 용어 빼기
       );
     } else {
       if (calculating.current) return;
@@ -415,7 +415,7 @@ export default function App() {
       setHistories(next);
       userService.save('histories', next);
       go('dashboard');
-      notify('입력 정보를 서버에 저장하고 계산을 완료했어요.');
+      notify('입력 정보를 저장하고 계산을 완료했어요.'); // [수정 12/03 이우진 · TT-227]
     }
   }
   function saveTx(t) {

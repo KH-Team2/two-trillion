@@ -31,7 +31,7 @@ export function uploadCardFile(file, { payMethod, allowDuplicate = false } = {},
     ...options,
     method: 'POST',
     body: form,
-    offlineMessage: '카드 업로드 서버에 연결할 수 없어요.',
+    offlineMessage: '지금 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.',
   });
 }
 
@@ -41,7 +41,7 @@ export function fetchUploadExpenses(uploadId, options = {}) {
     throw apiError('VALIDATION', '업로드 번호를 확인해주세요.');
   return apiRequest(`/api/expenses?uploadId=${encodeURIComponent(uploadId)}`, {
     ...options,
-    offlineMessage: '거래 내역 서버에 연결할 수 없어요.',
+    offlineMessage: '지금 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.',
   });
 }
 
@@ -82,7 +82,7 @@ export function toUploadRow(item, upload) {
 export function fetchUploads(options = {}) {
   return apiRequest('/api/card-uploads', {
     ...options,
-    offlineMessage: '업로드 이력 서버에 연결할 수 없어요.',
+    offlineMessage: '지금 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.',
   });
 }
 
@@ -98,7 +98,7 @@ export function deleteUpload(uploadId, options = {}) {
   return apiRequest(`/api/card-uploads/${encodeURIComponent(uploadId)}`, {
     ...options,
     method: 'DELETE',
-    offlineMessage: '업로드 삭제 서버에 연결할 수 없어요.',
+    offlineMessage: '지금 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.',
   });
 }
 

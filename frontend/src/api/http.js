@@ -21,7 +21,7 @@ export class ApiError extends Error {
   }
 }
 
-const CONNECTION_MESSAGE = '서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.';
+const CONNECTION_MESSAGE = '지금 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.'; // [수정 12/03 이우진 · TT-227]
 
 export async function apiRequest(
   path,

@@ -121,7 +121,7 @@ export default function BenefitsPage({
         <div className="notice">
           <Info size={16} />
           {state.status === 'ok'
-            ? '서버가 저장된 자격 정보로 판정했어요. 실제 적용은 증빙 서류를 내고 회사(원천징수의무자)가 확인해요.'
+            ? '마이페이지에 저장된 자격 정보로 판정했어요. 실제 적용은 증빙 서류를 내고 회사(원천징수의무자)가 확인해요.'
             : state.status === 'loading'
               ? '혜택 진단 결과를 불러오는 중이에요.'
               : state.error.message}

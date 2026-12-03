@@ -172,7 +172,7 @@ try {
         throw new Error('down');
       },
     }),
-    (e) => e.code === 'OFFLINE' && /관리자 서버/.test(e.message),
+    (e) => e.code === 'OFFLINE' && /연결이 원활하지 않아요/.test(e.message),
   );
   assert.equal(s.formatAmount(70000000), '70,000,000');
   assert.equal(s.formatAmount(null, '상한 없음'), '상한 없음');

@@ -15,16 +15,16 @@ export default function GroupStats({ data, go, result, groupStats = null }) {
           <p>성별·연령 집단과 총급여 집단을 각각 독립적으로 비교해요.</p>
         </div>
         <span className="tag gray">
-          {m.statYear}년 귀속 · {m.fromServer ? '서버 통계 조회' : '제공 원본 파일 반영'}
+          {m.statYear}년 귀속 · {m.fromServer ? '국세청 통계' : '미리 넣어 둔 통계'}
         </span>
       </div>
       <div className="notice amber">
         <Info size={16} />
         <span>
-          국세청 {m.statYear}년 귀속 4.2.3·4.2.4 통계를 정제한 값입니다.{' '}
+          국세청 {m.statYear}년 귀속 4.2.3·4.2.4 통계를 정리한 값입니다.{' '}
           {m.fromServer
-            ? '서버(DB)에 저장된 통계에서 내가 속한 집단을 조회했습니다.'
-            : '서버에 연결되지 않아 화면에 보관한 통계로 표시합니다.'}{' '}
+            ? '내 회원 정보와 총급여로 내가 속한 집단을 찾았습니다.'
+            : '지금은 통계를 불러오지 못해 미리 넣어 둔 값으로 보여 드려요.'}{' '}
           사용자 계산은 공식 집단 평균에 합산하지 않습니다. 나의 값은 {m.taxYear}년 계산 결과로
           귀속연도·계산 방식이 달라 직접적인 우열이나 절세 효과로 해석할 수 없습니다.
         </span>
@@ -123,8 +123,8 @@ export default function GroupStats({ data, go, result, groupStats = null }) {
           출처: 국세청 4.2.3 근로소득 연말정산 신고 현황Ⅲ(성·연령), 4.2.4 현황Ⅳ(과세대상근로소득),
           {m.statYear}년 귀속.{' '}
           {m.fromServer
-            ? '정제 자료와 원본 파일 정보는 서버(DB)의 GROUP_STAT · STAT_FILE에 보관합니다.'
-            : '제공 XLSX 내려받은 날짜 2026-10-28. 정제 자료 28행과 원본 파일 경로를 코드에 보관합니다.'}
+            ? '정리한 통계와 원본 파일 정보는 희망환급에 따로 보관합니다.'
+            : '국세청 자료는 2026-10-28에 내려받아 정리했습니다.'}
         </p>
         <p>
           추가 납부가 예상되면 나의 환급세액은 음수로 보존하고 빨간 막대와 추가 납부액 안내로
