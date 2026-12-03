@@ -275,7 +275,17 @@ export function ExpenseUpload({ rows, meta, onChange }) {
       <div className="actions">
         <label className="btn">
           {/* [수정 11/17 고은] xls 추가 · 이유: 홈택스 현금영수증은 xls로만 내려받을 수 있음 (서버가 xls도 읽음) */}
-          {busy ? '파일 업로드 중…' : 'CSV·XLSX·XLS 파일 추가 (여러 개 가능)'}
+          {/* [수정 12/03 이우진 · TT-225] 문구를 나눔 · 이유: 폭 600 이하에서는 「파일 추가」만 짧게 보이게 (팀 제안안)
+              폭 601 이상은 「CSV·XLSX·XLS 파일 추가 (여러 개 가능)」 그대로 · 지원 형식은 위 안내 문장에 있음 */}
+          {busy ? (
+            '파일 업로드 중…'
+          ) : (
+            <span>
+              <span className="upload-btn-long">CSV·XLSX·XLS </span>
+              파일 추가
+              <span className="upload-btn-long"> (여러 개 가능)</span>
+            </span>
+          )}
           <input
             aria-label="거래내역 CSV·XLSX·XLS 파일 추가"
             type="file"

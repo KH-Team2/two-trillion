@@ -447,9 +447,10 @@ export default function App() {
     <FaqLayout sessionId={session?.id ?? null} isAuthenticated={Boolean(session) && !publicPage}>
       {publicPage ? (
         <>
-          <PublicHeader go={go} />
+          {/* [수정 12/03 이우진 · TT-225] 로그인 상태 전달 · 이유: 로그인한 채 홈에 오면 「로그인」 · 「회원가입하고 시작하기」가 그대로 보였음 */}
+          <PublicHeader go={go} loggedIn={Boolean(session)} />
           {shownPage === 'home' ? (
-            <HomePage go={go} />
+            <HomePage go={go} loggedIn={Boolean(session)} />
           ) : (
             <AuthPage page={shownPage} setSession={setSession} go={go} notify={notify} />
           )}

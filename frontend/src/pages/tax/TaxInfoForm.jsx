@@ -21,6 +21,8 @@ import { qualificationToInput } from '@/api/qualification-service.js';
 // [추가 12/02 고은] 서버에 저장된 소득 조회(GET /api/incomes/{연도}) · 서버 값 → 화면 칸 값 (INC-08)
 import { fetchIncome, incomeToInput } from '@/api/income-service.js';
 const steps = ['기본 정보', '소득 정보', '지출 정보', '부양가족', '주거 정보', '공제·감면'];
+// [추가 12/03 · 이우진 · TT-225] 단계 제목 조사: 받침 있으면 「을」 (부양가족을 · 공제·감면을) · 없으면 「를」
+const objectParticle = (word) => ((word.charCodeAt(word.length - 1) - 0xac00) % 28 ? '을' : '를');
 // [추가 11/27 고은] 서버 성별 코드(M/F) → 화면 선택지(남성/여성)
 // GENDER_CODE는 {남성: 'M', 여성: 'F'} → Object.entries로 [['남성','M'], ...]을 만든 뒤
 //   [코드, 이름] 순서로 뒤집어 {M: '남성', F: '여성'}을 만듦 (Object.fromEntries: [키, 값] 목록 → 객체)
@@ -286,7 +288,10 @@ export default function TaxInfoForm({
         }}
       >
         <div className="section-number">STEP 0{step + 1}</div>
-        <h2>{steps[step]}를 확인해주세요</h2>
+        <h2>
+          {steps[step]}
+          {objectParticle(steps[step])} 확인해주세요
+        </h2>
         <p className="muted">
           {mode === 'simulation'
             ? '저장된 정보가 자동으로 입력되어 있어요. 원하는 항목만 바꿔보세요.'

@@ -4028,3 +4028,409 @@ button:disabled {
     max-height: none;
   }
 }
+
+/* ==========================================================================
+   [추가 12/03 · 이우진 · TT-225] 화면 전체 다듬기 (UI 점검 결과 · globals.css 맨 아래에 붙임)
+   - 점검: localhost:5173 (테스트 서버 데이터) · 대시보드 · 정보 입력 · 혜택 진단 · 그룹 통계
+           · 마이페이지 · 고객센터 · 시뮬레이션 비교 · 폭 1280 / 360
+   - 원칙: 화면 동작(JSX)은 건드리지 않고 CSS 만 · 붙인 뒤 폭 360 에서 화면 밖으로 넘치는 요소 0개 확인
+   ========================================================================== */
+
+/* 1) 공통 · 한글 줄바꿈
+      - 왜: 단어 중간에서 줄이 바뀜 (예: 절세 가이드 「저 / 축통장입니다」 · 「확 / 인할 항목」)
+      - keep-all: 한글은 띄어쓰기 단위로만 줄바꿈 · break-word: 아주 긴 이메일 · 숫자열은 넘치지 않게 끊음 */
+body {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+/*    keep-all 로 생긴 넘침 막기: 띄어쓰기 없는 긴 이름이 좁은 칸보다 길면 그때만 끊음
+      (예: 절세 가이드 「주택청약종합저축」 115px > 칸 109px · 폭 1024~1440 에서 확인) */
+.tax-guide-name {
+  overflow-wrap: anywhere;
+}
+
+/* 2) 공통 · 마지막 줄에 한 단어만 남는 것 줄이기
+      - 왜: 「…실제 신고 결과와 다를 수 / 있어요」처럼 마지막 줄에 한 단어만 남음
+      - pretty: 문단 끝 한 단어 방지 · balance: 제목 줄 길이를 고르게 (지원 안 하는 브라우저는 그냥 무시) */
+p,
+li,
+small,
+dd,
+.muted,
+.block-note {
+  text-wrap: pretty;
+}
+h1,
+h2,
+h3,
+h4,
+.dashboard-v3 .dash-primary > small {
+  text-wrap: balance;
+}
+
+/* 3) 공통 · 표 · 금액 숫자 폭 맞춤
+      - 왜: 결과 이력 · 관리자 표에서 금액 자릿수가 세로로 안 맞음 (숫자마다 폭이 다름)
+      - tabular-nums: 0~9 숫자 폭을 같게 (대시보드 큰 금액은 이미 적용돼 있음) */
+td,
+th,
+.amount-refund,
+.amount-pay {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 4) 대시보드 · 금액 카드 3칸 줄 맞춤 (이우진 파트 · 팀 제안 반영)
+      - 왜: 「예상 환급액」은 위에 태그(28px), 「기납부세액 · 예상 결정세액」은 아이콘(18px)이 있어
+            세 칸 제목 줄이 21px 어긋나 보였고, 칸 사이 세로선 길이도 칸마다 달랐음
+      - 태그를 카드 맨 위 한 줄로 따로 빼고(위 줄), 그 아래에서 세 칸이 같은 높이에서 시작 · 같은 높이에서 끝
+        · 「예상 환급액」 글자 줄 = 오른쪽 두 칸 아이콘 줄 · 세로선은 세 칸 높이 전체(아래 줄)
+      - 폭 860px 이하는 아래 7) 의 2칸 배치라 적용 안 함 */
+@media (min-width: 861px) {
+  .dashboard-v3 .dash-metrics {
+    position: relative;
+    align-items: stretch;
+    padding-top: 67px;
+  }
+  .dashboard-v3 .dash-primary > .tag {
+    position: absolute;
+    top: 25px;
+    left: 23px;
+  }
+  .dashboard-v3 .dash-primary > p:first-of-type {
+    margin-top: 0;
+  }
+  .dashboard-v3 .dash-secondary {
+    justify-content: flex-start;
+  }
+  .dashboard-v3 .dash-secondary svg {
+    margin: 6px 0 14px;
+  }
+}
+
+/* 5) 대시보드 · 시뮬레이션 · 오른쪽 절세 가이드가 「세금 용어 도우미」 버튼에 가려짐 (이우진 파트 · 챗봇 버튼은 동석님)
+      - 왜: 가이드 칸이 화면 아래 20px 까지 내려와서, 오른쪽 아래 고정 버튼(높이 54px · 아래 20px)이 가이드 끝을 덮음
+      - 가이드 칸 최대 높이를 버튼 자리(64px)만큼 줄임 (스크롤해서 붙어 있을 때 기준) */
+@media (min-width: 1024px) {
+  .dashboard-v3 .dash-ai,
+  .simulation-guide-grid > .dash-ai {
+    max-height: calc(100dvh - 110px - 64px);
+  }
+}
+
+/* 7) 대시보드 · 중간 폭(태블릿)에서 금액이 칸 밖으로 넘침 (이우진 파트)
+      - 왜: 폭 768 에서 금액 카드가 3칸(오른쪽 두 칸 101px)인데 「1,523,000 원」(110px)이 줄바꿈 없이 넘침
+      - 폭 860px 이하에서도 폭 600 이하와 같은 배치 (환급액 한 줄 전체 · 아래에 두 칸) */
+@media (min-width: 601px) and (max-width: 860px) {
+  .dashboard-v3 .dash-metrics {
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    padding: 22px;
+  }
+  .dashboard-v3 .dash-primary {
+    grid-column: 1/-1;
+  }
+  .dashboard-v3 .dash-secondary {
+    border: 0;
+    padding: 0;
+  }
+}
+
+/* 8) 대시보드 · 아주 좁은 폭(400px 이하)에서 소비 도넛 · 범례가 5px 넘침 (이우진 파트)
+      - 왜: 폭 360 에서 도넛(126px) + 간격(22px) + 범례(129px) 가 칸(269px)보다 큼
+      - 범례를 도넛 아래 한 줄 전체로 내림 */
+@media (max-width: 400px) {
+  .donut-layout {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .donut-layout > .legend {
+    flex: 1 1 100%;
+  }
+}
+
+/* 9) 대시보드 · 폭 380px 이하에서 기납부세액 · 결정세액 금액이 넘침 (이우진 파트)
+      - 왜: 폭 320 에서 두 칸(약 107px)에 「1,523,000 원」이 들어가지 않음
+      - 아주 좁은 화면은 금액 칸을 한 줄에 하나씩 */
+@media (max-width: 380px) {
+  .dashboard-v3 .dash-metrics {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 10) 폭 380px 이하 · 마이페이지 상단(아바타 · 아이디 · 회원 배지)과 그룹 통계 막대 금액이 칸보다 김
+       - 마이페이지 (윤경님 파트): 폭 320 에서 8px 넘침 → 배지를 다음 줄로 내릴 수 있게
+       - 그룹 통계 (이우진 파트): 막대 칸(71px)에 「1,148,500원」(74px) → 금액 글자를 한 단계 작게 */
+@media (max-width: 380px) {
+  .profile-hero {
+    flex-wrap: wrap;
+  }
+  .comparison-bar strong {
+    font-size: var(--fs-caption);
+  }
+}
+
+/* 11) 첫 화면(홈) · 폭 600px 이하에서 본문 칸이 화면보다 넓음 (로그인 전 화면)
+       - 왜: 폭 360 에서 칸 폭이 295px 이어야 하는데 325px 로 잡혀 오른쪽 여백이 없어지고 글자 끝이 5px 잘림
+             (그리드 칸이 안쪽 버튼 「나의 예상 환급액 알아보기」(줄바꿈 안 함) 폭에 맞춰 늘어남)
+       - 칸이 화면 폭보다 커지지 않게 (minmax(0, 1fr)) · 버튼 줄은 넘치면 다음 줄로 */
+@media (max-width: 600px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero-copy {
+    min-width: 0;
+  }
+  .hero-actions {
+    flex-wrap: wrap;
+  }
+}
+
+/* 12) 공통 탭(고객센터 · 마이페이지 · 관리자 콘솔) · 폭 600px 이하에서 회색 가로 스크롤 막대가 보이고 끝 탭이 잘림
+       - 왜: 폭 360 에서 고객센터 탭 4개(352px)가 칸(326px)보다 넓어 「상담 채팅」이 반쯤 잘리고 아래에 스크롤 막대가 생김
+       - 탭 글자 한 단계 작게 · 간격 줄임 → 폭 360 에서 한 줄에 들어감 (더 좁으면 손가락으로 밀어서 보기 · 막대는 숨김) */
+@media (max-width: 600px) {
+  .tabs {
+    gap: 14px;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .tabs button {
+    font-size: var(--fs-caption);
+  }
+}
+
+/* 13) 정보 입력 3단계 · 업로드 안내 상자 글자가 너무 흐림 (공통 안내 상자 .inline-note · 정보 입력 3 · 4단계)
+       - 왜: 글자색 #9baac0 이 연파랑 바탕(#f6f9ff)에서 대비 2.2 : 1 → 「지원 파일 · 중복 기준」 같은 안내를 읽기 어려움
+       - 글자색을 한 단계 진하게 (대비 4.4 : 1 · 다른 설명 글자보다 조금 진한 정도) */
+.inline-note {
+  color: #66758c;
+}
+.inline-note > b {
+  color: #5a6f92;
+}
+
+/* 14) 시뮬레이션 6단계 · 「시나리오 이름」 칸 바로 아래에 「보험료 · 청약 · 연금은 …」 문장이 붙어 있음
+       - 왜: 입력칸 글자 수 안내(0/16)와 다음 문장 사이 간격이 0 → 한 덩어리처럼 보임
+       - 시나리오 이름 칸 다음 문장 위에 간격 */
+.review > .field + p {
+  margin-top: 18px;
+}
+
+/* 15) 빈 화면 안내(.empty) · 설명 문장 바로 아래에 버튼이 붙어 있음 (고객센터 「상담 채팅」 첫 화면 등)
+       - 왜: 「…이어서 보여 드려요.」 문장과 「상담 시작하기」 버튼 사이 간격 0
+       - 안내 문장 다음 버튼 위에 간격 */
+.empty > p + .btn {
+  margin-top: 16px;
+}
+
+/* 16) 마이페이지 「계정 관리」 · 탈퇴 안내 문장 바로 아래에 「회원 탈퇴」 버튼이 붙어 있음 (윤경님 파트)
+       - 왜: 안내 문장과 버튼 사이 간격 0 (15번 빈 화면 안내와 같은 모양)
+       - 안내 문장 다음 버튼 위에 간격 */
+.card > p.muted + .btn.danger {
+  margin-top: 16px;
+}
+
+/* 17) 정보 입력 3단계 · 폭 760px 이하에서 업로드 안내 상자가 카드 오른쪽 밖으로 27px 넘침 (가로 스크롤 생김)
+       - 왜: 한 칸 배치(1fr)가 안쪽 선택칸의 가장 긴 보기(「홈택스 현금영수증 사용내역」) 폭에 맞춰 늘어남
+       - 칸이 카드 폭보다 커지지 않게 (minmax(0, 1fr)) · 선택칸 최소 폭 0 */
+@media (max-width: 760px) {
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .form-grid select {
+    min-width: 0;
+  }
+}
+
+/* 18) 정보 입력 6단계 · 폭 380px 이하에서 아래 버튼 줄이 카드 밖으로 넘침
+       - 왜: 폭 320 에서 「이전 단계」 + 「정보 저장하고 계산하기」(합 295px)가 줄바꿈 없이 칸(250px)보다 김
+       - 넘치면 계산 버튼을 다음 줄 전체 폭으로 */
+@media (max-width: 380px) {
+  .form-bottom {
+    flex-wrap: wrap;
+  }
+  .form-bottom > .btn:last-child {
+    flex: 1 1 100%;
+  }
+}
+
+/* 19) 정보 입력 3단계 · 폭 600px 이하에서 업로드 버튼을 「파일 추가」로 짧게 (팀 제안안 · ExpenseUpload.jsx 문구를 나눔)
+       - 왜: 「CSV·XLSX·XLS 파일 추가 (여러 개 가능)」(282px)가 좁은 칸(235px)에서 두 줄로 어색하게 꺾임
+       - 작은 화면은 「파일 추가」만 보이고 가운데 배치 · 지원 형식 · 여러 개 가능은 바로 위 안내 문장에 있음
+       - 폭 601 이상은 그대로 */
+@media (max-width: 600px) {
+  .upload-btn-long {
+    display: none;
+  }
+  .upload-inline .actions > label.btn {
+    margin-inline: auto;
+  }
+}
+
+/* 20) 대시보드 · 시뮬레이션 표 2개 · 폭 600px 이하에서 표 한 줄 → 카드 한 장 (팀 제안: 작은 화면은 모양을 바꿈)
+       - 왜: 폭 360 에서 「공제·감면 상세 내역」 표(640px)와 「소비 유형별 지출」 표(530px)가 칸(267px)보다 넓어 옆으로 2배 이상 밀어야 했고,
+             「적용 근거」 칸 때문에 한 줄 높이가 아주 커짐
+       - 머리줄(칸 이름)은 숨기고, 줄마다 카드 · 칸마다 「칸 이름(data-label) ─ 값」 한 줄 · 적용 근거는 이름 아래 전체 폭
+       - 폭 601 이상은 표 그대로 · 공제 상세 표는 시뮬레이션 비교 · 결과 이력 「열기」에도 같이 적용 */
+@media (max-width: 600px) {
+  .dash-table-scroll {
+    overflow: visible;
+    border: 0;
+  }
+  .dash-table-scroll > .dash-card-table {
+    min-width: 0;
+  }
+  .dash-table-scroll > .dash-card-table,
+  .dash-table-scroll > .dash-card-table :is(tbody, tfoot, tr, th, td) {
+    display: block;
+  }
+  .dash-table-scroll > .dash-card-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .dash-table-scroll > .dash-card-table tr {
+    border: 1px solid #e1e8f2;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    background: #fff;
+  }
+  .dash-table-scroll > .dash-card-table tfoot tr {
+    background: #f1f6ff;
+  }
+  .dash-table-scroll > .dash-card-table :is(th, td) {
+    border: 0;
+    padding: 3px 0;
+  }
+  .dash-table-scroll > .dash-card-table th {
+    padding-bottom: 6px;
+    font-weight: 650;
+  }
+  .dash-table-scroll > .dash-card-table td[data-label] {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    column-gap: 12px;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .dash-table-scroll > .dash-card-table td[data-label]::before {
+    content: attr(data-label);
+    grid-row: 1 / span 9;
+    text-align: left;
+    color: #8794a6;
+    font-weight: 400;
+  }
+  .dash-table-scroll > .dash-card-table td[data-label='적용 근거'] {
+    grid-template-columns: 1fr;
+    text-align: left;
+  }
+  .dash-table-scroll > .dash-card-table td[data-label='적용 근거']::before {
+    grid-row: auto;
+  }
+  .dash-table-scroll > .dash-card-table td[data-label] small {
+    font-size: 12px;
+    color: #8794a6;
+  }
+  .dash-table-scroll > .dash-card-table .deduction-signed-track {
+    min-width: 0;
+  }
+}
+
+/* 21) 시뮬레이션 비교 · 결과 이력 표 · 표가 좁으면 「이름」 칸이 줄어 글자가 세로로 쌓임 (폭 360: 9px · 폭 1024: 78px)
+       - 왜: 계산일(110px) · 버튼(64px) · 금액(32%) 칸 폭을 고정해 둬서(12/02 TT-224) 표가 좁으면 이름 칸에 남는 자리가 없음
+             (화면 폭이 아니라 표가 들어간 카드 폭이 문제 · 1024 는 오른쪽 절세 가이드 때문에 표가 371px)
+       - 카드 안쪽 폭이 540px 이하면 줄마다 카드: 1줄 이름 · 2줄 금액 · 3줄 계산일 · 오른쪽에 「열기」 (펼친 공제 내역 줄은 전체 폭)
+       - 카드가 넓으면(1280 · 1440 · 900) 표 그대로 */
+.card:has(> .history-table) {
+  container-type: inline-size;
+}
+@container (max-width: 540px) {
+  .history-table,
+  .history-table > tbody,
+  .history-table > tbody > tr > td {
+    display: block;
+  }
+  .history-table > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .history-table > tbody > tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #edf1f7;
+  }
+  .history-table > tbody > tr > td {
+    grid-column: 1;
+    padding: 2px 0;
+    border: 0;
+  }
+  .history-table > tbody > tr > td:first-child:not([colspan]) {
+    font-weight: 600;
+  }
+  .history-table > tbody > tr > td:nth-child(3) {
+    color: #8794a6;
+    font-size: var(--fs-caption);
+  }
+  .history-table > tbody > tr > td:nth-child(4) {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: center;
+  }
+  .history-table > tbody > tr > td[colspan] {
+    grid-column: 1 / -1;
+  }
+}
+
+/* 22) 시뮬레이션 비교 · 폭 380px 이하에서 「기존 → 변경 후」 금액 카드 두 장이 3px 넘침
+       - 왜: 카드 두 장 + 화살표를 한 줄에 두어 폭 320 에서 칸(305px)보다 김
+       - 작은 화면은 위아래로 쌓고 화살표를 아래 방향으로 */
+@media (max-width: 380px) {
+  .comparison {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .comparison > svg {
+    align-self: center;
+    transform: rotate(90deg);
+  }
+}
+
+/* 23) 관리자 「접근 기록」 표 · 창이 좁으면 「시각」 · 「잠금 해제 시각」이 「2026- / 12-03 / 11:44」처럼 세 줄로 쪼개짐 (고은님 요청)
+       - 왜: 9칸을 칸 폭(작은 화면은 최소 640px)에 맞춰 줄여서 날짜 · 시간 · 머리글이 좁아짐
+       - 표 전용 스크롤 대신 창 전체 가로 스크롤 (고은님 결정): 표를 감싼 칸의 스크롤을 없애고 카드를 표 폭만큼 넓힘
+       - 칸마다 줄바꿈 안 함(머리글 포함) = 칸별 최소 폭이 내용 폭 · 표 최소 폭 900px */
+.table-scroll:has(> .access-log-table) {
+  overflow-x: visible;
+}
+.card:has(> .table-scroll > .access-log-table) {
+  width: max-content;
+  min-width: 100%;
+}
+.table-scroll > .access-log-table {
+  min-width: 900px;
+}
+.access-log-table :is(th, td) {
+  white-space: nowrap;
+}
+
+/* 24) 그룹 통계 · 아래 설명 카드 「서로 다른 두 집단입니다」 문단이 붙어 있어 읽기 어려움 (고은님 요청 · 폭 1350 기준)
+       - 왜: 문단(소제목) 사이 간격이 0 이라 9개 문단이 한 덩어리로 보이고, 「나의 예상 결과 보기」 버튼이 마지막 줄에 붙어 있음
+       - 문단 사이 12px · 제목 아래 14px · 버튼 위 22px */
+.stats-explanation > h3 {
+  margin-bottom: 14px;
+}
+.stats-explanation > p + p {
+  margin-top: 12px;
+}
+.stats-explanation > .btn {
+  margin-top: 22px;
+}
