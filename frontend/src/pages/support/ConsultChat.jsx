@@ -25,7 +25,9 @@ import styles from './ConsultChat.module.css';
 
 const STATUS_TEXT = {
   CONNECTING: '연결 중',
-  CONNECTED: '연결됨',
+  // [수정 12/03 이우진 · TT-227] 「연결됨」은 상담사가 들어왔다는 뜻으로 읽힐 수 있어 상담사 유무와 상관없이 맞는 문구로 (강사님 허락)
+  // 상담사가 실제로 들어왔는지에 따라 표시를 바꾸는 것은 발표 뒤에
+  CONNECTED: '메시지를 보내면 상담사가 확인 후 답변해요', // 회원 화면 · 관리자 화면은 아래에서 「연결됨」
   RECONNECTING: '연결이 끊겨 다시 연결하는 중',
   DENIED: '연결이 막혔어요 · 다시 로그인한 뒤 들어와 주세요',
   NO_LOGIN: '로그인이 필요해요',
@@ -284,7 +286,7 @@ function ConsultRoom({ roomId, admin, title, onBack, notify }) {
         <div>
           <h3>{title || '상담사와 1:1 채팅'}</h3>
           <small className={status === 'CONNECTED' ? styles.online : styles.offline}>
-            {STATUS_TEXT[status] || status}
+            {admin && status === 'CONNECTED' ? '연결됨' : STATUS_TEXT[status] || status}
           </small>
         </div>
       </div>

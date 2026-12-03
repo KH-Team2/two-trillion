@@ -97,17 +97,17 @@ INSERT INTO DEDUCTION_TYPE VALUES (SEQ_DEDUCTION_TYPE.NEXTVAL, 2025, 'STANDARD_C
 --      RATE 0 · 공제율과 구간은 TAX_BRACKET의 EARNED_DEDUCTION·EARNED_CREDIT 구간을 그대로 씀
 --      맨 뒤에 넣은 이유: 이미 적재한 계정에 80으로 추가해도 TYPE_ID(47~50)가 새 계정과 같게 (공용 DB는 시퀀스가 앞서 있어 다를 수 있음 → TYPE_CODE로 찾기)
 -- ─────────────────────────────────────────────
-INSERT INTO DEDUCTION_TYPE VALUES (SEQ_DEDUCTION_TYPE.NEXTVAL, 2026, 'EARNED_DEDUCTION', '근로소득공제',     'INCOME_DEDUCTION', 0, 20000000, NULL, NULL, NULL, '국세청 신고안내 94p · 소득세법 §47 (공제율·구간은 TAX_BRACKET EARNED_DEDUCTION · 공제액 최대 2,000만)', SYSDATE, NULL, 0);
-INSERT INTO DEDUCTION_TYPE VALUES (SEQ_DEDUCTION_TYPE.NEXTVAL, 2026, 'EARNED_CREDIT',    '근로소득세액공제', 'TAX_CREDIT',       0, NULL,     NULL, NULL, NULL, '국세청 신고안내 162p · 소득세법 §59 (공제율·구간은 TAX_BRACKET EARNED_CREDIT · 총급여별 한도는 계산 코드)', SYSDATE, NULL, 0);
-INSERT INTO DEDUCTION_TYPE VALUES (SEQ_DEDUCTION_TYPE.NEXTVAL, 2025, 'EARNED_DEDUCTION', '근로소득공제',     'INCOME_DEDUCTION', 0, 20000000, NULL, NULL, NULL, '국세청 신고안내 94p · 소득세법 §47 (공제율·구간은 TAX_BRACKET EARNED_DEDUCTION · 공제액 최대 2,000만)', SYSDATE, NULL, 0);
-INSERT INTO DEDUCTION_TYPE VALUES (SEQ_DEDUCTION_TYPE.NEXTVAL, 2025, 'EARNED_CREDIT',    '근로소득세액공제', 'TAX_CREDIT',       0, NULL,     NULL, NULL, NULL, '국세청 신고안내 162p · 소득세법 §59 (공제율·구간은 TAX_BRACKET EARNED_CREDIT · 총급여별 한도는 계산 코드)', SYSDATE, NULL, 0);
+INSERT INTO DEDUCTION_TYPE VALUES (SEQ_DEDUCTION_TYPE.NEXTVAL, 2026, 'EARNED_DEDUCTION', '근로소득공제',     'INCOME_DEDUCTION', 0, 20000000, NULL, NULL, NULL, '국세청 신고안내 94p · 소득세법 §47 (공제율·구간은 근로소득공제 구간표 · 공제액 최대 2,000만)', SYSDATE, NULL, 0);
+INSERT INTO DEDUCTION_TYPE VALUES (SEQ_DEDUCTION_TYPE.NEXTVAL, 2026, 'EARNED_CREDIT',    '근로소득세액공제', 'TAX_CREDIT',       0, NULL,     NULL, NULL, NULL, '국세청 신고안내 162p · 소득세법 §59 (공제율·구간은 근로소득세액공제 구간표 · 총급여별 한도는 세법에 정해진 값)', SYSDATE, NULL, 0);
+INSERT INTO DEDUCTION_TYPE VALUES (SEQ_DEDUCTION_TYPE.NEXTVAL, 2025, 'EARNED_DEDUCTION', '근로소득공제',     'INCOME_DEDUCTION', 0, 20000000, NULL, NULL, NULL, '국세청 신고안내 94p · 소득세법 §47 (공제율·구간은 근로소득공제 구간표 · 공제액 최대 2,000만)', SYSDATE, NULL, 0);
+INSERT INTO DEDUCTION_TYPE VALUES (SEQ_DEDUCTION_TYPE.NEXTVAL, 2025, 'EARNED_CREDIT',    '근로소득세액공제', 'TAX_CREDIT',       0, NULL,     NULL, NULL, NULL, '국세청 신고안내 162p · 소득세법 §59 (공제율·구간은 근로소득세액공제 구간표 · 총급여별 한도는 세법에 정해진 값)', SYSDATE, NULL, 0);
 
 -- ─────────────────────────────────────────────
 -- 2-3) 연금저축 단독 한도 (v4.1 · 11/02) - 연금계좌 900만(PENSION 행) 중 연금저축은 600만까지 (소득세법 §59의3)
 --      RATE 0 · 공제율은 PENSION 행 · 맨 뒤에 넣은 이유: 이미 적재한 계정에 79로 추가해도 TYPE_ID(51~52)가 새 계정과 같게 (공용 DB는 다를 수 있음 → TYPE_CODE로 찾기)
 -- ─────────────────────────────────────────────
-INSERT INTO DEDUCTION_TYPE VALUES (SEQ_DEDUCTION_TYPE.NEXTVAL, 2026, 'PENSION_SAVING_LIMIT', '연금저축 단독 한도', 'TAX_CREDIT', 0, 6000000, NULL, NULL, NULL, '국세청 신고안내 요약표 · 소득세법 §59의3 (연금계좌 900만 중 연금저축은 600만까지 · 공제율은 PENSION 행)', SYSDATE, NULL, 0);
-INSERT INTO DEDUCTION_TYPE VALUES (SEQ_DEDUCTION_TYPE.NEXTVAL, 2025, 'PENSION_SAVING_LIMIT', '연금저축 단독 한도', 'TAX_CREDIT', 0, 6000000, NULL, NULL, NULL, '국세청 신고안내 요약표 · 소득세법 §59의3 (연금계좌 900만 중 연금저축은 600만까지 · 공제율은 PENSION 행)', SYSDATE, NULL, 0);
+INSERT INTO DEDUCTION_TYPE VALUES (SEQ_DEDUCTION_TYPE.NEXTVAL, 2026, 'PENSION_SAVING_LIMIT', '연금저축 단독 한도', 'TAX_CREDIT', 0, 6000000, NULL, NULL, NULL, '국세청 신고안내 요약표 · 소득세법 §59의3 (연금계좌 900만 중 연금저축은 600만까지 · 공제율은 연금계좌 세액공제 항목)', SYSDATE, NULL, 0);
+INSERT INTO DEDUCTION_TYPE VALUES (SEQ_DEDUCTION_TYPE.NEXTVAL, 2025, 'PENSION_SAVING_LIMIT', '연금저축 단독 한도', 'TAX_CREDIT', 0, 6000000, NULL, NULL, NULL, '국세청 신고안내 요약표 · 소득세법 §59의3 (연금계좌 900만 중 연금저축은 600만까지 · 공제율은 연금계좌 세액공제 항목)', SYSDATE, NULL, 0);
 
 -- ─────────────────────────────────────────────
 -- 3) 구간표 TAX_BRACKET (2026년 귀속)

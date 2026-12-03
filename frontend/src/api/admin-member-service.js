@@ -13,7 +13,7 @@ export const STATUS_LABEL = { ACTIVE: '사용 중', WITHDRAWN: '탈퇴' };
 export const MEMBER_PAGE_SIZE = 20;
 const MAX_SIZE = 100;
 
-const OFFLINE_MESSAGE = '관리자 서버에 연결할 수 없어요.';
+const OFFLINE_MESSAGE = '지금 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.';
 
 /**
  * 화면 검색 조건 → 주소 뒤에 붙일 글자(?keyword=…&page=1&size=20)

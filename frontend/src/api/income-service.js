@@ -72,7 +72,7 @@ export function saveIncome(d, options = {}) {
     ...options,
     method: 'PUT',
     body: incomeRequest(d),
-    offlineMessage: '소득 저장 서버에 연결할 수 없어요.',
+    offlineMessage: '지금 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.',
   });
 }
 
@@ -81,7 +81,7 @@ export function fetchIncome(taxYear, options = {}) {
   checkTaxYear(taxYear);
   return apiRequest(`/api/incomes/${taxYear}`, {
     ...options,
-    offlineMessage: '소득 조회 서버에 연결할 수 없어요.',
+    offlineMessage: '지금 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.',
   });
 }
 

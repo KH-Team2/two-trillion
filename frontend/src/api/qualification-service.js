@@ -67,7 +67,7 @@ export function qualificationRequest(d, profile) {
  * options: 소득 저장(saveIncome)과 같은 요청 옵션 (테스트에서 가짜 fetch · 토큰을 넣을 때 씀)
  */
 export async function saveQualification(d, options = {}) {
-  const offlineMessage = '회원정보 서버에 연결할 수 없어요.';
+  const offlineMessage = '지금 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.';
   const profile = await apiRequest('/api/members/me', { ...options, offlineMessage });
   return apiRequest('/api/members/me', {
     ...options,

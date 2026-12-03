@@ -49,7 +49,7 @@ export async function fetchCardTotals(taxYear, options = {}) {
   checkTaxYear(taxYear);
   const rows = await apiRequest(`/api/expense-totals?year=${taxYear}`, {
     ...options,
-    offlineMessage: '카드 사용 내역 서버에 연결할 수 없어요.',
+    offlineMessage: '지금 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.',
   });
   if (!Array.isArray(rows)) throw apiError('OFFLINE', '카드 사용 내역 합계를 불러올 수 없어요.');
   return rows.map((row) => ({
@@ -137,7 +137,7 @@ export async function simulate(d, baseTotals, basePredictionId, options = {}) {
     ...options,
     method: 'POST',
     body: simulationRequest(d, baseTotals, basePredictionId),
-    offlineMessage: '시뮬레이션 서버에 연결할 수 없어요.',
+    offlineMessage: '지금 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.',
   });
   return parseCalculationResult(body);
 }
@@ -147,7 +147,7 @@ export async function fetchPredictions(taxYear, options = {}) {
   checkTaxYear(taxYear);
   const rows = await apiRequest(`/api/predictions?year=${taxYear}`, {
     ...options,
-    offlineMessage: '결과 이력 서버에 연결할 수 없어요.',
+    offlineMessage: '지금 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.',
   });
   if (!Array.isArray(rows)) throw apiError('OFFLINE', '결과 이력을 불러올 수 없어요.');
   return rows.map((row) => ({
@@ -167,7 +167,7 @@ export async function fetchPrediction(predictionId, options = {}) {
   }
   const body = await apiRequest(`/api/predictions/${predictionId}`, {
     ...options,
-    offlineMessage: '결과 이력 서버에 연결할 수 없어요.',
+    offlineMessage: '지금 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.',
   });
   return parseCalculationResult(body);
 }

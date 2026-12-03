@@ -12,7 +12,7 @@ export async function requestCalculation(taxYear, options = {}) {
   const body = await apiRequest(`/api/calculations/${taxYear}`, {
     ...options,
     method: 'POST',
-    offlineMessage: '계산 서버에 연결할 수 없어요.',
+    offlineMessage: '지금 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.',
   });
   return parseCalculationResult(body);
 }
@@ -32,7 +32,7 @@ export async function fetchLatestCalculation(taxYear, options = {}) {
   checkTaxYear(taxYear);
   const body = await apiRequest(`/api/calculations/${taxYear}`, {
     ...options,
-    offlineMessage: '계산 결과 서버에 연결할 수 없어요.',
+    offlineMessage: '지금 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.',
   });
   return parseCalculationResult(body);
 }

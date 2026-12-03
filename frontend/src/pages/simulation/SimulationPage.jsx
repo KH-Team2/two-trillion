@@ -78,7 +78,9 @@ export default function SimulationPage({
       </div>
       <div className="notice">
         <Info size={16} />
-        기존 결과와 변경 후 결과 모두 계산 서버 결과예요. 원본 소득 · 지출 정보는 바뀌지 않아요.
+        {/* [수정 12/03 이우진 · TT-227] 「계산 서버 결과」 → 사용자 말로 */}
+        기존 결과와 변경 후 결과 모두 같은 연말정산 기준으로 계산했어요. 원본 소득 · 지출 정보는
+        바뀌지 않아요.
       </div>
       {/* 시뮬레이션 결과와 맞춤 절세 가이드를 좌우로 배치 */}
       <div className="dashboard-grid simulation-guide-grid">
@@ -204,7 +206,7 @@ export default function SimulationPage({
               <p className="muted">
                 {Number.isInteger(sr.predictionId)
                   ? '이 결과는 시나리오로 저장됐어요. 아래 결과 이력에서 다시 열 수 있어요.'
-                  : '서버 저장 설정이 꺼져 있어 이 결과는 저장되지 않았어요.'}
+                  : '이번 결과는 저장되지 않았어요.'}
               </p>
               <Btn secondary onClick={() => go('dashboard')}>
                 기존 결과로 돌아가기
