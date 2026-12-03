@@ -2,6 +2,16 @@
 
 최신 작업이 맨 위에 오도록 기록한다.
 
+### [2026-12-03] 기준값 근거 문장에서 코드 이름 빼기 · DEDUCTION_TYPE.SOURCE_NOTE 6행 (TT-227)
+- **작업 내용**:
+  - `database/02_기준데이터.sql`: 2025 · 2026 귀속 근거 문장 6행 (구조 · 숫자 변경 없음)
+    - 근로소득공제(EARNED_DEDUCTION): 「TAX_BRACKET EARNED_DEDUCTION」 → 「근로소득공제 구간표」
+    - 근로소득세액공제(EARNED_CREDIT): 「TAX_BRACKET EARNED_CREDIT」 → 「근로소득세액공제 구간표」 · 「계산 코드」 → 「세법에 정해진 값」
+    - 연금저축 단독 한도: 「PENSION 행」 → 「연금계좌 세액공제 항목」
+  - 공용 DB: DB 담당이 `UPDATE DEDUCTION_TYPE SET SOURCE_NOTE = REPLACE(...)`로 같은 문장 적용 · 2025 · 2026 6행 + `02`에 없는 공용 DB 전용 2024 · 2027~2030 · 2036 18행 (트리거가 CRITERIA_HISTORY에 이력 남김 · 스크립트로 바꿔 CHANGED_BY는 비어 있음)
+- **변경 사유**: 회원 대시보드 「공제·감면 상세 내역」의 「적용 근거」 칸에 테이블 · 코드 이름이 보임 · 강사님 12/03 피드백(개발 용어 빼기)
+- **검증 결과**: 바꾼 문장 모두 200바이트 이하(SOURCE_NOTE VARCHAR2(200)) · 계산 서버 pytest 132개 통과 · 공용 DB에서 옛 문장(`TAX_BRACKET EARNED` · `PENSION 행` · `계산 코드`) 남은 행 0건 확인
+
 ### [2026-11-30] 계산 서버 권한 스크립트 동의어 OR REPLACE · 초기화 뒤 권한은 주인 계정에서 GRANT만 (TT-210 · PR #78)
 - **작업 내용**:
   - `database/계정_2_계산서버_권한.sql`: `CREATE SYNONYM` 5줄 → `CREATE OR REPLACE SYNONYM` (이미 있어도 다시 실행 가능) · 「처음 세팅 때 한 번만 실행 · 초기화(00) 뒤에는 주인 계정에서 GRANT SELECT 5줄만」 주석

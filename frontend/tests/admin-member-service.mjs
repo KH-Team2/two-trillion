@@ -111,7 +111,7 @@ try {
         },
       },
     ),
-    (e) => e.code === 'OFFLINE' && /관리자 서버/.test(e.message),
+    (e) => e.code === 'OFFLINE' && /연결이 원활하지 않아요/.test(e.message),
   );
   // 화면 검사에 걸리면 서버를 부르지 않아요
   calls = [];

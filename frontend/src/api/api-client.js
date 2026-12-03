@@ -86,7 +86,7 @@ export async function apiRequest(
   //   · FormData일 때는 Content-Type을 직접 넣지 않음 → 브라우저가 파일 경계값(boundary)까지 넣어 줌
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
-  const offline = offlineMessage || '서버에 연결할 수 없어요.';
+  const offline = offlineMessage || '지금 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.'; // [수정 12/03 이우진 · TT-227]
 
   let response;
   try {

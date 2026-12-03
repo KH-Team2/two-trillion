@@ -117,7 +117,7 @@ try {
         throw new Error('down');
       },
     }),
-    (e) => e.code === 'OFFLINE' && /고객센터 서버/.test(e.message),
+    (e) => e.code === 'OFFLINE' && /연결이 원활하지 않아요/.test(e.message),
   );
 
   // ── 상세: GET /api/inquiries/{id} · 남의 문의는 404 ──

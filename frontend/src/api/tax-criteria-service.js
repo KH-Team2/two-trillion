@@ -8,7 +8,7 @@
 import { apiError, apiRequest } from './api-client.js';
 
 const BASE = '/api/admin/tax-criteria';
-const OFFLINE_MESSAGE = '관리자 서버에 연결할 수 없어요.';
+const OFFLINE_MESSAGE = '지금 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.';
 
 // 세 테이블 구분 (서버 targetType 값 = DB 테이블 이름)
 export const TARGET = {
@@ -41,8 +41,8 @@ export const PAY_LABEL = { CREDIT: '신용', CHECK: '체크', CASH: '현금영�
 export const CRITERIA_NOTICES = [
   '공제율 0%인 행은 정상이에요. 한도 금액만 쓰는 항목이거나, 공제율 · 구간을 「세율 · 공제 구간」에서 읽는 항목이에요.',
   '구간 계산: 누적액 + (금액 − 구간 시작) × 비율 ÷ 100 (원 미만 버림)',
-  '근로소득세액공제 한도(74만 · 66만 · 50만 · 20만)는 계산 코드에 있어서 이 화면으로 바꿀 수 없어요.',
-  '고친 값은 계산 서버가 5분 동안 기억해서, 최대 5분 뒤부터 계산에 반영돼요.',
+  '근로소득세액공제 한도(74만 · 66만 · 50만 · 20만)는 세법에 정해진 값이라 이 화면으로 바꿀 수 없어요.',
+  '고친 값은 최대 5분 뒤부터 계산에 반영돼요.',
 ];
 
 const YEAR_MIN = 2000;

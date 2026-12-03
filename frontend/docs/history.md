@@ -2,6 +2,7 @@
 
 최신 작업이 맨 위에 오도록 기록한다.
 
+<<<<<<< HEAD
 ### [2026-12-03] 시뮬레이션 시작 전 저장된 소득과 마지막 계산 결과 비교 (TT-228 · F-04-01)
 - **작업 내용**:
   - `api/income-service.js`: `incomeDiffFromResult()` 추가 · 저장된 소득과 계산 결과의 총급여 · 기납부세액 · 국민연금 · 건강·고용보험(항목별 내역의 대상 금액) 비교 → 다른 항목 이름 목록
@@ -9,6 +10,24 @@
   - `tests/calculation-service.mjs`: 같을 때 · 다를 때 · 결과에 값이 없을 때 검사 추가
 - **변경 사유**: 2단계에서 소득을 저장(PR #99)한 뒤 계산하지 않으면 출발값(저장된 소득)과 기준 결과(예전 소득으로 계산)가 달라 「변경한 조건 없음」인데도 환급액이 달라 보임 (재현: 1,000,000 → 803,701)
 - **검증 결과**: `npm test` 37개 통과 (calculation-service에 비교 검사 4개 추가) · `npm run build` 성공 · 고친 코드 파일 prettier 통과
+=======
+### [2026-12-03] 화면 문구에서 개발 용어 빼기 · 전체 화면 (TT-227)
+- **작업 내용** (화면에 보이는 글자만 바꿈 · 동작 · API · DB 구조 변경 없음):
+  - 고객센터 `pages/support/SupportPage.jsx`: 자주 묻는 질문 답변 5개 (서버 · DB · 머신러닝 · 계산 서버 · FAQ 챗봇 → 사용자 말 · 「세금 용어 도우미」 이름 맞춤)
+  - 대시보드 `pages/dashboard/Dashboard.jsx`: 「계산 API 결과」 2곳 · 「계산 API에서 제공한 결과입니다」 · 「계산 연동 필요」 → 「아직 계산 전」 · 공제 설명의 「서버가 · 서버 계산」 7곳 · 「머신러닝 미사용」 배지 삭제 · 그룹 비교 설명의 서버(DB) · XLSX · 정제
+  - `components/common/DeductionDetails.jsx`: 공제 유형 칸 한글 이름 아래 코드(INCOME_DEDUCTION · CARD 등) 줄 삭제
+  - 그룹 통계 `pages/statistics/GroupStats.jsx` · 시뮬레이션 `pages/simulation/SimulationPage.jsx` · 혜택 진단 `pages/tax/BenefitsPage.jsx` · `App.jsx` 안내(계산 완료 · 시나리오 저장 안 됨)
+  - 정보 입력 `pages/tax/TaxInfoForm.jsx` (#99 병합 후 2단계 저장 안내 · 저장 실패 문구 포함) · `components/expense/SimulationSpend.jsx` · 카드 업로드 `components/expense/ExpenseUpload.jsx` (서버 · 공공데이터 대조 · 머신러닝 · 「백엔드 · 계산 서버가 켜져 있는지」 · 삭제 확인 문구)
+  - 회원가입 `pages/auth/AccountForms.jsx`: 안내 · 개인정보 동의 문구의 「희망환급 서버(DB)」
+  - 연결이 끊겼을 때 문구: `api/*-service.js` · `api/http.js` · `api/api-client.js`의 「○○ 서버에 연결할 수 없어요」 → 「지금 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.」로 통일 (관리자 포함 · 오류 코드 OFFLINE은 그대로)
+  - 관리자: 접근 기록 칸 이름 「화면 · API」 → 「접속한 주소」 · 「서버 연결 작업 중」 → 「준비 중」 · 기준값 안내(계산 코드 · 계산 서버가 5분 동안 기억)
+  - 상담 채팅 `pages/support/ConsultChat.jsx`: 회원 화면 상태 「연결됨」 → 「메시지를 보내면 상담사가 확인 후 답변해요」 (상담사가 들어온 것으로 오해 · 강사님 허락 · 관리자 화면은 「연결됨」 그대로 · 상담사 접속 여부로 표시를 바꾸는 것은 발표 뒤)
+  - 기준값 근거 문장(DEDUCTION_TYPE.SOURCE_NOTE) 6행: `database/02_기준데이터.sql`의 「TAX_BRACKET EARNED_DEDUCTION · EARNED_CREDIT」 · 「계산 코드」 · 「PENSION 행」 → 「근로소득공제 구간표」 · 「근로소득세액공제 구간표」 · 「세법에 정해진 값」 · 「연금계좌 세액공제 항목」 (대시보드 공제·감면 상세 「적용 근거」 칸 · 구조 변경 없음 · 공용 DB는 관리자 콘솔 「공제 기준값」에서 같은 문장으로 수정)
+  - 테스트 `tests/*-service.mjs` 5개: 연결 끊김 문구 검사를 새 문구로
+- **변경 사유**: 강사님 12/03 피드백 (사용자는 API · 서버 · DB를 모른다는 가정으로 문구 정리 · 텍스트만)
+- **확인**: npm test (37개 PASS) · npm run build 통과 · 계산 서버 pytest 132개 통과 · Prettier(LF 기준) 통과 (FaqChatbot.jsx · admin-prediction-service 테스트의 기존 경고는 이번 변경 아님)
+- **참고**: 백엔드가 보내는 오류 문구(예: 「계산 서버에 잠시 연결할 수 없어요」)는 이번에 안 바꿈
+>>>>>>> origin/develop
 
 ### [2026-12-03] 테스트케이스 소득/지출 비고 반영 · 새로고침 유지 · 2단계 서버 저장 (F-02-01 · F-02-02 · F-02-04)
 - **작업 내용**:

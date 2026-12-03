@@ -9,7 +9,7 @@ export default function ComingSoon({ title, children }) {
     <section className="card coming-soon" role="status">
       <span className="tag gray">준비 중</span>
       <h2>{title}</h2>
-      <p className="muted">{children || '서버 연결 작업 중인 기능이에요. 조금만 기다려 주세요.'}</p>
+      <p className="muted">{children || '준비 중인 기능이에요. 조금만 기다려 주세요.'}</p>
     </section>
   );
 }

@@ -233,7 +233,7 @@ export function ExpenseUpload({ rows, meta, onChange, taxYear }) {
     );
     if (
       !window.confirm(
-        `선택한 파일 ${pickedFiles.length}개에서 등록한 거래 ${count}건을 모두 삭제하시겠습니까? 서버에 저장된 거래도 지워지고 세액 계산에서 빠집니다. 선택하지 않은 파일의 거래는 유지됩니다.`,
+        `선택한 파일 ${pickedFiles.length}개에서 등록한 거래 ${count}건을 모두 삭제하시겠습니까? 저장된 거래도 지워지고 세액 계산에서 빠집니다. 선택하지 않은 파일의 거래는 유지됩니다.`,
       )
     )
       return;
@@ -249,9 +249,8 @@ export function ExpenseUpload({ rows, meta, onChange, taxYear }) {
         10,000건까지 올릴 수 있고, 암호가 걸린 파일은 읽을 수 없습니다.
       </p>
       <p>
-        파일 업로드 → 서버에서 가맹점명을 공공데이터 목록(약 8만 곳)과 대조해 자동 분류 → 거래내역
-        저장 → 세액 계산에 반영. 원본 파일과 카드번호는 저장하지 않습니다. 머신러닝은 사용하지
-        않습니다.
+        파일 업로드 → 가맹점 이름을 공공기관 가맹점 목록(약 8만 곳)과 비교해 자동 분류 → 거래내역
+        저장 → 세액 계산에 반영. 원본 파일과 카드번호는 저장하지 않습니다.
       </p>
       <div className="form-grid">
         <label className="field">
@@ -394,7 +393,7 @@ export function ExpenseUpload({ rows, meta, onChange, taxYear }) {
                     {
                       PAY_METHOD_REQUIRED: '결제수단을 다시 골라 주세요.',
                       DUPLICATE_WARNING: '이미 올린 파일인지 확인해주세요.',
-                      OFFLINE: '백엔드 · 계산 서버가 켜져 있는지 확인해주세요.',
+                      OFFLINE: '잠시 후 다시 시도해 주세요.',
                       PAYLOAD_TOO_LARGE: '',
                     }[err.code] ??
                     '첫 행에 거래일자(승인일시) · 가맹점명 · 이용금액 칸이 있는지 확인한 뒤 다시 업로드해주세요.';
@@ -595,7 +594,7 @@ export function ExpenseUpload({ rows, meta, onChange, taxYear }) {
                 onClick={() => {
                   if (
                     !window.confirm(
-                      `${file.name}에서 등록한 거래 ${fileRows.length}건을 모두 삭제하시겠습니까? 서버에 저장된 거래도 지워지고 세액 계산에서 빠집니다. 다른 파일의 거래는 유지됩니다.`,
+                      `${file.name}에서 등록한 거래 ${fileRows.length}건을 모두 삭제하시겠습니까? 저장된 거래도 지워지고 세액 계산에서 빠집니다. 다른 파일의 거래는 유지됩니다.`,
                     )
                   )
                     return;

@@ -181,12 +181,12 @@ export default function TaxInfoForm({
       ? amountLimitError(data)
       : '총급여 · 기납부 소득세를 모두 입력해 주세요.';
     if (problem) {
-      setSaveNote(`소득은 아직 서버에 저장하지 않았어요. ${problem}`);
+      setSaveNote(`소득은 아직 저장하지 않았어요. ${problem}`);
       return;
     }
     setSaveNote('');
     saveIncomeStep(data).catch((error) =>
-      setSaveNote(`소득을 서버에 저장하지 못했어요. ${error.message}`),
+      setSaveNote(`소득을 저장하지 못했어요. ${error.message}`),
     );
   };
   // 파일 추가·삭제 또는 귀속 연도 변경 시 업로드 거래에서만 실제 지출 합계를 갱신합니다.
@@ -400,7 +400,7 @@ export default function TaxInfoForm({
           {mode === 'simulation'
             ? '저장된 정보가 자동으로 입력되어 있어요. 원하는 항목만 바꿔보세요.'
             : // [수정 12/03 고은] 2단계 서버 저장이 생겨 문구를 맞춤
-              '소득 정보는 2단계에서 이동할 때, 나머지 정보는 계산할 때 희망환급 서버에 저장됩니다.'}
+              '소득 정보는 2단계에서 이동할 때, 나머지 정보는 계산할 때 내 계정에 저장됩니다.'}
         </p>
         <div className="form-grid">
           {step === 0 && (
@@ -510,11 +510,11 @@ export default function TaxInfoForm({
                   현금영수증 <b>{d.cash.toLocaleString()}원</b>
                 </div>
                 {spendTotals ? (
-                  <p>서버에 저장된 카드 사용 내역 합계예요. 기존 계산 결과와 같은 값이에요.</p>
+                  <p>저장된 카드 사용 내역 합계예요. 기존 계산 결과와 같은 값이에요.</p>
                 ) : spendTotalsMissing ? (
                   <p>
-                    서버 카드 사용 내역을 불러오지 못해 이 브라우저의 거래로 보여 줘요. 계산할 때
-                    서버 합계를 다시 불러와요.
+                    저장된 카드 사용 내역을 불러오지 못해 이 화면에 있는 거래로 보여 줘요. 계산할 때
+                    다시 불러와요.
                   </p>
                 ) : (
                   <p>
@@ -586,7 +586,7 @@ export default function TaxInfoForm({
                 <b>기본공제 요건을 확인해주세요</b>
                 <p>
                   실제 공제 가능 여부는 가족별 연령·소득·중복 공제를 확인해야 합니다. 인적공제는
-                  입력한 인원으로 서버가 계산합니다.
+                  입력한 인원으로 계산합니다.
                 </p>
               </div>
             </>
@@ -693,7 +693,7 @@ export default function TaxInfoForm({
                     </small>
                   </Field>
                 )}
-                <p>보험료·청약·연금은 서버 계산에서 공제율·한도를 적용해 반영됩니다.</p>
+                <p>보험료·청약·연금은 계산할 때 공제율·한도를 적용해 반영됩니다.</p>
                 <h3>계산 전 마지막 확인</h3>
                 <div>
                   총급여 <b>{d.salary.toLocaleString()}원</b>

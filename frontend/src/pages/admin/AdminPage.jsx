@@ -79,7 +79,7 @@ export default function AdminPage({ admin, go }) {
           <AccessLog />
         </section>
       ) : (
-        <ComingSoon title={tab}>{tab} 기능은 서버 연결 작업 중이에요.</ComingSoon>
+        <ComingSoon title={tab}>{tab} 기능은 준비 중이에요.</ComingSoon>
       )}
     </>
   );

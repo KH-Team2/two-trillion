@@ -72,7 +72,7 @@ export async function fetchBenefits(taxYear, { fetchImpl = globalThis.fetch, acc
   const body = await apiRequest(`/api/benefits/${taxYear}`, {
     fetchImpl,
     accessToken,
-    offlineMessage: '혜택 진단 서버에 연결할 수 없어요.',
+    offlineMessage: '지금 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.',
   });
   return parseBenefitResponse(body);
 }

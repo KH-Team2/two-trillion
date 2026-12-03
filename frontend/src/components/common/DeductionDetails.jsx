@@ -116,8 +116,8 @@ export default function DeductionDetails({ details = [] }) {
                       </div>
                     </td>
                     <td data-label="공제 유형">
+                      {/* [수정 12/03 이우진 · TT-227] 한글 이름 아래 코드(INCOME_DEDUCTION · CARD 등) 줄 삭제 (개발 용어) */}
                       {view.kindLabel}
-                      <small className="block-note">{item.kind}</small>
                     </td>
                     <td data-label="적용 근거">{item.sourceNote || '제공된 근거 없음'}</td>
                   </tr>
