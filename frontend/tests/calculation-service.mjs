@@ -26,7 +26,7 @@ try {
     bundle: true,
     logLevel: 'silent',
   });
-  const { incomeRequest, fetchIncome, incomeToInput } = await import(
+  const { incomeRequest, fetchIncome, incomeToInput, incomeDiffFromResult } = await import(
     pathToFileURL(`${dir}/income.mjs`)
   );
   // [수정 11/23] canUseDemo · demoFallbackAllowed(체험용 계산 대체 여부) 검사 삭제 · 이유: 체험판 기능 삭제로 함수가 없어짐
@@ -262,8 +262,35 @@ try {
   // 숫자가 아닌 칸은 넣지 않음 (화면 값 유지)
   assert.deepEqual(incomeToInput({ totalSalary: null, smeReductionYn: '확인 필요' }), {});
 
+  // 저장된 소득 ↔ 마지막 계산 결과 비교 (시뮬레이션 시작 전 검사)
+  const lastResult = {
+    totalSalary: 36000000,
+    withheldTax: 1000000,
+    details: [
+      { typeCode: 'NATIONAL_PENSION', baseAmount: 1620000 },
+      { typeCode: 'HEALTH_INSURANCE', baseAmount: 1400000 },
+    ],
+  };
+  const same = {
+    totalSalary: 36000000,
+    withheldTax: 1000000,
+    nationalPension: 1620000,
+    healthInsurance: 1400000,
+  };
+  assert.deepEqual(incomeDiffFromResult(same, lastResult), []);
+  assert.deepEqual(
+    incomeDiffFromResult({ ...same, totalSalary: 42000000, healthInsurance: 2060000 }, lastResult),
+    ['총급여', '건강·고용보험'],
+  );
+  // 결과에 값이 없으면(예전 결과) 그 항목은 비교하지 않음
+  assert.deepEqual(
+    incomeDiffFromResult({ ...same, nationalPension: 1 }, { ...lastResult, details: [] }),
+    [],
+  );
+  assert.deepEqual(incomeDiffFromResult(null, lastResult), []);
+
   console.log(
-    'PASS: 소득 저장 · 세액 계산 API 연결 · 저장 후 계산 순서 · 오류 코드 · 연결 실패 · 응답 검사',
+    'PASS: 소득 저장 · 세액 계산 API 연결 · 저장 후 계산 순서 · 오류 코드 · 연결 실패 · 응답 검사 · 저장 소득과 계산 결과 비교',
   );
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });

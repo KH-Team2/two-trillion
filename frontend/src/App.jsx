@@ -23,7 +23,7 @@ import {
   simulate,
 } from '@/api/prediction-service.js';
 import { memberApi } from '@/api/member-api.js';
-import { fetchIncome, incomeToInput } from '@/api/income-service.js';
+import { fetchIncome, incomeDiffFromResult, incomeToInput } from '@/api/income-service.js';
 import { accountService, newPrototypeId } from '@/api/account-service.js';
 import { CheckCircle2, X } from 'lucide-react';
 import AdminPage from '@/pages/admin/AdminPage.jsx';
@@ -328,10 +328,23 @@ export default function App() {
   // 소득이 없거나(NOT_FOUND) 서버에 연결할 수 없으면 브라우저 입력값 그대로 시작해요.
   async function startSim() {
     let start = data;
+    let saved = null;
     try {
-      start = { ...data, ...incomeToInput(await fetchIncome(data.taxYear)) };
+      saved = await fetchIncome(data.taxYear);
+      start = { ...data, ...incomeToInput(saved) };
     } catch {
       // 서버 소득이 없으면 브라우저 입력값으로 시작
+    }
+    // [추가 12/03 우진] 저장한 소득이 마지막 계산과 다르면 시작하지 않고 다시 계산 안내
+    // 이유: 2단계에서 소득만 저장(PR #99)하고 계산하지 않으면 출발값과 기준 결과가 달라
+    //   「변경한 조건 없음」인데도 환급액이 달라 보였음 (예: 1,000,000 → 803,701)
+    const base = calcResult && calcResult.taxYear === data.taxYear ? calcResult : null;
+    const changed = saved && base ? incomeDiffFromResult(saved, base) : [];
+    if (changed.length) {
+      notify(
+        `저장한 소득(${changed.join(' · ')})이 마지막 계산 결과와 달라요. 정보 입력에서 다시 계산한 뒤 시뮬레이션을 시작해 주세요.`,
+      );
+      return;
     }
     // [추가 11/27 · TT-188] 무주택 세대주 여부도 서버 회원정보(마이페이지 저장값)에서 출발
     // 이유: 실제 계산은 MEMBER 값을 쓰는데 시뮬레이션은 화면 값만 써서, 마이페이지에 「예」로 저장해도
