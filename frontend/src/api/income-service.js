@@ -64,6 +64,26 @@ export function incomeToInput(saved) {
   return out;
 }
 
+/**
+ * [추가 12/03 우진] 저장된 소득과 마지막 계산 결과의 입력값 비교 → 다른 항목 이름 목록 (같으면 빈 배열)
+ * 이유: 2단계에서 소득을 저장(PR #99)한 뒤 계산하지 않으면, 시뮬레이션 출발값(저장된 소득)과
+ *   기준 결과(예전 소득으로 계산)가 달라 「변경한 조건 없음」인데도 환급액이 달라 보였음
+ * 비교: 총급여 · 기납부세액(결과 본문) · 국민연금 · 건강·고용보험(항목별 내역의 대상 금액)
+ * 결과에 그 값이 없으면(예전 결과 등) 그 항목은 비교하지 않아요.
+ */
+export function incomeDiffFromResult(saved, result) {
+  const detailBase = (code) => result?.details?.find((d) => d.typeCode === code)?.baseAmount;
+  const pairs = [
+    ['총급여', saved?.totalSalary, result?.totalSalary],
+    ['기납부세액', saved?.withheldTax, result?.withheldTax],
+    ['국민연금', saved?.nationalPension, detailBase('NATIONAL_PENSION')],
+    ['건강·고용보험', saved?.healthInsurance, detailBase('HEALTH_INSURANCE')],
+  ];
+  return pairs
+    .filter(([, a, b]) => Number.isFinite(a) && Number.isFinite(b) && a !== b)
+    .map(([label]) => label);
+}
+
 /** 소득 저장 (PUT) */
 export function saveIncome(d, options = {}) {
   const taxYear = getTaxYear(d);
