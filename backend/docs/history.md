@@ -2,6 +2,24 @@
 
 최신 작업이 맨 위에 오도록 기록한다.
 
+### [2026-12-03] 시연용 로컬 배포 · 도커 구성 · 실행 파일 (TT-226)
+- **작업 내용**:
+  - `docker-compose.yml`: backend · calc · chatbot 컨테이너 · 각 폴더 `.env` 를 읽기 전용으로 연결 (이미지에 넣지 않음) · 컨테이너끼리는 서비스 이름으로 호출(`CALC_BASE_URL=http://calc:8000` · `CHATBOT_BASE_URL=http://chatbot:8001`) · chatbot 은 PC 의 Ollama 를 `host.docker.internal:11434` 로 호출
+  - backend 는 이 PC 안에서만 8080 (`127.0.0.1:8080`) · calc · chatbot 은 내부망만 · 화면(nginx) 컨테이너는 `profile nginx` 로 선택
+  - `SERVER_TOMCAT_REMOTEIP_INTERNALPROXIES`: Docker 게이트웨이(172.x) · 127.0.0.1 에서 온 `X-Forwarded-For` 를 믿도록 (12/02 IP 식별 수정과 같은 목적)
+  - `backend/Dockerfile`(Maven 빌드 → JRE 17) · `calc` · `chatbot` (Python 3.11 · uvicorn) · `frontend` (nginx · 선택) · 각 `.dockerignore`
+  - `시연서버_켜기.bat` · `시연서버_끄기.bat`: `.env` · Docker 확인 → `docker compose up -d --build` → 화면 `npm run build` · `npm run preview` (3000) 한 번에
+  - `DOCKER.md` 실행 방법 · 최상위 `README.md` 기술 스택 · 프로젝트 구조 · 실행 방법에 도커 추가
+  - 코드 · API · DB 변경 없음 · 기존 실행 방식(STS · uvicorn · `npm run dev`)은 그대로 사용 가능
+- **변경 사유**:
+  - 강사님 안내: 시연은 빌드 결과물로 서버를 동작시키는 로컬 PC 배포 (도커 방식도 가이드에 포함)
+  - 서비스가 Java(backend) · Python(calc · chatbot) 로 나뉘어 PC 마다 실행 환경을 맞추는 대신 실행 환경째 이미지로 묶음
+  - 화면은 도커 밖에서 실행: 윈도우 Docker Desktop 은 들어온 접속의 주소를 게이트웨이(`172.18.0.1`)로 바꿔 넘겨, 화면까지 도커에 넣으면 접근 기록 · 같은 IP 로그인 실패 횟수가 모든 접속자에게 하나로 묶임 (12/02 nginx 로그 · ACCESS_LOG 로 확인)
+- **검증 결과**:
+  - 서버 PC(192.168.30.30): Docker Desktop(WSL 2) 설치 → develop 최신(`c9bc0ac`) + 도커 파일로 bat 실행 → `http://192.168.30.30:3000` 로그인 · 대시보드 · 계산 확인 · 다른 PC 접속 확인
+  - 관리자 접근 기록에 실제 접속 PC IP(192.168.30.x) 기록 확인 (12/02 우진 PC · 옆 PC 로 확인한 것과 같은 구성)
+  - `.env` 는 커밋 안 함 (`.gitignore`)
+
 ### [2026-12-02] Vite 프록시 환경에서 실제 접속자 IP 식별 오류 수정 (F-09-01 · D-16)
 - **작업 내용**:
   - `frontend/vite.config.js`: `/api` 프록시 요청 시 `req.socket.remoteAddress`로 실제 접속자 IP를 확인하여 `X-Forwarded-For` 헤더에 전달
