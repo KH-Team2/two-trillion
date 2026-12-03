@@ -289,7 +289,8 @@ export function AccessLog() {
         전체 {meta?.total ?? 0}건 · {page} / {totalPages}쪽
       </p>
       <div className="table-scroll">
-        <table>
+        {/* [수정 12/03 이우진 · TT-225] access-log-table 추가 · 이유: 창이 좁으면 「시각」이 「2026- / 12-03 / 11:44」처럼 세 줄로 쪼개져 읽기 어려움 → 시각 칸 폭은 유지하고 가로 스크롤 (globals.css 23번) */}
+        <table className="access-log-table">
           <thead>
             <tr>
               {[
