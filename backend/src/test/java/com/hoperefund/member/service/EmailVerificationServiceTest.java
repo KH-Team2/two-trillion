@@ -119,6 +119,18 @@ class EmailVerificationServiceTest {
                 .isEqualTo("DUPLICATE_EMAIL");
     }
 
+    // [추가 12/02 고은] 탈퇴 후 30일 이내 이메일은 복구 가입을 위해 인증번호를 보냄
+    @Test
+    void sendAllowsEmailOfRestorableMember() {
+
+        given(memberMapper.countByEmail(EMAIL)).willReturn(1);
+        given(memberMapper.countRestorableByEmail(EMAIL)).willReturn(1);
+
+        EmailVerificationResponseDTO response = service.send(EMAIL);
+
+        verify(emailSender).sendVerificationCode(EMAIL, response.getDevCode());
+    }
+
     // 정상 인증 후 가입 전 확인 통과 → 사용 처리 후에는 다시 쓸 수 없음
     @Test
     void confirmThenRequireVerified() {
