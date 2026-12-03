@@ -300,6 +300,38 @@ class MemberServiceTest {
         verify(memberMapper, never()).restoreMember(any());
     }
 
+    // [추가 12/02 고은] 탈퇴 계정의 아이디만 같고 이메일은 다름 → RESTORE_MISMATCH (alert 용)
+    @Test
+    void signupWithOnlyRestorableLoginIdIsMismatch() {
+
+        given(memberMapper.selectRestorableMemberId("hope_user", "hope@example.com"))
+                .willReturn(Optional.empty());
+        given(memberMapper.countRestorableByLoginId("hope_user")).willReturn(1);
+
+        assertThatThrownBy(() -> memberService.signup(validRequest()))
+                .extracting("code")
+                .isEqualTo("RESTORE_MISMATCH");
+
+        verify(memberMapper, never()).restoreMember(any());
+        verify(memberMapper, never()).insertMember(any());
+    }
+
+    // [추가 12/02 고은] 탈퇴 계정의 이메일만 같고 아이디는 다름 → RESTORE_MISMATCH
+    @Test
+    void signupWithOnlyRestorableEmailIsMismatch() {
+
+        given(memberMapper.selectRestorableMemberId("hope_user", "hope@example.com"))
+                .willReturn(Optional.empty());
+        given(memberMapper.countRestorableByEmail("hope@example.com")).willReturn(1);
+
+        assertThatThrownBy(() -> memberService.signup(validRequest()))
+                .extracting("code")
+                .isEqualTo("RESTORE_MISMATCH");
+
+        verify(memberMapper, never()).restoreMember(any());
+        verify(memberMapper, never()).insertMember(any());
+    }
+
     // [추가 12/01 고은] 복구 UPDATE 가 0행(그사이 이미 복구) → DUPLICATE_MEMBER · 인증은 사용 처리하지 않음
     @Test
     void restoreRaceThrows() {
@@ -367,7 +399,7 @@ class MemberServiceTest {
 
         assertThat(response.isAvailable()).isTrue();
         assertThat(response.isRestorable()).isTrue();
-        assertThat(response.getMessage()).isEqualTo(MemberService.RESTORABLE_MESSAGE);
+        assertThat(response.getMessage()).isEqualTo(MemberService.RESTORABLE_LOGIN_ID_MESSAGE);
     }
 
     // [추가 12/01 고은] 이메일 중복확인: 탈퇴 후 30일 이내 이메일 → 사용 가능(true) + 복구 안내
@@ -381,7 +413,7 @@ class MemberServiceTest {
 
         assertThat(response.isAvailable()).isTrue();
         assertThat(response.isRestorable()).isTrue();
-        assertThat(response.getMessage()).isEqualTo(MemberService.RESTORABLE_MESSAGE);
+        assertThat(response.getMessage()).isEqualTo(MemberService.RESTORABLE_EMAIL_MESSAGE);
     }
 
     // [추가 12/01 고은] 탈퇴 회원이 아닌 중복(현재 회원)은 그대로 사용 불가 · 복구 안내 아님

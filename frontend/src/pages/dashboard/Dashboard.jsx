@@ -293,6 +293,7 @@ export default function Dashboard({
                         거래금액의 집계이며 세법상 적격 확정 금액이 아닙니다.
                       </p>
                       <div className="dash-table-scroll">
+                        {/* [수정 12/03 이우진 · TT-225] 금액 칸에 data-label(칸 이름) 추가 · 이유: 폭 600 이하에서 표 한 줄을 카드 한 장으로 보여 줄 때 칸 이름을 CSS 가 붙임 (globals.css 20번) */}
                         <table
                           className="dash-card-table"
                           aria-label="소비 유형별 실제 지출 및 분류 결과"
@@ -324,7 +325,7 @@ export default function Dashboard({
                             {m.types.map((row, i) => (
                               <tr key={row.category}>
                                 <th scope="row">{row.category}</th>
-                                <td>{money(row.spent)}원</td>
+                                <td data-label="실제 지출액">{money(row.spent)}원</td>
                                 {i === 0 && (
                                   <td colSpan={2} rowSpan={m.types.length}>
                                     카드 공제는 문턱 · 한도가 결제수단 · 공제율 순서로 적용돼 소비
@@ -338,7 +339,7 @@ export default function Dashboard({
                           <tfoot>
                             <tr>
                               <th>합계</th>
-                              <td>{money(m.total)}원</td>
+                              <td data-label="실제 지출액">{money(m.total)}원</td>
                               <td colSpan={2}>최종 카드 소득공제 합계: {groupAmount('cards')}</td>
                             </tr>
                           </tfoot>

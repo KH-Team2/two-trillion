@@ -20,20 +20,24 @@
   - IP별 로그인 실패 횟수 집계 및 차단 여부 확인 예정
   - 전달 헤더 위조 방지 검증 예정
 
-### [2026-12-01] 탈퇴 후 30일 이내 재가입 시 계정 복구 (TT-219 · F-01-01 · F-01-05)
+### [2026-12-02] 탈퇴 후 30일 이내 재가입 시 계정 복구 (TT-219 · F-01-01 · F-01-05)
 - **작업 내용**:
   - `MemberMapper`: `selectRestorableMemberId` · `countRestorableByLoginId` · `countRestorableByEmail` · `restoreMember` 추가 (탈퇴 후 30일 이내 · `STATUS`와 `WITHDRAWN_AT`을 한 문장에서 변경)
   - `MemberService.signup`: 30일 이내 탈퇴 회원의 같은 아이디 + 같은 이메일이면 새 회원 대신 복구 (비밀번호 · 생년월일 · 성별 · 동의는 새 입력값 · 이메일 인증 설정은 가입과 동일)
-  - `MemberService.checkLoginId` · `checkEmail`: 30일 이내 탈퇴 회원이면 `available: true` · `restorable: true` (화면은 「사용 가능」으로 표시)
-  - `AccountForms.jsx`: 중복확인 결과(중복 · 형식 오류 포함)를 「사용 가능」 문구와 같은 자리(입력 칸 아래)에 표시 · 값을 바꾸면 문구 지움 (아이디 · 이메일)
-  - 테스트: `MemberServiceTest` 7건 · `MemberControllerTest` 1건 추가
+  - `MemberService.signup`: 30일 이내 탈퇴 회원의 아이디 또는 이메일 한쪽만 같으면 409 `RESTORE_MISMATCH` (「계정을 복구하려면 아이디와 이메일이 모두 기존 계정과 같아야 해요! …」) · 화면은 이 코드를 보고 알림창을 띄움
+  - `MemberService.checkLoginId` · `checkEmail`: 30일 이내 탈퇴 회원이면 `available: true` · `restorable: true` + 복구 안내 문구 (아이디용: 이메일도 기존과 같게 · 이메일용: 아이디도 기존과 같게)
+  - `EmailVerificationService.send`: 30일 이내 탈퇴 회원의 이메일은 중복 오류 없이 인증번호 발송 (복구 가입도 이메일 인증을 거침)
+  - 테스트: `MemberServiceTest` 9건 · `MemberControllerTest` 1건 · `EmailVerificationServiceTest` 1건 추가
   - DB 변경 없음
-- **변경 사유**: 30일 이내 재가입 시 탈퇴를 취소해 기존 데이터(소득 · 카드 내역)를 되살리기 위해 · 30일 이후 식별 불가 처리는 기존 97번 SQL 그대로 · 중복 문구가 화면 아래쪽 오류 칸에 떠서 잘 안 보이던 것을 입력 칸 아래로 옮김
-- **검증 결과**: `./mvnw verify` 372건 통과 · `npm test` 127건 통과 · Talend API Tester · 화면으로 확인:
+- **변경 사유**:
+  - 30일 이내 재가입 시 탈퇴를 취소해 기존 데이터(소득 · 카드 내역)를 되살리기 위해 · 30일 이후 식별 불가 처리는 기존 97번 SQL 그대로
+  - 이메일 중복 검사가 인증번호 발송을 막아서 복구 가입이 끝까지 되지 않았음
+  - 한쪽만 같을 때 「이미 사용 중」 문구로는 복구 조건(둘 다 같아야 함)을 알 수 없었음
+- **검증 결과**: `./mvnw verify` 400건 통과 · 화면으로 확인:
   - 탈퇴 → 같은 아이디 · 이메일로 가입 시 회원번호 그대로 복구 · 새 비밀번호로 로그인 · 이전 데이터 유지
-  - 아이디만 같거나 이메일만 같으면 409(`DUPLICATE_LOGIN_ID` · `DUPLICATE_EMAIL`) · 30일이 지나면 복구 불가
-  - 복구 가능 아이디 · 이메일 중복확인은 「사용 가능」 · 사용 중인 아이디 · 이메일은 입력 칸 아래에 빨간 문구
-  - 이메일 인증을 켠 환경에서의 복구는 확인하지 못함 (인증 설정이 꺼져 있음)
+  - 복구 대상 이메일로 인증번호 발송 · 중복확인 시 복구 안내 문구 표시
+  - 아이디만 같거나 이메일만 같게 가입하면 409 `RESTORE_MISMATCH` · 30일이 지나면 복구 불가
+  - 이메일 인증을 켠 환경에서의 복구 가능
   
 ### [2026-12-01] 남의 데이터 요청을 ACCESS_LOG 에 DENIED 로 기록 (F-09-01 · F-09-02)
 - **작업 내용**:
