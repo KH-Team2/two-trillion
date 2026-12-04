@@ -101,6 +101,7 @@
 
 ```text
  two-trillion/
+ ├── .gitattributes                           # 시연서버 bat · cmd 줄바꿈 CRLF 고정 (윈도우에서 실행되게)
  ├── .gitignore                               # 4개 프로젝트 공통 Git 제외 설정
  ├── README.md                                # 저장소 최상위 안내
  ├── DOCKER.md                                # 도커로 시연 서버 실행 방법 · 화면을 도커 밖에서 띄우는 이유
@@ -132,6 +133,7 @@
  │   ├── scripts/
  │   │   └── refresh-group-stat.mjs           # 그룹 통계 자료 갱신 스크립트
  │   ├── docs/                                # 기존 구현·검증·추출 관련 기록
+ │   │   ├── history.md                       # 작업 이력 (최신이 맨 위)
  │   │   ├── API_INTEGRATION.md               # API 연동 참고
  │   │   ├── EXPORT_VERIFICATION.md           # 원본 추출 검증
  │   │   ├── FEEDBACK_REPORT.md               # 수정 사항 및 보류 항목
@@ -162,6 +164,15 @@
  │   │   │   ├── notification-stream.js       # 실시간 알림(SSE) 연결 · 끊기면 다시 연결
  │   │   │   ├── consult-service.js           # 상담 방 만들기 · 지난 메시지 · 관리자 방 목록 API 호출
  │   │   │   ├── consult-socket.js            # 상담 채팅 WebSocket(STOMP) 연결 · 구독 · 보내기
+ │   │   │   ├── http.js                      # 공통 응답 봉투 {success, data, meta, error} 처리 · 오류를 ApiError로
+ │   │   │   ├── member-api.js                # 회원가입 · 로그인 · 아이디 찾기 · 비밀번호 재설정 · 회원정보 수정 · 탈퇴
+ │   │   │   ├── qualification-service.js     # 자격 정보(군 복무 · 입사일 · 회사 규모 · 무주택 세대주) 저장 · 조회
+ │   │   │   ├── inquiry-service.js           # 고객센터 문의 작성 · 내 문의 목록 · 상세
+ │   │   │   ├── admin-member-service.js      # 관리자 회원 목록 · 관리자 권한 부여/해제
+ │   │   │   ├── admin-prediction-service.js  # 관리자 예측 결과 조회
+ │   │   │   ├── tax-criteria-service.js      # 관리자 세법 기준값 조회 · 수정 · 구간 추가 · 새 연도 · 변경 이력
+ │   │   │   ├── access-log-service.js        # 관리자 접근 기록 조회
+ │   │   │   ├── *.test.js                    # http · member-api · qualification-service 단위 테스트
  │   │   │   └── services.js                  # 입력 기본값 · 입력 검사 · 화면 표기
  │   │   ├── components/
  │   │   │   ├── common/                      # 공통 표현 컴포넌트
@@ -169,7 +180,8 @@
  │   │   │   │   ├── DeductionDetails.jsx     # 공제·감면 상세 표시
  │   │   │   │   └── site-primitives.jsx      # 공통 사이트 UI 요소
  │   │   │   ├── expense/
- │   │   │   │   └── ExpenseUpload.jsx        # 카드·홈택스 CSV/XLSX/XLS 업로드 UI (서버 업로드 · 이력 · 삭제)
+ │   │   │   │   ├── ExpenseUpload.jsx        # 카드·홈택스 CSV/XLSX/XLS 업로드 UI (서버 업로드 · 이력 · 삭제)
+ │   │   │   │   └── SimulationSpend.jsx      # 시뮬레이션 가상 추가 사용액 (카드 · 선택 삭제)
  │   │   │   ├── layout/
  │   │   │   │   ├── PublicHeader.jsx         # 비로그인 화면 헤더
  │   │   │   │   ├── Sidebar.jsx              # 사이드바
@@ -184,7 +196,9 @@
  │   │   │       # button.jsx, input.jsx, dialog.jsx, chart.jsx, table.jsx 등
  │   │   ├── pages/                           # 실제 화면 구성
  │   │   │   ├── admin/
- │   │   │   │   └── AdminPage.jsx            # 관리자 화면 (문의 · 회원 · 기준값 · 예측 결과 · 접근 기록)
+ │   │   │   │   ├── AdminPage.jsx            # 관리자 화면 (문의 · 회원 · 기준값 · 예측 결과 · 접근 기록)
+ │   │   │   │   ├── AdminTools.jsx           # 관리자 문의 관리 (목록 · 답변)
+ │   │   │   │   └── AdminCriteria.module.css # 기준값 관리 화면 스타일
  │   │   │   ├── auth/
  │   │   │   │   ├── AccountForms.jsx         # 회원 관련 입력 폼
  │   │   │   │   └── AuthPage.jsx             # 로그인·가입 등 인증 화면
@@ -194,6 +208,7 @@
  │   │   │   ├── home/
  │   │   │   │   └── HomePage.jsx             # 시작 화면
  │   │   │   ├── profile/
+ │   │   │   │   ├── ProfileDetails.jsx       # 회원정보 조회 · 수정 · 비밀번호 변경 폼
  │   │   │   │   └── ProfilePage.jsx          # 마이페이지
  │   │   │   ├── simulation/
  │   │   │   │   └── SimulationPage.jsx       # 조건 변경 시뮬레이션
@@ -202,6 +217,7 @@
  │   │   │   │   └── StatisticsPage.jsx       # 그룹 통계 페이지
  │   │   │   ├── support/
  │   │   │   │   ├── ConsultChat.jsx          # 관리자 상담 채팅 (회원 화면 · 관리자 방 목록)
+ │   │   │   │   ├── ConsultChat.module.css   # 상담 채팅 스타일
  │   │   │   │   └── SupportPage.jsx          # 고객센터
  │   │   │   └── tax/
  │   │   │       ├── BenefitsPage.jsx         # 청년 혜택 화면
@@ -236,6 +252,11 @@
  │       ├── prediction-service.mjs           # 시뮬레이션 API 호출 테스트
  │       ├── notification-stream.mjs          # 실시간 알림(SSE) 연결 테스트
  │       ├── consult-chat.mjs                 # 상담 채팅 API · 소켓 테스트
+ │       ├── inquiry-service.mjs              # 고객센터 문의 API 호출 테스트
+ │       ├── admin-member-service.mjs         # 관리자 회원 관리 API 호출 테스트
+ │       ├── admin-prediction-service.mjs     # 관리자 예측 결과 API 호출 테스트
+ │       ├── tax-criteria-service.mjs         # 관리자 기준값 API 호출 테스트
+ │       ├── access-log-service.mjs           # 관리자 접근 기록 API 호출 테스트
  │       ├── prototype-flows.mjs              # 업로드 집계 · 입력 검사 · 그룹 통계 테스트
  │       └── render-pages.mjs                 # 화면 렌더링 테스트
  │
@@ -251,8 +272,7 @@
  │   ├── .env.example                         # 환경변수 이름 안내 (.env는 커밋하지 않음)
  │   ├── docs/
  │   │    ├── api-rules.md                    # API 공통 규칙 (주소 모양 · 응답 봉투 · 오류 응답)
- │   │    ├── history.md                      # 작업 이력
- │   │    └── tasks.md                        # 남은 작업 (세액 계산·진단 파트)
+ │   │    └── history.md                      # 작업 이력 (최신이 맨 위)
  │   │   
  │   └── src/
  │       ├── main/
@@ -261,15 +281,37 @@
  │       │   │   │
  │       │   │   ├── common/                    # 공통 설정·응답·예외 처리
  │       │   │   │   ├── config/
- │       │   │   │   │    └── CorsConfig.java
+ │       │   │   │   │    ├── CorsConfig.java          # 허용 화면 주소 (ALLOWED_ORIGINS)
+ │       │   │   │   │    ├── SecurityConfig.java      # 로그인 · 권한 검사 (JWT 필터 · /api/admin/** 는 ADMIN)
+ │       │   │   │   │    └── PasswordConfig.java      # 비밀번호 암호화 (BCrypt)
  │       │   │   │   ├── controller/
  │       │   │   │   │    └── HealthController.java
  │       │   │   │   ├── dto/
  │       │   │   │   │    ├── ApiResponse.java  # 공통 응답 봉투 {success, data, meta, error}
  │       │   │   │   │    └── PageMeta.java     # 목록 응답의 페이지 정보
- │       │   │   │   └── exception/
- │       │   │   │        ├── GlobalExceptionHandler.java   # 모든 오류를 공통 봉투의 error로
- │       │   │   │        └── *Exception.java               # BadRequest · NotFound · Conflict · NoCriteria · CalcRejected · CalcUnavailable · ChatbotUnavailable 
+ │       │   │   │   ├── exception/
+ │       │   │   │   │    ├── GlobalExceptionHandler.java   # 모든 오류를 공통 봉투의 error로
+ │       │   │   │   │    └── *Exception.java               # BadRequest · NotFound · Conflict · NoCriteria · CalcRejected · CalcUnavailable · ChatbotUnavailable
+ │       │   │   │   ├── filter/
+ │       │   │   │   │    └── AccessLogFilter.java     # 주요 동작 접근 기록(ACCESS_LOG) 남기기
+ │       │   │   │   ├── mapper/
+ │       │   │   │   │    └── AccessLogMapper.java
+ │       │   │   │   └── service/
+ │       │   │   │        ├── TokenService.java        # 로그인 토큰(JWT) 발급 · 검사 · 로그아웃 무효 처리
+ │       │   │   │        └── AccessLogService.java    # 접근 기록 저장
+ │       │   │   │
+ │       │   │   ├── member/                    # 회원가입 · 로그인 · 이메일 인증 · 아이디 찾기 · 비밀번호 재설정 · 회원정보 · 탈퇴
+ │       │   │   │   ├── controller/            # MemberController · MemberProfileController · EmailVerificationController · PasswordResetController
+ │       │   │   │   ├── service/               # MemberService · LoginService · MemberProfileService · MemberWithdrawalService · EmailVerificationService · PasswordResetService
+ │       │   │   │   ├── client/                # EmailSender · SmtpEmailSender(메일 발송) · LogEmailSender(로그로 대신)
+ │       │   │   │   ├── mapper/                # MemberMapper · PasswordResetMapper
+ │       │   │   │   └── dto/
+ │       │   │   │
+ │       │   │   ├── admin/                     # 관리자 (/api/admin/** · ROLE=ADMIN)
+ │       │   │   │   ├── controller/            # 문의(회원 작성 · 관리자 답변) · 회원 관리 · 기준값 관리 · 예측 결과 · 접근 기록
+ │       │   │   │   ├── service/               # AdminInquiryService · AdminMemberService · AdminTaxCriteriaService · AdminPredictionService · AdminAccessLogService
+ │       │   │   │   ├── mapper/
+ │       │   │   │   └── dto/
  │       │   │   │
  │       │   │   ├── income/                    # 소득 정보 입력·조회 (GET·PUT /api/incomes/{taxYear})
  │       │   │   │   ├── controller/
@@ -322,6 +364,9 @@
  │       │   └── resources/
  │       │       ├── application.yml            # Spring Boot 공통 설정
  │       │       └── mapper/                    # MyBatis SQL (기능별 폴더)
+ │       │           ├── member/MemberMapper.xml · PasswordResetMapper.xml
+ │       │           ├── admin/AdminInquiryMapper.xml · AdminMemberMapper.xml · AdminTaxCriteriaMapper.xml · AdminPredictionMapper.xml · AdminAccessLogMapper.xml
+ │       │           ├── common/AccessLogMapper.xml
  │       │           ├── income/IncomeMapper.xml
  │       │           ├── expense/CardUploadMapper.xml · ExpenseMapper.xml
  │       │           ├── prediction/PredictionMapper.xml
@@ -332,6 +377,8 @@
  │       │
  │       └── test/java/com/hoperefund/
  │           ├── common/
+ │           ├── member/
+ │           ├── admin/
  │           ├── income/
  │           ├── expense/
  │           ├── prediction/
@@ -349,6 +396,8 @@
  │   ├── pyproject.toml                       # Ruff·pytest 설정
  │   ├── Dockerfile                           # Python 3.11 · uvicorn 8000 실행 이미지
  │   ├── .dockerignore                        # 도커 빌드에서 뺄 파일 (.venv · .env 등)
+ │   ├── docs/
+ │   │   └── history.md                       # 작업 이력 (최신이 맨 위)
  │   │
  │   ├── app/
  │   │   ├── __init__.py
@@ -418,13 +467,15 @@
  │
  ├── database/                                # Oracle DB 작업 파일 (실행 순서 · 계정 권한은 database/README.md)
  │   ├── README.md
+ │   ├── docs/
+ │   │   └── history.md                       # 작업 이력 (최신이 맨 위)
  │   ├── 계정_1_생성.sql                       # 주인 계정 · 계산 서버 계정 만들기 (DB 관리자)
  │   ├── 00_초기화.sql
  │   ├── 01_schema.sql                        # 테이블 22개 · 제약조건 · 시퀀스 · 인덱스
  │   ├── 02_기준데이터.sql                     # 공제 · 세율 · 혜택 조건 등 기준값
  │   ├── 04_분류함수.sql                       # 가맹점명 정제 함수 FN_NORMALIZE_NAME
  │   └── 계정_2_계산서버_권한.sql               # 계산 서버 계정 읽기 권한 (DB 관리자)
- │   # 03_데이터적재.sql · cp949/ 복사본은 크기 때문에 팀 노션 zip에만 있음
+ │   # 03_데이터적재.sql · cp949/ 복사본은 크기 때문에 팀 노션 「DB 작업 파일 — Oracle 적재용 (v4.6)」 페이지의 DB_v4.6.zip에만 있음
  │
  ├── chatbot/                                 # Python FastAPI · Ollama 기반 FAQ 분류 및 맞춤 절세 가이드 생성 서버
  │   ├── .env.example                         # 내부 토큰·Ollama 환경변수 예시 (실제 .env 커밋 금지)
