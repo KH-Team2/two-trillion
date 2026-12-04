@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 회원(MEMBER) SQL · 값은 #{}로만 넣는다 -->
+<mapper namespace="com.hoperefund.member.mapper.MemberMapper">
+
+    <!-- 아이디 중복 확인 -->
+    <select id="countByLoginId" resultType="int">
+        SELECT COUNT(*)
+          FROM MEMBER
+         WHERE LOGIN_ID = #{loginId}
+    </select>
+
+    <!-- 이메일 중복 확인 -->
+    <select id="countByEmail" resultType="int">
+        SELECT COUNT(*)
+          FROM MEMBER
+         WHERE EMAIL = #{email}
+    </select>
+
+    <!--
+        [추가 12/01 고은] 탈퇴 후 30일 이내 재가입 복구 (같은 아이디 · 같은 이메일)
+        - 30일 안의 탈퇴 회원만 → 30일이 지나 식별 불가(withdrawn_회원번호) 처리됐거나 처리 전이어도 복구할 수 없다
+        - 아이디 · 이메일은 각각 UNIQUE 라서 두 값이 모두 같으면 같은 회원 한 명이다
+    -->
+    <select id="selectRestorableMemberId" resultType="java.lang.Long">
+        SELECT MEMBER_ID
+          FROM MEMBER
+         WHERE LOGIN_ID = #{loginId}
+           AND EMAIL = #{email}
+           AND STATUS = 'WITHDRAWN'
+           AND WITHDRAWN_AT > SYSDATE - 30
+    </select>
+
+    <!-- [추가 12/01 고은] 중복확인 화면 안내용: 이 아이디가 30일 이내 탈퇴 회원의 것인지 -->
+    <select id="countRestorableByLoginId" resultType="int">
+        SELECT COUNT(*)
+          FROM MEMBER
+         WHERE LOGIN_ID = #{loginId}
+           AND STATUS = 'WITHDRAWN'
+           AND WITHDRAWN_AT > SYSDATE - 30
+    </select>
+
+    <!-- [추가 12/01 고은] 중복확인 화면 안내용: 이 이메일이 30일 이내 탈퇴 회원의 것인지 -->
+    <select id="countRestorableByEmail" resultType="int">
+        SELECT COUNT(*)
+          FROM MEMBER
+         WHERE EMAIL = #{email}
+           AND STATUS = 'WITHDRAWN'
+           AND WITHDRAWN_AT > SYSDATE - 30
+    </select>
+
+    <!--
+        회원 저장
+        - 기본값이 있는 칸(MILITARY_MONTHS · HOMELESS_HEAD_YN · ROLE · STATUS · CREATED_AT · LOGIN_FAIL_COUNT)은 넣지 않는다.
+        - 동의 시각 · 수정일은 서버 시각(SYSDATE)으로 기록한다.
+        - TODO: Schema.sql에 MEMBER_ID 시퀀스가 없어 MAX + 1로 번호를 정한다. 시퀀스가 생기면 교체한다.
+    -->
+    <insert id="insertMember" parameterType="com.hoperefund.member.dto.MemberInsertDTO">
+        <selectKey keyProperty="memberId" resultType="long" order="BEFORE">
+            SELECT SEQ_MEMBER.NEXTVAL FROM DUAL
+        </selectKey>
+        INSERT INTO MEMBER (
+            MEMBER_ID,
+            LOGIN_ID,
+            EMAIL,
+            PASSWORD,
+            BIRTH_DATE,
+            GENDER,
+            UPDATED_AT,
+            TERMS_AGREED_AT,
+            PRIVACY_AGREED_AT,
+            FINANCE_AGREED_AT,
+            TERMS_VERSION,
+            PRIVACY_VERSION,
+            FINANCE_VERSION,
+            EMAIL_VERIFIED_YN,
+            DATA_ORIGIN
+        ) VALUES (
+            #{memberId},
+            #{loginId},
+            #{email},
+            #{password},
+            #{birthDate},
+            #{gender},
+            SYSDATE,
+            SYSDATE,
+            SYSDATE,
+            SYSDATE,
+            #{termsVersion},
+            #{privacyVersion},
+            #{financeVersion},
+            #{emailVerifiedYn},
+            #{dataOrigin}
+        )
+    </insert>
+
+    <!--
+        [추가 12/01 고은] 탈퇴 회원 복구 (30일 이내 같은 아이디 · 이메일로 다시 가입)
+        - STATUS 와 WITHDRAWN_AT 을 한 문장에서 같이 바꾼다 (하나만 바꾸면 CK_MEMBER_WITHDRAWN 위반 · ORA-02290)
+        - 가입 화면에서 새로 입력한 값(비밀번호 · 생년월일 · 성별 · 동의)을 저장한다. 성별은 ACTIVE 일반 회원이면 필수(CK_MEMBER_GENDER_REQ)
+        - 소득 · 카드 내역 등 다른 테이블의 데이터는 탈퇴 때 지우지 않았으므로 건드리지 않는다
+        - 로그인 실패 횟수 · 잠금은 초기화한다
+        - STATUS = 'WITHDRAWN' 조건 → 그사이 이미 복구됐으면 0행 (두 번 눌러도 안전)
+    -->
+    <update id="restoreMember" parameterType="com.hoperefund.member.dto.MemberInsertDTO">
+        UPDATE MEMBER
+           SET STATUS = 'ACTIVE',
+               WITHDRAWN_AT = NULL,
+               PASSWORD = #{password},
+               BIRTH_DATE = #{birthDate},
+               GENDER = #{gender},
+               TERMS_AGREED_AT = SYSDATE,
+               PRIVACY_AGREED_AT = SYSDATE,
+               FINANCE_AGREED_AT = SYSDATE,
+               TERMS_VERSION = #{termsVersion},
+               PRIVACY_VERSION = #{privacyVersion},
+               FINANCE_VERSION = #{financeVersion},
+               EMAIL_VERIFIED_YN = #{emailVerifiedYn},
+               LOGIN_FAIL_COUNT = 0,
+               LOCKED_UNTIL = NULL,
+               UPDATED_AT = SYSDATE
+         WHERE MEMBER_ID = #{memberId}
+           AND STATUS = 'WITHDRAWN'
+    </update>
+
+    <!--
+        로그인: 아이디로 회원 조회 (아이디는 소문자로 바꾼 값)
+        - 잠금 여부는 DB 시각(SYSDATE)으로 계산한다 (잠금 시각도 DB 시각으로 저장 → 서버 · DB 시간이 달라도 어긋나지 않음)
+    -->
+    <select id="selectLoginMember" resultType="com.hoperefund.member.dto.LoginMemberDTO">
+        SELECT MEMBER_ID,
+               LOGIN_ID,
+               PASSWORD,
+               ROLE,
+               STATUS,
+               LOGIN_FAIL_COUNT,
+               CASE WHEN LOCKED_UNTIL > SYSDATE THEN 'Y' ELSE 'N' END AS LOCKED_YN
+          FROM MEMBER
+         WHERE LOGIN_ID = #{loginId}
+    </select>
+
+    <!--
+        로그인 실패: 한 문장으로 처리해 동시에 틀려도 횟수가 빠지지 않게 한다
+        - SET의 오른쪽은 모두 바꾸기 전 값을 쓴다 (Oracle)
+        - maxFailCount번째 실패: LOCKED_UNTIL = 지금 + lockMinutes분 · 횟수 0
+    -->
+    <update id="increaseLoginFail">
+        UPDATE MEMBER
+           SET LOCKED_UNTIL = CASE WHEN LOGIN_FAIL_COUNT + 1 >= #{maxFailCount}
+                                   THEN SYSDATE + NUMTODSINTERVAL(#{lockMinutes}, 'MINUTE')
+                                   ELSE LOCKED_UNTIL END,
+               LOGIN_FAIL_COUNT = CASE WHEN LOGIN_FAIL_COUNT + 1 >= #{maxFailCount}
+                                       THEN 0
+                                       ELSE LOGIN_FAIL_COUNT + 1 END
+         WHERE MEMBER_ID = #{memberId}
+    </update>
+
+    <!-- 로그인 성공: 실패 횟수 · 잠금 초기화 -->
+    <update id="resetLoginFail">
+        UPDATE MEMBER
+           SET LOGIN_FAIL_COUNT = 0,
+               LOCKED_UNTIL = NULL
+         WHERE MEMBER_ID = #{memberId}
+    </update>
+
+    <!-- 아이디 찾기 · 비밀번호 재설정 (F-01-03): 이메일(소문자로 바꾼 값)로 회원 조회 · 탈퇴 · 인증 여부는 Service 가 판단 -->
+    <select id="selectResetMember" resultType="com.hoperefund.member.dto.PasswordResetMemberDTO">
+        SELECT MEMBER_ID,
+               LOGIN_ID,
+               STATUS,
+               EMAIL_VERIFIED_YN
+          FROM MEMBER
+         WHERE EMAIL = #{email}
+    </select>
+
+    <!-- 비밀번호 재설정 (F-01-03): 새 BCrypt 암호문 저장 -->
+    <update id="updatePassword">
+        UPDATE MEMBER
+           SET PASSWORD = #{password},
+               UPDATED_AT = SYSDATE
+         WHERE MEMBER_ID = #{memberId}
+    </update>
+
+    <!-- 회원정보 조회 (F-01-04): 본인(MEMBER_ID) · 탈퇴하지 않은 회원만 · 이메일 가리기는 Service 가 한다 -->
+    <select id="selectProfile" resultType="com.hoperefund.member.dto.MemberProfileDTO">
+        SELECT LOGIN_ID,
+               EMAIL,
+               BIRTH_DATE,
+               GENDER,
+               MILITARY_MONTHS,
+               HIRE_DATE,
+               COMPANY_SIZE,
+               HOMELESS_HEAD_YN,
+               UPDATED_AT
+          FROM MEMBER
+         WHERE MEMBER_ID = #{memberId}
+           AND STATUS = 'ACTIVE'
+    </select>
+
+    <!--
+        회원정보 · 자격 정보 수정 (F-01-04)
+        - 바꾸는 칸: 성별 · 군 복무 개월 · 입사일 · 회사 규모 · 무주택 세대주 · 수정일
+        - ROLE · STATUS · LOGIN_ID · EMAIL · BIRTH_DATE 는 SET 에 넣지 않는다 (요청으로 바꿀 수 없게)
+        - 입사일 · 회사 규모는 비워서 보내면 NULL 로 저장 (jdbcType: Oracle 은 NULL 의 형식을 알려 줘야 함)
+    -->
+    <update id="updateProfile">
+        UPDATE MEMBER
+           SET GENDER = #{profile.gender},
+               MILITARY_MONTHS = #{profile.militaryMonths},
+               HIRE_DATE = #{profile.hireDate, jdbcType=DATE},
+               COMPANY_SIZE = #{profile.companySize, jdbcType=VARCHAR},
+               HOMELESS_HEAD_YN = #{profile.homelessHeadYn},
+               UPDATED_AT = SYSDATE
+         WHERE MEMBER_ID = #{memberId}
+           AND STATUS = 'ACTIVE'
+    </update>
+
+    <!-- 비밀번호 변경 (F-01-04): 현재 비밀번호 확인용 BCrypt 암호문 · 본인 · 탈퇴하지 않은 회원만 -->
+    <select id="selectPassword" resultType="string">
+        SELECT PASSWORD
+          FROM MEMBER
+         WHERE MEMBER_ID = #{memberId}
+           AND STATUS = 'ACTIVE'
+    </select>
+
+    <!--
+        회원 탈퇴 (F-01-05 · D-21)
+        - STATUS 와 WITHDRAWN_AT 을 한 문장에서 같이 바꾼다 (하나만 바꾸면 CK_MEMBER_WITHDRAWN 위반 · ORA-02290)
+        - ROLE 은 USER 로 되돌린다 (탈퇴한 관리자 계정에 관리자 권한이 남지 않게)
+        - LOGIN_ID · EMAIL 은 30일 유예기간 동안 그대로 둔다 → 30일 뒤 식별 불가 처리는 97_데이터정리.sql 2-2
+        - STATUS = 'ACTIVE' 조건 → 이미 탈퇴한 회원은 0행 (두 번 눌러도 탈퇴일이 바뀌지 않음)
+    -->
+    <update id="withdrawMember">
+        UPDATE MEMBER
+           SET STATUS = 'WITHDRAWN',
+               WITHDRAWN_AT = SYSDATE,
+               ROLE = 'USER'
+         WHERE MEMBER_ID = #{memberId}
+           AND STATUS = 'ACTIVE'
+    </update>
+
+</mapper>
