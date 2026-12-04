@@ -2,6 +2,16 @@
 
 최신 작업이 맨 위에 오도록 기록한다.
 
+### [2026-12-04] README 프로젝트 구조도 현행화 (TT-233)
+- **작업 내용** (README `📂 프로젝트 구조`만 수정 · 코드 · API · DB 변경 없음):
+  - 없는 파일 삭제: `backend/docs/tasks.md` (11/30 삭제된 파일)
+  - backend: `member/` · `admin/` 패키지 · `common/`의 `filter/` · `mapper/` · `service/` · `SecurityConfig` · `PasswordConfig` · mapper XML(`member/` · `admin/` · `common/`) · 테스트 폴더(`member/` · `admin/`) 추가
+  - 폴더별 `docs/history.md`(frontend · calc · database) · 최상위 `.gitattributes` 추가
+  - frontend: `api/`(http · member-api · 자격 정보 · 문의 · 관리자 서비스 · 단위 테스트) · `SimulationSpend.jsx` · `AdminTools.jsx` · `ProfileDetails.jsx` · CSS 모듈 · 관리자 API 테스트 5개 추가
+  - database: `03_데이터적재.sql` 위치를 팀 노션 「DB 작업 파일 — Oracle 적재용 (v4.6)」 DB_v4.6.zip으로 명시
+- **변경 사유**: PR #103(develop → main) 점검에서 구조도와 실제 파일이 다른 부분 발견
+- **검증 결과**: 구조도의 경로를 저장소 파일 목록과 대조 → 없는 경로 0
+
 ### [2026-12-03] 시연 서버 실행 파일 안내 문구 영어로 · bat 줄바꿈 CRLF 고정 (TT-229)
 - **작업 내용**:
   - `시연서버_켜기.bat` · `시연서버_끄기.bat`: 화면에 보이는 안내 · 주석을 영어로 바꿈 (동작 순서 · 명령은 그대로) · `chcp 65001` 줄 삭제 (한글이 없어 필요 없음)
