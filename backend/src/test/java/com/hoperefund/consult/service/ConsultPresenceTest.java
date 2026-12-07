@@ -61,7 +61,9 @@ class ConsultPresenceTest {
     private void subscribe(String session, String sub, String destination, Principal user) {
         presence.onSubscribe(
                 new SessionSubscribeEvent(
-                        this, frame(StompCommand.SUBSCRIBE, session, sub, destination, user), user));
+                        this,
+                        frame(StompCommand.SUBSCRIBE, session, sub, destination, user),
+                        user));
     }
 
     private void unsubscribe(String session, String sub, Principal user) {
@@ -80,7 +82,8 @@ class ConsultPresenceTest {
                         user));
     }
 
-    private static Map<String, Object> presenceOf(long roomId, boolean online) {
+    // Object 로 돌려줌 (Map 이면 convertAndSend(payload, headers) 와 헷갈림)
+    private static Object presenceOf(long roomId, boolean online) {
         return Map.of("type", "PRESENCE", "roomId", roomId, "adminOnline", online);
     }
 

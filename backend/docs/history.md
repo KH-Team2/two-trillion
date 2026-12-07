@@ -8,7 +8,7 @@
   - `GET /api/consult/rooms/{roomId}/presence` (CONSULT-05) 추가 → `ConsultPresenceDTO(adminOnline)` · 권한은 지난 메시지 조회와 같은 규칙(`ConsultService.checkRoomReadable` · 남의 방 · 없는 방 404)
   - `ConsultPresenceTest` 추가: 관리자 구독만 셈 · 관리자 탭 2개면 마지막이 나갈 때만 false · 연결 끊기면 그 세션의 방 모두 정리 · 방 번호 읽기
 - **변경 사유**: 발표 후 개선 메모 (12/03 강사님 피드백) · 회원 화면의 「연결됨」이 서버 연결 상태라 상담사가 들어온 것으로 오해할 수 있었음 (TT-227 에서 문구만 임시로 바꿈)
-- **검증 결과**: `mvnw verify` (실행 후 결과 기록)
+- **검증 결과**: `mvnw verify` 통과 (Tests run: 405, Failures: 0 · `ConsultPresenceTest` 5개 포함)
 
 ### [2026-12-04] README 프로젝트 구조도 현행화 (TT-233)
 - **작업 내용** (README `📂 프로젝트 구조`만 수정 · 코드 · API · DB 변경 없음):

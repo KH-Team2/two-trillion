@@ -94,9 +94,9 @@ public class ConsultPresence {
     }
 
     private void broadcast(long roomId, boolean adminOnline) {
-        messagingTemplate.convertAndSend(
-                ROOM_TOPIC_PREFIX + roomId,
-                Map.of("type", TYPE, "roomId", roomId, "adminOnline", adminOnline));
+        // Map 을 그대로 넘기면 convertAndSend(payload, headers) 와 헷갈려서 Object 로 받아 넘김
+        Object payload = Map.of("type", TYPE, "roomId", roomId, "adminOnline", adminOnline);
+        messagingTemplate.convertAndSend(ROOM_TOPIC_PREFIX + roomId, payload);
     }
 
     private static boolean isAdmin(Principal principal) {
