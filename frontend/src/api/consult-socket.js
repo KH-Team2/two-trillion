@@ -12,6 +12,8 @@ export const SOCKET_PATH = '/ws';
 export const ERROR_QUEUE = '/user/queue/errors'; // 나에게만 오는 오류 {code, message}
 const RECONNECT_MS = 5000; // 연결이 끊기면 5초 뒤 다시 연결 (서버 재시작 · 와이파이 끊김)
 
+export const PRESENCE = 'PRESENCE'; // [추가 12/08] 상담사 접속 여부 알림 (메시지가 아님)
+
 export const roomTopic = (roomId) => `/sub/consult/${roomId}`;
 export const sendDestination = (roomId) => `/pub/consult/${roomId}`;
 
@@ -38,6 +40,8 @@ export function parseFrameBody(body) {
  * onMessage(메시지): 이 방에 새 메시지가 왔을 때 (내가 보낸 것도 서버를 거쳐 다시 와요)
  * onError({code, message}): 내가 보낸 메시지가 거절됐을 때 (빈 메시지 · 1000자 초과 등)
  * onReconnect(): 끊겼다가 다시 연결됐을 때 → 끊긴 사이 메시지를 지난 메시지 API 로 다시 받아요
+ * onPresence(접속 여부): [추가 12/08 · 이우진 · TT-239] 상담사가 이 방에 들어오거나 나갔을 때 (서버가 같은 방 주소로
+ *   {"type": "PRESENCE", "adminOnline": true} 를 보냄 · 메시지에는 type 이 없어서 구분돼요)
  */
 export function openConsultSocket({
   roomId,
@@ -45,6 +49,7 @@ export function openConsultSocket({
   onMessage,
   onError,
   onReconnect,
+  onPresence,
   ClientImpl = Client,
   url = socketUrl(),
 }) {
@@ -68,7 +73,8 @@ export function openConsultSocket({
     onConnect: () => {
       client.subscribe(roomTopic(roomId), (frame) => {
         const message = parseFrameBody(frame.body);
-        if (message) onMessage?.(message);
+        if (message?.type === PRESENCE) onPresence?.(message.adminOnline === true);
+        else if (message) onMessage?.(message);
       });
       client.subscribe(ERROR_QUEUE, (frame) => {
         const error = parseFrameBody(frame.body);

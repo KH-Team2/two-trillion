@@ -2,6 +2,15 @@
 
 최신 작업이 맨 위에 오도록 기록한다.
 
+### [2026-12-08] 상담 채팅 상담사가 들어왔을 때만 「상담사가 연결되었어요」 (TT-239)
+- **작업 내용**:
+  - `api/consult-socket.js`: 방 구독으로 온 글 가운데 `type: 'PRESENCE'` 는 메시지 목록에 넣지 않고 `onPresence(adminOnline)` 로 넘김
+  - `api/consult-service.js`: `fetchConsultPresence(roomId)` 추가 (CONSULT-05 · 연결될 때마다 한 번)
+  - `ConsultChat.jsx`: 회원 화면 상태 문구 · 상담사가 방에 있으면 「상담사가 연결되었어요」, 없으면 「상담사를 기다리고 있어요 · 메시지를 남기면 확인 후 답변해요」 · 아직 모르면 지금 문구 · 관리자 화면은 그대로 「연결됨」
+  - `tests/consult-chat.mjs`: 접속 여부 조회 주소 · PRESENCE 알림이 메시지로 들어가지 않는지 검사 추가
+- **변경 사유**: 발표 후 개선 메모 (12/03 강사님 피드백) · TT-227 에서 임시로 바꾼 문구를 실제 상담사 접속 여부에 맞게
+- **검증 결과**: `tests/consult-chat.mjs` 통과 · 고친 파일 prettier 통과
+
 ### [2026-12-03] 시뮬레이션 시작 전 저장된 소득과 마지막 계산 결과 비교 (TT-228 · F-04-01)
 - **작업 내용**:
   - `api/income-service.js`: `incomeDiffFromResult()` 추가 · 저장된 소득과 계산 결과의 총급여 · 기납부세액 · 국민연금 · 건강·고용보험(항목별 내역의 대상 금액) 비교 → 다른 항목 이름 목록

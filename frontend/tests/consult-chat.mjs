@@ -41,18 +41,23 @@ try {
   const calls = [];
   const fake = async (url, options = {}) => {
     calls.push([url, options.method || 'GET']);
+    if (url.endsWith('/presence')) return { adminOnline: true };
     return url === '/api/consult/rooms' ? { roomId: 12 } : [];
   };
   assert.equal(await service.openConsultRoom(fake), 12);
   await service.fetchConsultMessages(12, undefined, fake);
   await service.fetchConsultMessages(12, 105, fake);
   await service.fetchConsultRooms(fake);
+  assert.equal(await service.fetchConsultPresence(12, fake), true); // [추가 12/08] CONSULT-05
+  assert.equal(await service.fetchConsultPresence(12, async () => ({})), false);
   assert.deepEqual(calls, [
     ['/api/consult/rooms', 'POST'],
     ['/api/consult/rooms/12/messages', 'GET'],
     ['/api/consult/rooms/12/messages?beforeId=105', 'GET'],
     ['/api/admin/consult/rooms', 'GET'],
+    ['/api/consult/rooms/12/presence', 'GET'],
   ]);
+  await assert.rejects(() => service.fetchConsultPresence(0, fake), { code: 'VALIDATION' });
   // 이상한 번호로는 부르지 않음
   await assert.rejects(() => service.fetchConsultMessages('12/../1', undefined, fake), {
     code: 'VALIDATION',
@@ -143,6 +148,7 @@ try {
   const statuses = [];
   const received = [];
   const errors = [];
+  const presence = [];
   let reconnects = 0;
   const conn = socket.openConsultSocket({
     roomId: 12,
@@ -150,6 +156,7 @@ try {
     onMessage: (msg) => received.push(msg),
     onError: (e) => errors.push(e),
     onReconnect: () => reconnects++,
+    onPresence: (online) => presence.push(online),
     ClientImpl: FakeClient,
     url: 'ws://x/ws',
   });
@@ -165,6 +172,15 @@ try {
   client.subs['/sub/consult/12']({ body: JSON.stringify(m(7, { content: '안녕하세요' })) });
   client.subs['/sub/consult/12']({ body: 'not json' }); // 깨진 글은 버림
   assert.equal(received.length, 1);
+  // [추가 12/08] 상담사 접속 알림은 메시지 목록에 넣지 않고 onPresence 로만
+  client.subs['/sub/consult/12']({
+    body: JSON.stringify({ type: 'PRESENCE', roomId: 12, adminOnline: true }),
+  });
+  client.subs['/sub/consult/12']({
+    body: JSON.stringify({ type: 'PRESENCE', roomId: 12, adminOnline: false }),
+  });
+  assert.equal(received.length, 1);
+  assert.deepEqual(presence, [true, false]);
   client.subs['/user/queue/errors']({
     body: JSON.stringify({ code: 'VALIDATION', message: '메시지를 입력해 주세요' }),
   });

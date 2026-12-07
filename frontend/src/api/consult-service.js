@@ -1,5 +1,5 @@
-// [추가 11/24 · 이우진 · TT-154] 관리자 상담 채팅 REST 호출 (API 명세서 CONSULT-01 ~ 03 · 기능명세서 F-07-03)
-// 실시간 메시지(보내기 · 받기)는 consult-socket.js (STOMP) · 여기는 방 열기 · 지난 메시지 · 관리자 방 목록만
+// [추가 11/24 · 이우진 · TT-154] 관리자 상담 채팅 REST 호출 (API 명세서 CONSULT-01 ~ 03 · 05 · 기능명세서 F-07-03)
+// 실시간 메시지(보내기 · 받기)는 consult-socket.js (STOMP) · 여기는 방 열기 · 지난 메시지 · 상담사 접속 여부 · 관리자 방 목록만
 // 누가 보냈는지는 서버가 로그인 토큰에서만 꺼내요 → 화면은 회원번호를 보내지 않아요
 import { apiRequest, apiError, readAccessToken } from './api-client.js';
 
@@ -18,6 +18,16 @@ export async function fetchConsultMessages(roomId, beforeId, request = apiReques
   if (beforeId !== undefined && beforeId !== null) checkId(beforeId, 'beforeId');
   const query = beforeId ? `?beforeId=${beforeId}` : '';
   return request(`/api/consult/rooms/${roomId}/messages${query}`);
+}
+
+/**
+ * [추가 12/08 · 이우진 · TT-239] CONSULT-05 상담사 접속 여부 → true(상담사가 이 방을 보고 있음) · false
+ * 방에 들어왔을 때 · 다시 연결됐을 때 한 번만 물어보고, 그 뒤로는 실시간(PRESENCE)으로 받아요
+ */
+export async function fetchConsultPresence(roomId, request = apiRequest) {
+  checkId(roomId, '상담 방 번호');
+  const data = await request(`/api/consult/rooms/${roomId}/presence`);
+  return data?.adminOnline === true;
 }
 
 /** CONSULT-03 관리자 상담 방 목록 (최근 메시지 순 · 아이디 일부 가림) */

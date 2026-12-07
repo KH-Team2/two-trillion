@@ -2,6 +2,14 @@
 
 최신 작업이 맨 위에 오도록 기록한다.
 
+### [2026-12-08] 상담 채팅 상담사 접속 여부 (TT-239)
+- **작업 내용**:
+  - `consult/service/ConsultPresence.java` 새로 추가: 관리자가 `/sub/consult/{방번호}` 를 구독 · 구독 해제 · 연결 끊김(`SessionSubscribeEvent` · `SessionUnsubscribeEvent` · `SessionDisconnectEvent`)을 받아 방별 관리자 구독을 셈 · 0 → 1, 1 → 0 이 될 때만 그 방에 `{"type":"PRESENCE","roomId":12,"adminOnline":true}` 를 보냄 · 회원 구독은 세지 않음 · 서버 메모리에만 둠 (서버 1대 기준)
+  - `GET /api/consult/rooms/{roomId}/presence` (CONSULT-05) 추가 → `ConsultPresenceDTO(adminOnline)` · 권한은 지난 메시지 조회와 같은 규칙(`ConsultService.checkRoomReadable` · 남의 방 · 없는 방 404)
+  - `ConsultPresenceTest` 추가: 관리자 구독만 셈 · 관리자 탭 2개면 마지막이 나갈 때만 false · 연결 끊기면 그 세션의 방 모두 정리 · 방 번호 읽기
+- **변경 사유**: 발표 후 개선 메모 (12/03 강사님 피드백) · 회원 화면의 「연결됨」이 서버 연결 상태라 상담사가 들어온 것으로 오해할 수 있었음 (TT-227 에서 문구만 임시로 바꿈)
+- **검증 결과**: `mvnw verify` (실행 후 결과 기록)
+
 ### [2026-12-04] README 프로젝트 구조도 현행화 (TT-233)
 - **작업 내용** (README `📂 프로젝트 구조`만 수정 · 코드 · API · DB 변경 없음):
   - 없는 파일 삭제: `backend/docs/tasks.md` (11/30 삭제된 파일)

@@ -102,6 +102,11 @@ public class ConsultService {
         return consultMapper.findMessage(messageId);
     }
 
+    /** [추가 12/08 · 이우진 · TT-239] 상담사 접속 여부를 물어볼 수 있는 방인지 (지난 메시지 조회와 같은 404 규칙) */
+    public void checkRoomReadable(ConsultUser user, long roomId) {
+        checkReadAccess(user, roomId);
+    }
+
     /** 관리자 방 목록: 최근 메시지 순 · 아이디 일부 가림 */
     public List<ConsultRoomSummaryDTO> getRoomsForAdmin() {
         List<ConsultRoomSummaryDTO> rooms = consultMapper.findRoomsForAdmin(ADMIN_ROOM_LIMIT);
