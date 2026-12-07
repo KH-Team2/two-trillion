@@ -12,6 +12,15 @@ export async function openConsultRoom(request = apiRequest) {
   return data.roomId;
 }
 
+/**
+ * CONSULT-04 [추가 12/08 · 이우진] 내 상담 방 확인 (방을 만들지 않음) → 방 번호 · 없으면 null
+ * 탭에 다시 들어왔을 때 전에 나눈 대화가 있으면 「상담 시작하기」를 누르지 않아도 바로 보여 주려고 씀
+ */
+export async function fetchMyConsultRoom(request = apiRequest) {
+  const data = await request('/api/consult/rooms/me');
+  return Number.isInteger(data?.roomId) && data.roomId > 0 ? data.roomId : null;
+}
+
 /** CONSULT-02 지난 메시지: beforeId 보다 오래된 30개 (없으면 가장 최근 30개) · 오래된 순 */
 export async function fetchConsultMessages(roomId, beforeId, request = apiRequest) {
   checkId(roomId, '상담 방 번호');

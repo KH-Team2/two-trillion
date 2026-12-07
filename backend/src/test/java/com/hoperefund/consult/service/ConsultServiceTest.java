@@ -163,6 +163,19 @@ class ConsultServiceTest {
     }
 
     @Test
+    @DisplayName("내 방 확인: 방이 없으면 null 이고 방을 만들지 않으며, 방이 있으면 그 번호 · 관리자는 null")
+    void findMyRoomDoesNotCreateRoom() {
+        assertThat(service.findMyRoom(MEMBER_A)).isNull();
+        assertThat(mapper.roomOwners).isEmpty();
+
+        long opened = service.openRoom(MEMBER_A);
+
+        assertThat(service.findMyRoom(MEMBER_A)).isEqualTo(opened);
+        assertThat(service.findMyRoom(MEMBER_B)).isNull();
+        assertThat(service.findMyRoom(ADMIN)).isNull();
+    }
+
+    @Test
     @DisplayName("방에 들어올 수 있는 사람: 방 주인 회원 · 관리자 (다른 회원 · 없는 방은 안 됨)")
     void canAccessOnlyOwnerOrAdmin() {
         mapper.roomOwners.put(11L, MEMBER_A.memberId());

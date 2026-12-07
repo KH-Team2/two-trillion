@@ -2,6 +2,15 @@
 
 최신 작업이 맨 위에 오도록 기록한다.
 
+### [2026-12-08] 상담 채팅 내 방 확인 API 추가 (TT-238 · CONSULT-04)
+- **작업 내용**:
+  - `consult/controller/ConsultController.java`: `GET /api/consult/rooms/me` 추가 → `{roomId}` (방이 없으면 null · 방을 만들지 않음)
+  - `consult/service/ConsultService.java`: `findMyRoom()` 추가 (관리자는 자기 방이 없으므로 null)
+  - `consult/dto/ConsultMyRoomDTO.java` 새로 만듦 (CONSULT-01 응답과 달리 「없음」을 나타내려고 `Long`)
+  - `ConsultServiceTest`: 방이 없으면 null이고 방을 만들지 않음 · 있으면 그 번호 · 다른 회원 · 관리자는 null 검사 추가
+- **변경 사유**: 고객센터 상담 채팅 탭에 다시 들어오면 이전 대화가 안 보이고 「상담 시작하기」를 눌러야 같은 방이 열렸음 (강사님 12/03) · 기존 CONSULT-01(POST)은 「없으면 만든다」라서 탭만 봐도 방이 생기지 않게 버튼을 눌러야만 불렀음
+- **검증 결과**: ConsultServiceTest에 검사 추가 · `/rooms/me`는 숫자가 아니라 `/rooms/{roomId}/messages`와 겹치지 않음 · 로그인 토큰 필요(`/api/**`)
+
 ### [2026-12-04] README 프로젝트 구조도 현행화 (TT-233)
 - **작업 내용** (README `📂 프로젝트 구조`만 수정 · 코드 · API · DB 변경 없음):
   - 없는 파일 삭제: `backend/docs/tasks.md` (11/30 삭제된 파일)

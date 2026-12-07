@@ -2,6 +2,7 @@ package com.hoperefund.consult.controller;
 
 import com.hoperefund.common.dto.ApiResponse;
 import com.hoperefund.consult.dto.ConsultMessageDTO;
+import com.hoperefund.consult.dto.ConsultMyRoomDTO;
 import com.hoperefund.consult.dto.ConsultRoomResponseDTO;
 import com.hoperefund.consult.dto.ConsultRoomSummaryDTO;
 import com.hoperefund.consult.service.ConsultService;
@@ -36,6 +37,17 @@ public class ConsultController {
             Authentication authentication) {
         long roomId = consultService.openRoom(ConsultUser.from(authentication));
         return ResponseEntity.ok(ApiResponse.ok(new ConsultRoomResponseDTO(roomId)));
+    }
+
+    /**
+     * CONSULT-04 [추가 12/08] 내 상담 방 확인: 방이 있으면 번호, 없으면 roomId null (방을 만들지 않음)
+     *
+     * <p>「/rooms/me」는 숫자가 아니라서 아래 「/rooms/{roomId}/messages」와 겹치지 않음
+     */
+    @GetMapping("/api/consult/rooms/me")
+    public ResponseEntity<ApiResponse<ConsultMyRoomDTO>> getMyRoom(Authentication authentication) {
+        Long roomId = consultService.findMyRoom(ConsultUser.from(authentication));
+        return ResponseEntity.ok(ApiResponse.ok(new ConsultMyRoomDTO(roomId)));
     }
 
     /** CONSULT-02 지난 메시지: GET /api/consult/rooms/12/messages?beforeId=105 (beforeId 없으면 가장 최근 30개) */

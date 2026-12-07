@@ -41,18 +41,23 @@ try {
   const calls = [];
   const fake = async (url, options = {}) => {
     calls.push([url, options.method || 'GET']);
+    if (url === '/api/consult/rooms/me') return { roomId: 12 };
     return url === '/api/consult/rooms' ? { roomId: 12 } : [];
   };
+  assert.equal(await service.fetchMyConsultRoom(fake), 12);
   assert.equal(await service.openConsultRoom(fake), 12);
   await service.fetchConsultMessages(12, undefined, fake);
   await service.fetchConsultMessages(12, 105, fake);
   await service.fetchConsultRooms(fake);
   assert.deepEqual(calls, [
+    ['/api/consult/rooms/me', 'GET'],
     ['/api/consult/rooms', 'POST'],
     ['/api/consult/rooms/12/messages', 'GET'],
     ['/api/consult/rooms/12/messages?beforeId=105', 'GET'],
     ['/api/admin/consult/rooms', 'GET'],
   ]);
+  // 내 방이 없으면 null (방을 만들지 않음)
+  assert.equal(await service.fetchMyConsultRoom(async () => ({ roomId: null })), null);
   // 이상한 번호로는 부르지 않음
   await assert.rejects(() => service.fetchConsultMessages('12/../1', undefined, fake), {
     code: 'VALIDATION',
