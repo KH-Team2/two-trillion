@@ -28,7 +28,10 @@ export const initial = {
   rent: 0,
   housing: '무주택',
   sme: '확인 필요',
-  employed: '2023-03-01',
+  // [수정 12/08 우진] 입사일 기본값 '2023-03-01' → 빈 값
+  // 이유: 입사일을 넣은 적 없는 회원도 계산하면 이 값이 회원정보(HIRE_DATE)에 저장돼
+  //   청년 혜택 자격진단에 「입사일 2023-03-01」로 나오고 판정에 쓰였음 (서버에 입사일이 있으면 화면은 그 값으로 채워짐)
+  employed: '',
   consent: false,
 };
 export function normalizeTaxData(d) {
