@@ -2,6 +2,11 @@
 
 최신 작업이 맨 위에 오도록 기록한다.
 
+### [2026-12-08] .env.example 에 ALLOWED_ORIGINS 추가 (TT-240)
+- **작업 내용**: `backend/.env.example` 기본값 구역 맨 아래에 `ALLOWED_ORIGINS` 이름 · 설명 · 기본값 줄 추가 (주석 처리 · 코드 · 설정 변경 없음)
+- **변경 사유**: 발표 후 개선 메모 11번 · PR #103 점검에서 `ALLOWED_ORIGINS` 가 `application.yml` · `CorsConfig` · `WebSocketConfig` · backend README 4.2 에는 있는데 `.env.example` 에만 없었음 (11/25 TT-179 때 빠짐)
+- **검증 결과**: 기본값(`http://localhost:5173`)이 `application.yml` 의 `${ALLOWED_ORIGINS:http://localhost:5173}` 와 같은지 확인 · 주석 줄만 추가라 동작 변경 없음
+
 ### [2026-12-04] README 프로젝트 구조도 현행화 (TT-233)
 - **작업 내용** (README `📂 프로젝트 구조`만 수정 · 코드 · API · DB 변경 없음):
   - 없는 파일 삭제: `backend/docs/tasks.md` (11/30 삭제된 파일)
