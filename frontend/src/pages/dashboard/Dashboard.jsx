@@ -53,14 +53,20 @@ export default function Dashboard({
   // v10의 화면 그룹·펼침 구조를 유지하고 새 응답 필드는 이 표시 경계에서만 연결합니다.
   const insuranceTotal = (data.nationalPension ?? 0) + (data.healthEmploymentInsurance ?? 0);
   const cardDetails = r.details.filter((item) => ['CARD', 'CARD_RULE'].includes(item.kind));
+  // [수정 12/08 우진] 항목 코드를 DB · 계산 서버(DEDUCTION_TYPE.TYPE_CODE)와 같게 맞춤
+  // 이유: 처음 프로젝트 때 코드(FAMILY · HEALTH_EMPLOYMENT · PENSION_SAVING · SME)가 남아 있어
+  //   추가 부양가족 · 연금저축·IRP · 중소기업 감면은 「제공된 계산 내역 없음」, 사회보험료는 국민연금만 더해졌음
+  //   (환급액 계산과 「세금 계산 상세」는 원래 맞았음 · 이 펼침 안의 「최종 ○○ 반영액」 표시만 틀렸음)
+  // - 추가 부양가족: 서버 PERSON_BASIC은 본인 포함 인적공제(1인당 금액 × (1 + 부양가족)) → 부양가족 몫만 보여 줌
+  // - 중소기업 감면: 감면을 받지 않으면 서버 상세에 SME_YOUTH 줄 자체가 없음 → 「없음」 대신 0원
   const groupAmount = (group) => {
     const codes = {
-      family: ['FAMILY'],
+      family: ['PERSON_BASIC'],
       rent: ['RENT'],
-      social: ['NATIONAL_PENSION', 'HEALTH_EMPLOYMENT'],
+      social: ['NATIONAL_PENSION', 'HEALTH_INSURANCE'],
       housingSaving: ['HOUSING_SAVING'],
-      pension: ['PENSION_SAVING'],
-      sme: ['SME'],
+      pension: ['PENSION'],
+      sme: ['SME_YOUTH'],
     };
     const items =
       group === 'cards'
@@ -68,9 +74,13 @@ export default function Dashboard({
         : r.details.filter((item) => codes[group]?.includes(item.typeCode));
     if (group !== 'cards' && new Set(items.map((item) => item.kind)).size > 1)
       return '항목별 계산 상세 참조';
-    return items.length
-      ? `${money(items.reduce((sum, item) => sum + item.deductionAmount, 0))}원`
-      : '제공된 계산 내역 없음';
+    if (!items.length) return group === 'sme' ? '0원' : '제공된 계산 내역 없음';
+    const total = items.reduce((sum, item) => sum + item.deductionAmount, 0);
+    if (group === 'family') {
+      const dependents = Math.max(0, Number(data.family) || 0);
+      return `${money(Math.round((total * dependents) / (1 + dependents)))}원`;
+    }
+    return `${money(total)}원`;
   };
   const deductions = [
     {
