@@ -67,6 +67,7 @@ export function toUploadRow(item, upload) {
     amount: item.amount,
     category: item.categoryName, // 일반 · 대중교통 · 전통시장 · 문화체육 · 공제 대상 아님
     classificationBasis: basisText(item),
+    listId: item.listId ?? null, // [추가 12/08 우진] 공공데이터 상호명 목록과 맞은 거래면 목록 번호 · 없으면 null (대시보드 「상호명 대조 N건」)
     paymentMethod: PAY_LABEL[item.payMethod] || '확인 필요',
     PAY_METHOD: item.payMethod,
     source: 'upload',

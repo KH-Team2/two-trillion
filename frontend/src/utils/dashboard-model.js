@@ -34,6 +34,10 @@ export function youthStatus(data) {
           : '감면 자격과 증빙이 확인되지 않았습니다.',
       };
 }
+// [추가 12/08 우진] 상호명 대조로 분류된 거래인지
+// 서버 거래(toUploadRow)는 공공데이터 상호명 목록과 맞으면 listId가 있음 · 체험판 시절 브라우저 거래는 method 글자로 판단
+// 이유: 예전엔 method 글자로만 셌는데 서버 거래에는 method가 없어서 「상호명 대조 0건」 · 「미매칭·기타」가 전체 건수로 보였음
+const isMatched = (row) => row.listId != null || /대조.*일치|상호명 일치/.test(row.method || '');
 // result: 서버 계산 결과 (꼭 넘겨야 해요)
 // groupStats: 서버가 찾은 내 그룹(fetchGroupStats 결과) · 없으면(null) 통계 스냅샷에서 찾아요
 // [수정 11/23] 체험용 계산 기본값(taxService.calculate) 삭제 · 이유: 체험판 기능 삭제 결정
@@ -53,9 +57,7 @@ export function dashboardModel(data, transactions, result, groupStats = null) {
     const heldCount = allRows.filter(
       (row) => categoryOf(row) === category && !isCounted(row),
     ).length;
-    const matchedCount = categoryRows.filter((row) =>
-      /대조.*일치|상호명 일치/.test(row.method),
-    ).length;
+    const matchedCount = categoryRows.filter(isMatched).length;
     return {
       category,
       spent: categoryRows.reduce((sum, row) => sum + row.amount, 0),
@@ -67,7 +69,7 @@ export function dashboardModel(data, transactions, result, groupStats = null) {
       final: null,
     };
   });
-  const matched = rows.filter((t) => /대조.*일치|상호명 일치/.test(t.method)).length;
+  const matched = rows.filter(isMatched).length;
   const ml = rows.filter((t) => /ML|머신러닝|모델 예측/i.test(t.method)).length;
   const user = rows.filter((t) => /사용자 수정|사용자 확인/.test(t.method)).length;
   const other = rows.length - matched - ml - user;

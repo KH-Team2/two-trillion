@@ -83,6 +83,13 @@ assert.deepEqual(uploadTotals([...a, ...dup]), uploadTotals(a));
 const serverResult = { taxYear: 2026, decidedTax: 1100000, expectedRefund: 423000, details: [] };
 assert.equal(dashboardModel(initial, [...a, ...dup], serverResult).total, 85000);
 assert.equal(dashboardModel(initial, [...a, ...dup], serverResult).held, 2);
+// 상호명 대조 건수: 서버 거래는 listId가 있으면 대조된 거래 (method 글자 없음)
+const listed = [
+  { ...a[0], listId: 101 },
+  { ...a[1], listId: null },
+];
+assert.equal(dashboardModel(initial, listed, serverResult).matched, 1);
+assert.equal(dashboardModel(initial, listed, serverResult).other, 1);
 const files = [
   { id: 'a', name: 'a.csv', count: 2, at: '2026-10-29', source: 'card', status: '업로드 완료' },
   { id: 'b', name: 'b.csv', count: 1, at: '2026-10-29', source: 'hometax', status: '업로드 완료' },
