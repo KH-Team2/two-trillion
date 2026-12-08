@@ -200,7 +200,14 @@
  │   │   │   │   └── FaqLayout.jsx            # FAQ 챗봇 레이아웃
  │   │   │   ├── guide/                       # 맞춤 절세 가이드 UI
  │   │   │   │   └── TaxGuidePanel.jsx        # 추천 항목별 설명 표시·접기/펼치기·로딩 및 오류 처리
- │   │   │   └── ui/                          # 재사용 UI 컴포넌트 다수
+ │   │   │   └── ui/                          # 재사용 UI 컴포넌트 (shadcn/ui · 12/08 용도별 폴더 · TT-246)
+ │   │   │       ├── button/                  # button · button-group · toggle · toggle-group
+ │   │   │       ├── input/                   # input · input-group · input-otp · textarea · switch · select · checkbox · field · label 등
+ │   │   │       ├── message/                 # message · message-scroller · bubble · attachment · marker
+ │   │   │       ├── overlay/                 # dialog · alert-dialog · sheet · drawer · popover · tooltip · 메뉴 · command
+ │   │   │       ├── navigation/              # navigation-menu · breadcrumb · pagination · tabs · sidebar
+ │   │   │       ├── layout/                  # card · separator · scroll-area · accordion · carousel · table 등
+ │   │   │       └── feedback/                # alert · badge · progress · skeleton · spinner · sonner · empty · avatar · chart · kbd
  │   │   │       # button.jsx, input.jsx, dialog.jsx, chart.jsx, table.jsx 등
  │   │   ├── pages/                           # 실제 화면 구성
  │   │   │   ├── admin/

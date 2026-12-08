@@ -2,7 +2,7 @@ import * as React from 'react';
 import { cva } from 'class-variance-authority';
 import { Slot } from 'radix-ui';
 import { cn } from '@/utils/cn.js';
-import { Separator } from '@/components/ui/separator.jsx';
+import { Separator } from '@/components/ui/layout/separator.jsx';
 function ItemGroup({ className, ...props }) {
   return (
     <div

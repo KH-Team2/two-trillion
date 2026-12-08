@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { cva } from 'class-variance-authority';
 import { cn } from '@/utils/cn.js';
-import { Label } from '@/components/ui/label.jsx';
-import { Separator } from '@/components/ui/separator.jsx';
+import { Label } from '@/components/ui/input/label.jsx';
+import { Separator } from '@/components/ui/layout/separator.jsx';
 function FieldSet({ className, ...props }) {
   return (
     <fieldset

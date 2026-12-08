@@ -8,7 +8,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog.jsx';
+} from '@/components/ui/overlay/dialog.jsx';
 function Command({ className, ...props }) {
   return (
     <CommandPrimitive

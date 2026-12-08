@@ -2,6 +2,13 @@
 
 최신 작업이 맨 위에 오도록 기록한다.
 
+### [2026-12-08] components/ui 를 용도별 폴더로 묶기 (TT-246)
+- **작업 내용** (파일 위치 · import 경로만 · 컴포넌트 내용 변경 없음):
+  - shadcn/ui 기본 구성(한 폴더 60개) → `ui/button/`(4) · `ui/input/`(15 · input · input-group · input-otp · textarea · switch · select 등) · `ui/message/`(5 · message · message-scroller 등) · `ui/overlay/`(11) · `ui/navigation/`(5) · `ui/layout/`(11) · `ui/feedback/`(10)
+  - ui 끼리 · 화면에서 부르는 import 경로 수정 (16개 파일 · 스크립트로 일괄 변환 후 남은 옛 경로 0건 확인) · 루트 README 구조도 · `docs/PROJECT_STRUCTURE.md`
+- **변경 사유**: 발표 후 개선 메모 9번 · PR #103 리뷰 「ui/input/ · ui/message/ 처럼 용도 · 구성요소별 폴더」
+- **검증 결과**: `npm test` 통과 (전체 모듈 번들 128 포함) · `vite build` 성공 · 바꾼 파일 prettier 통과
+
 ### [2026-12-08] src/api 파일을 기능별 폴더로 나누기 (TT-245)
 - **작업 내용** (파일 위치 · import 경로만 · 코드 내용 변경 없음):
   - `api/common/`(api-client · http) · `member/`(account · member-api · qualification) · `tax/`(services · income · calculation · calculation-contract · erd-contract · benefit) · `expense/`(expense · card-upload) · `simulation/`(prediction) · `statistics/`(statistics) · `support/`(inquiry · faq · guide · consult · consult-socket) · `notification/`(notification · notification-stream) · `admin/`(admin-member · admin-prediction · tax-criteria · access-log) · 단위 테스트(`*.test.js`)는 대상 파일 옆

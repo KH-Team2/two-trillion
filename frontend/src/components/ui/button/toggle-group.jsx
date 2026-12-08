@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { ToggleGroup as ToggleGroupPrimitive } from 'radix-ui';
 import { cn } from '@/utils/cn.js';
-import { toggleVariants } from '@/components/ui/toggle.jsx';
+import { toggleVariants } from '@/components/ui/button/toggle.jsx';
 const ToggleGroupContext = React.createContext({
   size: 'default',
   variant: 'default',

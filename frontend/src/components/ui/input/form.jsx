@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Slot } from 'radix-ui';
 import { Controller, FormProvider, useFormContext, useFormState } from 'react-hook-form';
 import { cn } from '@/utils/cn.js';
-import { Label } from '@/components/ui/label.jsx';
+import { Label } from '@/components/ui/input/label.jsx';
 const Form = FormProvider;
 const FormFieldContext = React.createContext({});
 const FormField = ({ ...props }) => {

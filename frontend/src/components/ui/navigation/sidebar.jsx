@@ -4,23 +4,23 @@ import { PanelLeftIcon } from 'lucide-react';
 import { Slot } from 'radix-ui';
 import { useIsMobile } from '@/hooks/use-mobile.js';
 import { cn } from '@/utils/cn.js';
-import { Button } from '@/components/ui/button.jsx';
-import { Input } from '@/components/ui/input.jsx';
-import { Separator } from '@/components/ui/separator.jsx';
+import { Button } from '@/components/ui/button/button.jsx';
+import { Input } from '@/components/ui/input/input.jsx';
+import { Separator } from '@/components/ui/layout/separator.jsx';
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from '@/components/ui/sheet.jsx';
-import { Skeleton } from '@/components/ui/skeleton.jsx';
+} from '@/components/ui/overlay/sheet.jsx';
+import { Skeleton } from '@/components/ui/feedback/skeleton.jsx';
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from '@/components/ui/tooltip.jsx';
+} from '@/components/ui/overlay/tooltip.jsx';
 const SIDEBAR_COOKIE_NAME = 'sidebar_state';
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
 const SIDEBAR_WIDTH = '16rem';

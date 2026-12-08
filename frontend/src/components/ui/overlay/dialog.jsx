@@ -2,7 +2,7 @@ import * as React from 'react';
 import { XIcon } from 'lucide-react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { cn } from '@/utils/cn.js';
-import { Button } from '@/components/ui/button.jsx';
+import { Button } from '@/components/ui/button/button.jsx';
 function Dialog({ ...props }) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />;
 }

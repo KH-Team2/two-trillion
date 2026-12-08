@@ -2,13 +2,13 @@ import * as React from 'react';
 import { Combobox as ComboboxPrimitive } from '@base-ui/react';
 import { CheckIcon, ChevronDownIcon, XIcon } from 'lucide-react';
 import { cn } from '@/utils/cn.js';
-import { Button } from '@/components/ui/button.jsx';
+import { Button } from '@/components/ui/button/button.jsx';
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
-} from '@/components/ui/input-group.jsx';
+} from '@/components/ui/input/input-group.jsx';
 const Combobox = ComboboxPrimitive.Root;
 function ComboboxValue({ ...props }) {
   return <ComboboxPrimitive.Value data-slot="combobox-value" {...props} />;

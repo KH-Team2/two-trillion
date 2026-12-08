@@ -1,9 +1,9 @@
 import * as React from 'react';
 import { cva } from 'class-variance-authority';
 import { cn } from '@/utils/cn.js';
-import { Button } from '@/components/ui/button.jsx';
-import { Input } from '@/components/ui/input.jsx';
-import { Textarea } from '@/components/ui/textarea.jsx';
+import { Button } from '@/components/ui/button/button.jsx';
+import { Input } from '@/components/ui/input/input.jsx';
+import { Textarea } from '@/components/ui/input/textarea.jsx';
 function InputGroup({ className, ...props }) {
   return (
     <div

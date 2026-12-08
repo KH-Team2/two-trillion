@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from 'lucide-react';
 import { cn } from '@/utils/cn.js';
-import { buttonVariants } from '@/components/ui/button.jsx';
+import { buttonVariants } from '@/components/ui/button/button.jsx';
 function Pagination({ className, ...props }) {
   return (
     <nav

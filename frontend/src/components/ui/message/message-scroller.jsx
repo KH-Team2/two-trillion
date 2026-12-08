@@ -7,7 +7,7 @@ import {
 } from '@shadcn/react/message-scroller';
 import { ArrowDownIcon } from 'lucide-react';
 import { cn } from '@/utils/cn.js';
-import { Button } from '@/components/ui/button.jsx';
+import { Button } from '@/components/ui/button/button.jsx';
 function MessageScrollerProvider(props) {
   return <MessageScrollerPrimitive.Provider {...props} />;
 }

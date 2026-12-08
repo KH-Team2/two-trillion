@@ -2,7 +2,7 @@ import * as React from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { cn } from '@/utils/cn.js';
-import { Button } from '@/components/ui/button.jsx';
+import { Button } from '@/components/ui/button/button.jsx';
 const CarouselContext = React.createContext(null);
 function useCarousel() {
   const context = React.useContext(CarouselContext);
