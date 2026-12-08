@@ -2,7 +2,7 @@
   {
     "FILE_ID": 1,
     "FILE_NAME": "gender-age-2024.xlsx",
-    "FILE_PATH": "src/data/statistics/gender-age-2024.xlsx",
+    "FILE_PATH": "database/statistics/gender-age-2024.xlsx",
     "FILE_KIND": "ORIGINAL",
     "ORIGIN_FILE_ID": null,
     "TAX_YEAR": 2024,
@@ -14,7 +14,7 @@
   {
     "FILE_ID": 2,
     "FILE_NAME": "gender-age-2024.csv",
-    "FILE_PATH": "src/data/statistics/gender-age-2024.csv",
+    "FILE_PATH": "database/statistics/gender-age-2024.csv",
     "FILE_KIND": "CLEANED",
     "ORIGIN_FILE_ID": 1,
     "TAX_YEAR": 2024,
@@ -25,7 +25,7 @@
   {
     "FILE_ID": 3,
     "FILE_NAME": "salary-2024.xlsx",
-    "FILE_PATH": "src/data/statistics/salary-2024.xlsx",
+    "FILE_PATH": "database/statistics/salary-2024.xlsx",
     "FILE_KIND": "ORIGINAL",
     "ORIGIN_FILE_ID": null,
     "TAX_YEAR": 2024,
@@ -37,7 +37,7 @@
   {
     "FILE_ID": 4,
     "FILE_NAME": "salary-2024.csv",
-    "FILE_PATH": "src/data/statistics/salary-2024.csv",
+    "FILE_PATH": "database/statistics/salary-2024.csv",
     "FILE_KIND": "CLEANED",
     "ORIGIN_FILE_ID": 3,
     "TAX_YEAR": 2024,

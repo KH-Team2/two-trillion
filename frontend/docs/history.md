@@ -2,6 +2,11 @@
 
 최신 작업이 맨 위에 오도록 기록한다.
 
+### [2026-12-08] 그룹 통계 원본 · 갱신 스크립트를 database/ 로 이동 (TT-244)
+- **작업 내용**: `src/data/statistics/` 원본 · 정제 파일 5개와 `scripts/refresh-group-stat.mjs` 를 `database/statistics` · `database/scripts` 로 옮김 · 화면이 읽는 `group-stat-2024.json` · `group-stat-metadata.json` 은 그대로 (`utils/group-model.js`) · `docs/PROJECT_STRUCTURE.md` 목록
+- **변경 사유**: 발표 후 개선 메모 7번 · PR #103 리뷰 (자세한 내용은 `database/docs/history.md`)
+- **검증 결과**: `npm test` 통과 · `vite build` 성공 (화면 코드 · import 변경 없음)
+
 ### [2026-12-03] 시뮬레이션 시작 전 저장된 소득과 마지막 계산 결과 비교 (TT-228 · F-04-01)
 - **작업 내용**:
   - `api/income-service.js`: `incomeDiffFromResult()` 추가 · 저장된 소득과 계산 결과의 총급여 · 기납부세액 · 국민연금 · 건강·고용보험(항목별 내역의 대상 금액) 비교 → 다른 항목 이름 목록

@@ -130,8 +130,6 @@
  │   │   └── nginx.conf                       # nginx 화면 서버 · /api · /ws 프록시 설정
  │   ├── public/
  │   │   └── favicon.svg                      # 파비콘
- │   ├── scripts/
- │   │   └── refresh-group-stat.mjs           # 그룹 통계 자료 갱신 스크립트
  │   ├── docs/                                # 기존 구현·검증·추출 관련 기록
  │   │   ├── history.md                       # 작업 이력 (최신이 맨 위)
  │   │   ├── API_INTEGRATION.md               # API 연동 참고
@@ -225,14 +223,9 @@
  │   │   │       └── TaxInputPage.jsx         # 연말정산 입력 페이지
  │   │   ├── config/
  │   │   │   └── consent-versions.js          # 동의 버전 설정
- │   │   ├── data/statistics/                 # 2024년 그룹 통계 정적 자료
- │   │   │   ├── gender-age-2024.csv
- │   │   │   ├── gender-age-2024.xlsx
+ │   │   ├── data/statistics/                 # 그룹 통계 화면용 2024년 스냅샷 (원본 · 갱신 스크립트는 database/)
  │   │   │   ├── group-stat-2024.json
- │   │   │   ├── group-stat-metadata.json
- │   │   │   ├── salary-2024.csv
- │   │   │   ├── salary-2024.xlsx
- │   │   │   └── stat-file.json
+ │   │   │   └── group-stat-metadata.json
  │   │   ├── hooks/
  │   │   │   └── use-mobile.js                # 모바일 화면 대응 훅
  │   │   ├── routes/
@@ -474,6 +467,9 @@
  │   ├── 01_schema.sql                        # 테이블 22개 · 제약조건 · 시퀀스 · 인덱스
  │   ├── 02_기준데이터.sql                     # 공제 · 세율 · 혜택 조건 등 기준값
  │   ├── 04_분류함수.sql                       # 가맹점명 정제 함수 FN_NORMALIZE_NAME
+ │   ├── statistics/                          # 그룹 통계 원본(국세청 xlsx) · 정제(csv) · 파일 목록(stat-file.json)
+ │   ├── scripts/
+ │   │   └── refresh-group-stat.mjs           # 원본 xlsx → 정제 csv · 화면 스냅샷 다시 만들기
  │   └── 계정_2_계산서버_권한.sql               # 계산 서버 계정 읽기 권한 (DB 관리자)
  │   # 03_데이터적재.sql · cp949/ 복사본은 크기 때문에 팀 노션 「DB 작업 파일 — Oracle 적재용 (v4.6)」 페이지의 DB_v4.6.zip에만 있음
  │

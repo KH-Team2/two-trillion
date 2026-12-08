@@ -24,6 +24,14 @@
 | 4 | `04_분류함수.sql` | 주인 | 가맹점명 정제 함수 `FN_NORMALIZE_NAME` (카드 내역 자동 분류용) |
 | 계정 2 | `계정_2_계산서버_권한.sql` | DB 관리자 | 계산 서버 계정에 기준값 3개 · 분류 목록 2개 읽기 권한 + 동의어 (02 다음) |
 
+## 그룹 통계 원본 · 갱신 스크립트
+
+- `statistics/`: 국세청 원본 2개(`gender-age-2024.xlsx` · `salary-2024.xlsx`) · 정제 csv 2개 · 파일 목록 `stat-file.json` (`STAT_FILE` 표와 같은 값 · 경로는 저장소 기준)
+- `scripts/refresh-group-stat.mjs`: 원본 xlsx → 정제 csv · `stat-file.json` · 화면이 쓰는 스냅샷 2개(`frontend/src/data/statistics/group-stat-2024.json` · `group-stat-metadata.json`)를 다시 만듦
+  - 실행: `frontend`에서 `npm install` 한 뒤 저장소 어디서든 `node database/scripts/refresh-group-stat.mjs` (xlsx 패키지는 frontend 것을 씀)
+  - DB 적재(`GROUP_STAT` · `STAT_FILE`)는 지금처럼 `02_기준데이터.sql` · 이 스크립트는 DB를 건드리지 않음
+- 12/08(TT-244) `frontend/src/data/statistics` · `frontend/scripts`에서 옮김 (PR #103 리뷰: 화면과 직접 관련 없는 데이터 검증 용도)
+
 ## 실행 순서
 
 새 DB에 처음부터 만들 때만 실행해요. SQL Developer에서 파일을 열고 F5(스크립트 실행)를 눌러요.

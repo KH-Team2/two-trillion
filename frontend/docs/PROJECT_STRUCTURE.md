@@ -26,7 +26,6 @@ hope-refund/
   package.json
   postcss.config.js
   public/favicon.svg
-  scripts/refresh-group-stat.mjs
   src/App.jsx
   src/api/account-service.js
   src/api/api-client.js
@@ -106,13 +105,8 @@ hope-refund/
   src/components/ui/toggle.jsx
   src/components/ui/tooltip.jsx
   src/config/consent-versions.js
-  src/data/statistics/gender-age-2024.csv
-  src/data/statistics/gender-age-2024.xlsx
   src/data/statistics/group-stat-2024.json
   src/data/statistics/group-stat-metadata.json
-  src/data/statistics/salary-2024.csv
-  src/data/statistics/salary-2024.xlsx
-  src/data/statistics/stat-file.json
   src/hooks/use-mobile.js
   src/main.jsx
   src/pages/admin/AdminPage.jsx

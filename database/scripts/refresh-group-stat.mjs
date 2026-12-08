@@ -1,10 +1,21 @@
 // Reproduce the 2024 GROUP_STAT snapshot from the two committed KOSIS XLSX originals.
-// Usage: node scripts/refresh-group-stat.mjs (run from repository root).
-import * as XLSX from 'xlsx';
+// Usage: node database/scripts/refresh-group-stat.mjs (어느 폴더에서 실행해도 됨 · frontend 에서 npm install 한 뒤)
+// [수정 12/08 · 이우진 · TT-244] frontend/scripts → database/scripts (PR #103 리뷰: 화면과 직접 관련 없는 데이터 검증 용도)
+//   원본(xlsx) · 정제(csv) · 파일 목록(stat-file.json) → database/statistics
+//   화면이 쓰는 스냅샷 2개(group-stat-2024.json · group-stat-metadata.json)는 그대로 frontend/src/data/statistics
+//   (그룹 통계 · 대시보드가 서버 응답이 없을 때 쓰는 값 · group-model.js)
+//   xlsx 패키지는 frontend 에 설치된 것을 씀 (database 에는 package.json 이 없어서)
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-const base = 'src/data/statistics',
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'),
+  XLSX = createRequire(path.join(root, 'frontend/package.json'))('xlsx'),
+  base = 'database/statistics', // 저장소 기준 경로 (stat-file.json 의 FILE_PATH 에도 이 값)
+  screenBase = 'frontend/src/data/statistics',
+  at = (relative) => path.join(root, relative),
   groups = [],
   files = [];
 const num = (v) => (v == null || v === '' || v === '-' ? 0 : Number(v));
@@ -13,7 +24,7 @@ for (const [kind, stem, fid, offset] of [
   ['SALARY', 'salary-2024', 3, 2],
 ]) {
   const rawPath = `${base}/${stem}.xlsx`,
-    book = XLSX.read(fs.readFileSync(rawPath), { type: 'buffer' }),
+    book = XLSX.read(fs.readFileSync(at(rawPath)), { type: 'buffer' }),
     raw = XLSX.utils.sheet_to_json(book.Sheets['데이터'], { header: 1, defval: '' });
   assert.equal(String(raw[0][offset]), '2024');
   assert.equal(raw[1][offset + 132], '결정세액');
@@ -30,7 +41,10 @@ for (const [kind, stem, fid, offset] of [
       SOURCE_NAME: source,
       DATA_ORIGIN: 'COLLECTED',
       BASE_DATE: '2026-10-28',
-      sha256: crypto.createHash('sha256').update(fs.readFileSync(rawPath)).digest('hex'),
+      sha256: crypto
+        .createHash('sha256')
+        .update(fs.readFileSync(at(rawPath)))
+        .digest('hex'),
     },
     {
       FILE_ID: fid + 1,
@@ -144,7 +158,7 @@ for (const [kind, stem, fid, offset] of [
         .map((row) => keys.map((k) => JSON.stringify(String(row[k] ?? ''))).join(','))
         .join('\n') +
       '\n';
-  fs.writeFileSync(`${base}/${stem}.csv`, csv);
+  fs.writeFileSync(at(`${base}/${stem}.csv`), csv);
 }
 assert.equal(groups.length, 28);
 // 검증용 원본 합계·모집단 설명은 DB 컬럼으로 내보내지 않고 별도 보관합니다.
@@ -163,7 +177,10 @@ for (const row of groups) {
     }
   }
 }
-fs.writeFileSync(`${base}/group-stat-2024.json`, JSON.stringify(groups, null, 2) + '\n');
-fs.writeFileSync(`${base}/group-stat-metadata.json`, JSON.stringify(metadata, null, 2) + '\n');
-fs.writeFileSync(`${base}/stat-file.json`, JSON.stringify(files, null, 2) + '\n');
+fs.writeFileSync(at(`${screenBase}/group-stat-2024.json`), JSON.stringify(groups, null, 2) + '\n');
+fs.writeFileSync(
+  at(`${screenBase}/group-stat-metadata.json`),
+  JSON.stringify(metadata, null, 2) + '\n',
+);
+fs.writeFileSync(at(`${base}/stat-file.json`), JSON.stringify(files, null, 2) + '\n');
 console.log('Reproduced 28 groups from 2024 originals; all averages use group PEOPLE_COUNT.');
