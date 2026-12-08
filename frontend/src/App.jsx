@@ -291,22 +291,27 @@ export default function App() {
     }
     setMobile(false);
   }, [routeLocation.pathname, routeLocation.hash]);
-  // 대시보드 · 통계 화면에 들어왔는데 서버 계산 결과가 화면에 없으면, DB에 저장된 최근 결과를 불러와요
+  // 대시보드 · 통계 화면에 들어오면 DB에 저장된 최근 결과를 불러와요
   // (다른 브라우저에서 계산했거나 브라우저 저장이 지워졌어도 결과가 보이게)
   // 계산한 적이 없거나(NOT_FOUND) 서버에 연결할 수 없으면 지금 화면을 그대로 둬요
+  // [수정 12/08 우진] 브라우저에 남은 결과가 있어도 DB 결과를 먼저 씀
+  // 이유: 예전엔 브라우저 결과가 있으면 DB를 묻지 않아서, 다른 곳에서 다시 계산했어도 예전 결과가 보였음
+  //   (다시 계산해야 맞춰졌음) · 같은 결과(predictionId)면 그대로 둬서 화면이 다시 그려지지 않게
   useEffect(() => {
     if (page !== 'dashboard' && page !== 'stats') return;
-    if (calcResult && calcResult.taxYear === data.taxYear) return;
     let ignore = false;
     fetchLatestCalculation(data.taxYear)
       .then((latest) => {
-        if (!ignore) setCalcResult(latest);
+        if (ignore || !latest) return;
+        setCalcResult((prev) =>
+          prev && prev.predictionId && prev.predictionId === latest.predictionId ? prev : latest,
+        );
       })
       .catch(() => {});
     return () => {
       ignore = true;
     };
-  }, [page, data.taxYear, calcResult]);
+  }, [page, data.taxYear]);
   // 대시보드 · 통계 화면에 들어오면 내가 속한 그룹의 국세통계 평균을 서버에서 불러와요 (F-06-02)
   // 계산은 입력 화면에서 하고 끝나면 대시보드로 넘어오므로, 화면이 바뀔 때 다시 불러오면 새 총급여가 반영돼요
   // 서버에 연결할 수 없으면 비워 두고, 화면은 통계 스냅샷에서 찾아 보여 줘요
