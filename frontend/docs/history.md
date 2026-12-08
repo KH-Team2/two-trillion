@@ -2,6 +2,36 @@
 
 최신 작업이 맨 위에 오도록 기록한다.
 
+### [2026-12-08] react-router-dom 적용 · 해시 주소(#dashboard) → 주소(/dashboard) (TT-248)
+- **작업 내용** (노션 「내 파트 라우터 전환 계획」 ① 라우터만 교체):
+  - `react-router-dom` 7.18.5 추가 · `main.jsx` 에서 `BrowserRouter` 로 감쌈
+  - `routes/useHashRouting.js` 삭제 → `routes/paths.js` (화면 이름 ↔ 주소: `home` ↔ `/` · `dashboard` ↔ `/dashboard` · 예전 해시 주소 변환)
+  - `App.jsx`: 지금 화면(`page`)을 상태 대신 주소(`useLocation`)에서 읽음 · `go()` 는 `navigate()` (화면 · 컴포넌트의 `go('…')` 는 그대로) · 로그인 만료 · 로그인 검사 이동도 주소로 (`replace` 라 뒤로 가기로 막힌 화면에 다시 오지 않음) · 예전 주소(`/#dashboard`)로 들어오면 새 주소로 · `/expenses` 는 예전처럼 정보 입력 · 홈 앵커(`#features` · `#how`)는 그대로
+  - 시뮬레이션 입력 새로고침 복구(12/03 고은)는 `/input` 주소로 확인 (예전 `#input` 도 같게)
+  - `tests/render-pages.mjs` 는 `MemoryRouter` 로 감쌈 · `tests/prototype-flows.mjs` 에 주소 변환 검사 · `README.md` · `AGENTS.md` · 루트 README 구조도
+- **변경 사유**: 발표 후 개선 메모 3번 · 강사님 12/03 「발표 끝나면 react-router-dom 적용」 (주소의 `#home`)
+- **검증 결과**: `npm test` 통과 · `vite build` 성공 · prettier 통과 · 브라우저(Playwright · 서버 없이)로 확인: 홈 → 로그인 → 뒤로 가기 · 비로그인 `/dashboard` → `/login` · 로그인 상태 `/login` → `/dashboard` · 사이드바 이동 · 뒤로 가기 · 예전 주소 `/#stats` → `/stats` · `/expenses` → `/input` · `/profile` 새로고침 유지 · 홈 `#how` 앵커 유지 · `vite preview` 에서 `/stats` 직접 열기 200
+- **남은 것**: 계획 ② (App.jsx 상태를 화면 · Context 로 나누기)는 팀과 주소 · 공용 상태 정한 뒤
+
+### [2026-12-08] globals.css 의 페이지 전용 스타일을 *.module.css 로 분리 (TT-247)
+- **작업 내용**:
+  - 한 컴포넌트에서만 쓰는 클래스의 규칙(미디어 쿼리 안 포함)을 `globals.css`에서 옮김 · 클래스 이름은 모듈 방식(camelCase)으로 · 다른 전역 클래스와 같이 쓰는 선택자는 `:global(...)`
+    - `components/expense/SimulationSpend.module.css`: `.spend-row` · `.spend-amount` · `.spend-delete` (리뷰 예시)
+    - `components/guide/TaxGuidePanel.module.css`: `.tax-guide` · `-title` · `-list` · `-item` · `-toggle` · `-name` · `-body` · `-notice` · `-status` (대시보드 `.dash-ai` 안 스크롤 규칙 포함)
+    - `pages/statistics/GroupStats.module.css`: `.comparison-bars` · `.comparison-bar` · `.bar-track` · `.stats-explanation`
+    - `components/common/DeductionDetails.module.css`: `.deduction-response-scroll` · `.deduction-response-table` · `.deduction-signed-track` · `.negative-amount`
+  - `globals.css` 329줄 → 각 모듈 · 4개 컴포넌트 `className` 을 `styles.이름` 으로 · `AGENTS.md` 규칙 한 줄
+  - 모듈 CSS 는 `main.jsx` 에서 `globals.css` 보다 먼저 읽혀서, `.card` 와 같은 칸(padding)을 덮어쓰는 `.tax-guide` 는 `:global(.card).taxGuide` 로 우선순위를 올림
+- **변경 사유**: 발표 후 개선 메모 10번 · PR #103 리뷰 「페이지 안에서만 쓰는 스타일(예: .spend-row)은 *.module.css 로」 · 여러 화면이 같이 쓰는 클래스(`.card` · `.upload-file` · `.dash-*` 등)는 그대로 둠
+- **검증 결과**: 옮기기 전 · 후 같은 화면(가상 소비 카드 · 절세 가이드(대시보드 칸 안 · 밖) · 그룹 통계 · 공제 상세 표(결과 이력 표 안 · 밖))을 브라우저에 띄워 요소 339개의 계산된 스타일 · 크기를 비교 → 폭 1280 · 700 · 360 모두 차이 0 · `npm test` 통과 · `vite build` 성공 · prettier 통과
+
+### [2026-12-08] components/ui 를 용도별 폴더로 묶기 (TT-246)
+- **작업 내용** (파일 위치 · import 경로만 · 컴포넌트 내용 변경 없음):
+  - shadcn/ui 기본 구성(한 폴더 60개) → `ui/button/`(4) · `ui/input/`(15 · input · input-group · input-otp · textarea · switch · select 등) · `ui/message/`(5 · message · message-scroller 등) · `ui/overlay/`(11) · `ui/navigation/`(5) · `ui/layout/`(11) · `ui/feedback/`(10)
+  - ui 끼리 · 화면에서 부르는 import 경로 수정 (16개 파일 · 스크립트로 일괄 변환 후 남은 옛 경로 0건 확인) · 루트 README 구조도 · `docs/PROJECT_STRUCTURE.md`
+- **변경 사유**: 발표 후 개선 메모 9번 · PR #103 리뷰 「ui/input/ · ui/message/ 처럼 용도 · 구성요소별 폴더」
+- **검증 결과**: `npm test` 통과 (전체 모듈 번들 128 포함) · `vite build` 성공 · 바꾼 파일 prettier 통과
+
 ### [2026-12-08] src/api 파일을 기능별 폴더로 나누기 (TT-245)
 - **작업 내용** (파일 위치 · import 경로만 · 코드 내용 변경 없음):
   - `api/common/`(api-client · http) · `member/`(account · member-api · qualification) · `tax/`(services · income · calculation · calculation-contract · erd-contract · benefit) · `expense/`(expense · card-upload) · `simulation/`(prediction) · `statistics/`(statistics) · `support/`(inquiry · faq · guide · consult · consult-socket) · `notification/`(notification · notification-stream) · `admin/`(admin-member · admin-prediction · tax-criteria · access-log) · 단위 테스트(`*.test.js`)는 대상 파일 옆
@@ -30,6 +60,12 @@
 - **작업 내용**: `TaxInfoForm.jsx` 6단계 노란 안내 · 「법정 자격 판정·계산은 아직 연결되지 않아 이 입력만으로 공제·감면을 확정하지 않습니다」 · 「시나리오 저장 컬럼이 없어」 → 계산할 때 회원정보에 저장되어 청년 혜택 자격 진단에 쓰임 · 무주택 세대주는 월세 · 주택청약 공제에도 반영 · 중소기업 감면은 신청 여부로 계산 · 입사일 · 군 복무 · 회사 규모는 시뮬레이션에서 바꿀 수 없음 (화면 문구만 · 동작 변경 없음)
 - **변경 사유**: 발표 후 개선 메모 13번 · 12/01 자격 정보 저장(`qualification-service.js`) 뒤로 서버가 이 값으로 진단 · 계산하는데 안내는 11월 초 문구 그대로였음
 - **검증 결과**: 근거 확인 · 계산 서버 `tax_calculator.py` (무주택 세대주 → 주택청약 · 월세 · `sme_reduction_yn` → 중소기업 감면) · `HttpCalcClient` (혜택 진단에 입사일 · 군 복무 · 회사 규모) · prettier 통과
+
+### [2026-12-08] 대시보드가 브라우저에 남은 예전 결과를 DB 결과보다 먼저 보여 주는 문제 (TT-237)
+- **작업 내용**:
+  - `App.jsx`: 대시보드 · 통계 화면에 들어오면 항상 DB 최신 결과(`fetchLatestCalculation`)를 불러와 씀 · 같은 결과(`predictionId`)면 그대로 둬서 다시 그리지 않음 · 계산한 적 없거나 연결이 안 되면 지금 화면 유지
+- **변경 사유**: 예전엔 브라우저에 결과가 있으면 DB를 묻지 않아서, 다른 브라우저 · 다른 PC에서 다시 계산했어도 예전 결과가 보였음 (다시 계산해야 맞춰졌음)
+- **검증 결과**: `npm test` 통과 · prettier 통과
 
 ### [2026-12-03] 시뮬레이션 시작 전 저장된 소득과 마지막 계산 결과 비교 (TT-228 · F-04-01)
 - **작업 내용**:
