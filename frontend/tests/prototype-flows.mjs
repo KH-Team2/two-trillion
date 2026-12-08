@@ -19,6 +19,7 @@ const sourceModules = {
   'dashboard-model': 'src/utils/dashboard-model.js',
   'group-model': 'src/utils/group-model.js',
   'erd-contract': 'src/api/tax/erd-contract.js',
+  paths: 'src/routes/paths.js', // [추가 12/08 · TT-248]
 };
 for (const [name, entry] of Object.entries(sourceModules)) {
   await build({
@@ -55,6 +56,17 @@ const {
 const { dashboardModel } = await import(pathToFileURL(path.join(dir, 'dashboard-model.mjs')).href);
 const { groupComparison } = await import(pathToFileURL(path.join(dir, 'group-model.mjs')).href);
 const dto = await import(pathToFileURL(path.join(dir, 'erd-contract.mjs')).href);
+const routes = await import(pathToFileURL(path.join(dir, 'paths.mjs')).href);
+
+// [추가 12/08 · TT-248] 화면 이름 ↔ 주소 (react-router-dom)
+assert.equal(routes.pageFromPath('/'), 'home');
+assert.equal(routes.pageFromPath('/dashboard/'), 'dashboard');
+assert.equal(routes.pathOf('home'), '/');
+assert.equal(routes.pathOf('stats'), '/stats');
+assert.equal(routes.legacyHashPath('/', '#dashboard'), '/dashboard'); // 예전 해시 주소
+assert.equal(routes.legacyHashPath('/', '#how'), null); // 홈 화면 앵커는 그대로
+assert.equal(routes.legacyHashPath('/input', '#x'), null);
+assert.equal(routes.legacyHashPath('/', ''), null);
 
 // 만 나이(한국 시각 기준)
 const now = Date.parse('2026-10-28T15:00:00Z');

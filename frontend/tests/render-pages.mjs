@@ -28,6 +28,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { initial } from '@/api/tax/services.js';
 import App from '@/App.jsx';
+import { MemoryRouter } from 'react-router-dom'; // [추가 12/08 · TT-248] App 은 주소로 화면을 고름
 import Auth from '@/pages/auth/AuthPage.jsx';
 import Dashboard from '@/pages/dashboard/Dashboard.jsx';
 import Input from '@/pages/tax/TaxInfoForm.jsx';
@@ -176,7 +177,12 @@ const cases = [
       chart={() => null}
     />,
   ],
-  ['home', <App />],
+  [
+    'home',
+    <MemoryRouter initialEntries={['/']}>
+      <App />
+    </MemoryRouter>,
+  ],
   ...['login', 'signup', 'reset'].map((page) => [page, <Auth {...base} page={page} />]),
   // [수정 11/23] 체험판 삭제: 체험용 계산 대시보드(dashboard-demo) 삭제 · 화면은 모두 서버 계산 결과(apiResult)로 그림
   ['dashboard-api', <Dashboard {...base} result={apiResult} chart={() => null} />],

@@ -1,6 +1,8 @@
 import { uploadTotals } from '@/api/expense/expense-service.js';
 import { migrateCalculationHistory } from '@/api/tax/calculation-contract.js';
-import { useHashRouting } from '@/routes/useHashRouting.js';
+// [수정 12/08 · 이우진 · TT-248] 해시 라우팅(useHashRouting) → react-router-dom (주소 /dashboard 등)
+import { useLocation, useNavigate } from 'react-router-dom';
+import { legacyHashPath, pageFromPath, pathOf } from '@/routes/paths.js';
 import React from 'react';
 import { useState, useEffect, useRef } from 'react';
 // [수정 12/03 고은] draftStore · reviveAmounts 추가 (새로고침해도 입력 · 시뮬레이션 유지)
@@ -76,7 +78,11 @@ function NeedResult({ title, children, action, onAction }) {
 //   - 브라우저에만 저장하던 문의 · 관리자 · 시나리오 저장(inquiryService · recordAccess · saved 등) 삭제
 export default function App() {
   // 페이지·입력·거래·세션 상태는 원본처럼 최상위에서 관리합니다.
-  const [page, setPage] = useState('home');
+  // [수정 12/08 · TT-248] 지금 화면(page)은 상태가 아니라 주소에서 읽음 (/dashboard → 'dashboard' · / → 'home')
+  // 이름을 routeLocation 으로: 아래 코드가 쓰는 브라우저 전역 location 과 헷갈리지 않게
+  const routeLocation = useLocation();
+  const navigate = useNavigate();
+  const page = pageFromPath(routeLocation.pathname);
   const [draftTaxYear, setDraftTaxYear] = useState(null);
   const [data, setData] = useState(initial);
   const [transactions, setTransactions] = useState([]);
@@ -129,8 +135,7 @@ export default function App() {
     // 로그인 토큰이 만료 · 무효(서버 401) → 로그인 화면으로 (api-client.js expireLogin)
     const expired = () => {
       setSession(null);
-      setPage('login');
-      location.hash = 'login';
+      navigate(pathOf('login')); // [수정 12/08 · TT-248] location.hash → 주소
       setToast('로그인이 만료되었어요. 다시 로그인해 주세요.');
     };
     window.addEventListener(AUTH_EXPIRED_EVENT, expired);
@@ -241,7 +246,9 @@ export default function App() {
     // [추가 12/03 고은] 시뮬레이션 입력 중 새로고침했으면 그대로 되살림
     // 이유: 새로고침하면 일반 입력으로 바뀌어, 모르고 계산하면 원래 정보를 덮어쓸 수 있었음
     // 위에서 초기화한 뒤에 덮어써야 해서 이 위치에 둠
-    const sim = session && location.hash === '#input' ? draftStore.load('sim', session.id) : null;
+    // [수정 12/08 · TT-248] 주소 /input (예전 #input 주소로 들어와도 같게)
+    const onInput = pageFromPath(location.pathname) === 'input' || location.hash === '#input';
+    const sim = session && onInput ? draftStore.load('sim', session.id) : null;
     if (sim) {
       setSimulation(reviveAmounts(sim.simulation));
       setCompareBase(reviveAmounts(sim.compareBase));
@@ -266,7 +273,24 @@ export default function App() {
     if (previousPage.current === 'input' && page !== 'input') draftStore.clear(session?.id);
     previousPage.current = page;
   }, [page]);
-  useHashRouting({ setPage, setMode, setFormSeed, setMobile });
+  // [수정 12/08 · TT-248] useHashRouting 이 하던 일 (주소가 바뀌면)
+  // - 예전 해시 주소(/#dashboard)로 들어오면 새 주소(/dashboard)로 바꿈 (즐겨찾기 · 공유한 주소)
+  // - /expenses 는 예전처럼 정보 입력(일반 모드)으로
+  // - 화면이 바뀌면 휴대폰 메뉴를 닫음
+  useEffect(() => {
+    const legacy = legacyHashPath(routeLocation.pathname, routeLocation.hash);
+    if (legacy) {
+      navigate(legacy, { replace: true });
+      return;
+    }
+    if (page === 'expenses') {
+      setMode('normal');
+      setFormSeed((s) => s + 1);
+      navigate(pathOf('input'), { replace: true });
+      return;
+    }
+    setMobile(false);
+  }, [routeLocation.pathname, routeLocation.hash]);
   // 대시보드 · 통계 화면에 들어왔는데 서버 계산 결과가 화면에 없으면, DB에 저장된 최근 결과를 불러와요
   // (다른 브라우저에서 계산했거나 브라우저 저장이 지워졌어도 결과가 보이게)
   // 계산한 적이 없거나(NOT_FOUND) 서버에 연결할 수 없으면 지금 화면을 그대로 둬요
@@ -307,14 +331,14 @@ export default function App() {
       return () => clearTimeout(t);
     }
   }, [toast]);
-  // 원본의 #dashboard 등 해시 주소를 그대로 사용합니다.
+  // [수정 12/08 · TT-248] 화면 이름으로 이동 (go('dashboard') → /dashboard) · 화면 · 컴포넌트는 지금처럼 go 를 씀
+  // 같은 화면이면 주소 기록을 더 쌓지 않음 (뒤로 가기를 두 번 눌러야 하는 것 방지)
   function go(p) {
     if (p === 'expenses') {
       normalInput();
       return;
     }
-    setPage(p);
-    location.hash = p;
+    if (pathOf(p) !== routeLocation.pathname) navigate(pathOf(p));
     setMobile(false);
     window.scrollTo(0, 0);
   }
@@ -494,10 +518,10 @@ export default function App() {
     : LOGIN_PAGES.includes(page)
       ? 'dashboard'
       : page;
+  // [수정 12/08 · TT-248] 주소도 보여 주는 화면으로 바꿈 · replace: 뒤로 가기로 막힌 화면에 다시 오지 않게
   useEffect(() => {
     if (shownPage === page) return;
-    setPage(shownPage);
-    location.hash = shownPage;
+    navigate(pathOf(shownPage), { replace: true });
   }, [shownPage, page]);
   const publicPage = PUBLIC_PAGES.includes(shownPage);
   return (

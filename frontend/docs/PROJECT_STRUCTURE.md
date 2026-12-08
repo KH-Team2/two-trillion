@@ -124,7 +124,7 @@ hope-refund/
   src/pages/tax/BenefitsPage.jsx
   src/pages/tax/TaxInfoForm.jsx
   src/pages/tax/TaxInputPage.jsx
-  src/routes/useHashRouting.js
+  src/routes/paths.js
   src/styles/globals.css
   src/utils/cn.js
   src/utils/dashboard-model.js

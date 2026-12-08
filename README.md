@@ -246,7 +246,7 @@
  │   │   ├── hooks/
  │   │   │   └── use-mobile.js                # 모바일 화면 대응 훅
  │   │   ├── routes/
- │   │   │   └── useHashRouting.js            # 기존 해시 라우팅
+ │   │   │   └── paths.js                     # 화면 이름 ↔ 주소 (react-router-dom · /dashboard 등 · 12/08 TT-248)
  │   │   ├── styles/
  │   │   │   ├── globals.css                  # 전역 스타일
  │   │   │   └── chatbot.css                  # 챗봇 FAQ 스타일

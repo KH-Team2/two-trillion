@@ -2,6 +2,17 @@
 
 최신 작업이 맨 위에 오도록 기록한다.
 
+### [2026-12-08] react-router-dom 적용 · 해시 주소(#dashboard) → 주소(/dashboard) (TT-248)
+- **작업 내용** (노션 「내 파트 라우터 전환 계획」 ① 라우터만 교체):
+  - `react-router-dom` 7.18.5 추가 · `main.jsx` 에서 `BrowserRouter` 로 감쌈
+  - `routes/useHashRouting.js` 삭제 → `routes/paths.js` (화면 이름 ↔ 주소: `home` ↔ `/` · `dashboard` ↔ `/dashboard` · 예전 해시 주소 변환)
+  - `App.jsx`: 지금 화면(`page`)을 상태 대신 주소(`useLocation`)에서 읽음 · `go()` 는 `navigate()` (화면 · 컴포넌트의 `go('…')` 는 그대로) · 로그인 만료 · 로그인 검사 이동도 주소로 (`replace` 라 뒤로 가기로 막힌 화면에 다시 오지 않음) · 예전 주소(`/#dashboard`)로 들어오면 새 주소로 · `/expenses` 는 예전처럼 정보 입력 · 홈 앵커(`#features` · `#how`)는 그대로
+  - 시뮬레이션 입력 새로고침 복구(12/03 고은)는 `/input` 주소로 확인 (예전 `#input` 도 같게)
+  - `tests/render-pages.mjs` 는 `MemoryRouter` 로 감쌈 · `tests/prototype-flows.mjs` 에 주소 변환 검사 · `README.md` · `AGENTS.md` · 루트 README 구조도
+- **변경 사유**: 발표 후 개선 메모 3번 · 강사님 12/03 「발표 끝나면 react-router-dom 적용」 (주소의 `#home`)
+- **검증 결과**: `npm test` 통과 · `vite build` 성공 · prettier 통과 · 브라우저(Playwright · 서버 없이)로 확인: 홈 → 로그인 → 뒤로 가기 · 비로그인 `/dashboard` → `/login` · 로그인 상태 `/login` → `/dashboard` · 사이드바 이동 · 뒤로 가기 · 예전 주소 `/#stats` → `/stats` · `/expenses` → `/input` · `/profile` 새로고침 유지 · 홈 `#how` 앵커 유지 · `vite preview` 에서 `/stats` 직접 열기 200
+- **남은 것**: 계획 ② (App.jsx 상태를 화면 · Context 로 나누기)는 팀과 주소 · 공용 상태 정한 뒤
+
 ### [2026-12-08] globals.css 의 페이지 전용 스타일을 *.module.css 로 분리 (TT-247)
 - **작업 내용**:
   - 한 컴포넌트에서만 쓰는 클래스의 규칙(미디어 쿼리 안 포함)을 `globals.css`에서 옮김 · 클래스 이름은 모듈 방식(camelCase)으로 · 다른 전역 클래스와 같이 쓰는 선택자는 `:global(...)`
