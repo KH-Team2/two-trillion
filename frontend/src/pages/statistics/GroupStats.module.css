@@ -1,0 +1,77 @@
+/* [추가 12/08 · 이우진 · TT-247] globals.css 에서 옮김 · 그룹 통계 화면 전용 */
+.comparisonBars {
+  height: 350px;
+  display: flex;
+  gap: 18px;
+  align-items: stretch;
+  margin-top: 28px;
+}
+.comparisonBar {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+  gap: 10px;
+}
+.comparisonBar strong {
+  font-size: var(--fs-small);
+  white-space: nowrap;
+}
+.barTrack {
+  height: 180px;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-bottom: 1px solid #e0e6f0;
+}
+.barTrack > div {
+  width: 60%;
+  border-radius: 8px 8px 0 0;
+  max-width: 70px;
+}
+.comparisonBar b {
+  font-size: var(--fs-small);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.comparisonBar small {
+  font-size: var(--fs-caption);
+  color: #7b879b;
+  line-height: 1.6;
+}
+.statsExplanation {
+  margin-top: 24px;
+}
+.statsExplanation p {
+  line-height: 1.9;
+  color: #637087;
+  font-size: var(--fs-small);
+}
+@media (max-width: 600px) {
+  .comparisonBars {
+    gap: 9px;
+  }
+  .comparisonBar strong {
+    font-size: var(--fs-caption);
+  }
+}
+@media (max-width: 380px) {
+  .comparisonBar strong {
+    font-size: var(--fs-caption);
+  }
+}
+/* 24) 그룹 통계 · 아래 설명 카드 「서로 다른 두 집단입니다」 문단이 붙어 있어 읽기 어려움 (고은님 요청 · 폭 1350 기준)
+       - 왜: 문단(소제목) 사이 간격이 0 이라 9개 문단이 한 덩어리로 보이고, 「나의 예상 결과 보기」 버튼이 마지막 줄에 붙어 있음
+       - 문단 사이 12px · 제목 아래 14px · 버튼 위 22px */
+.statsExplanation > h3 {
+  margin-bottom: 14px;
+}
+.statsExplanation > p + p {
+  margin-top: 12px;
+}
+.statsExplanation > :global(.btn) {
+  margin-top: 22px;
+}

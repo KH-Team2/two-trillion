@@ -1,0 +1,142 @@
+/* [추가 12/08 · 이우진 · TT-247] globals.css 에서 옮김 · 맞춤 절세 가이드 카드 전용 (대시보드 · 시뮬레이션 공통 · 바깥 칸 .dash-ai 는 전역 클래스) */
+/* 기존 card, chat-title, iconbox, tag 재사용 */
+/* [12/08] :global(.card) 를 붙여 .card 의 padding 보다 우선 (모듈 CSS 는 globals.css 보다 먼저 읽혀서 같은 우선순위면 .card 가 이김) */
+:global(.card).taxGuide {
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+}
+.taxGuideTitle {
+  flex: 1;
+  min-width: 0;
+}
+.taxGuideTitle p {
+  margin: 0;
+  color: #8290a6;
+  font-size: var(--fs-caption);
+  line-height: 1.7;
+}
+.taxGuide :global(.chat-title) :global(.tag) {
+  font-size: var(--fs-caption);
+  white-space: nowrap;
+}
+.taxGuideList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+.taxGuideItem {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.taxGuideToggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  padding: 13px 11px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+.taxGuideToggle:hover,
+.taxGuideToggle[aria-expanded='true'] {
+  background: #f4f8ff;
+}
+.taxGuideName {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+.taxGuideName strong {
+  font-size: var(--fs-small);
+  color: #17345d;
+}
+.taxGuideName :global(.tag) {
+  font-size: var(--fs-caption);
+}
+.taxGuideToggle > svg {
+  flex-shrink: 0;
+  color: #8290a6;
+  transition: transform 0.2s;
+}
+.taxGuideToggle > svg:global(.is-open) {
+  transform: rotate(180deg);
+}
+.taxGuideBody {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 16px 14px;
+  border-top: 1px solid var(--line);
+}
+.taxGuideBody h4 {
+  margin: 0 0 8px;
+  color: #273f61;
+  font-size: var(--fs-small);
+}
+.taxGuideBody p {
+  margin: 0;
+  color: #63728a;
+  font-size: var(--fs-small);
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+.taxGuideNotice {
+  display: flex;
+  gap: 7px;
+  margin: 0;
+  padding: 14px;
+  border-top: 1px solid var(--line);
+  color: #8290a6;
+  font-size: var(--fs-caption);
+  line-height: 1.7;
+}
+.taxGuideNotice svg {
+  flex-shrink: 0;
+}
+.taxGuideStatus {
+  padding: 20px 16px;
+  color: #63728a;
+  font-size: var(--fs-small);
+}
+.taxGuideStatus button {
+  margin-top: 10px;
+  color: var(--blue);
+  cursor: pointer;
+}
+/* [수정 11/30] 절세 가이드 전용 스크롤 (대시보드 · 시뮬레이션 공통)
+   - 가이드 카드(.tax-guide)가 오른쪽 칸 높이(max-height) 안에 들어가도록 줄어들 수 있게 함 (min-height: 0)
+   - 제목 · 안내 문구는 줄어들지 않게 고정 (flex-shrink: 0)
+   - 추천 목록만 남은 높이에 맞춰 줄어들고, 넘치는 부분은 목록 안에서 스크롤 (본문 스크롤과 따로 움직임) */
+:global(.dash-ai) > .taxGuide {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+:global(.dash-ai) > .taxGuide > * {
+  flex-shrink: 0;
+}
+:global(.dash-ai) > .taxGuide > .taxGuideList {
+  flex-shrink: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain; /* 목록 끝까지 스크롤해도 본문까지 같이 스크롤되지 않게 */
+  scrollbar-width: thin;
+}
+/* 추천 항목 하나하나는 찌그러지지 않게 고정 → 넘치면 목록에 스크롤이 생김
+   (이게 없으면 항목들이 납작하게 눌려서 스크롤 대신 내용이 잘림) */
+:global(.dash-ai) > .taxGuide > .taxGuideList > * {
+  flex-shrink: 0;
+}
+/*    keep-all 로 생긴 넘침 막기: 띄어쓰기 없는 긴 이름이 좁은 칸보다 길면 그때만 끊음
+      (예: 절세 가이드 「주택청약종합저축」 115px > 칸 109px · 폭 1024~1440 에서 확인) */
+.taxGuideName {
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,32 @@
+/* [추가 12/08 · 이우진 · TT-247] globals.css 에서 옮김 · 시뮬레이션 가상 소비 카드 전용 (PR #103 리뷰: 페이지 전용 스타일은 *.module.css) */
+/* [추가 12/03 고은] 시뮬레이션 가상 소비 금액 칸 · 위에 제목이 없어서 「원」을 세로 가운데에 둠 */
+.spendAmount input {
+  width: 100%;
+}
+.spendAmount :global(.input-unit) {
+  top: 50%;
+  transform: translateY(-50%);
+}
+/* [추가 12/03 고은] 시뮬레이션 가상 항목 카드 · 두 칸씩 두 줄
+   첫 줄: 소비 유형 · 결제수단 / 둘째 줄: 금액 · 삭제 버튼(오른쪽)
+   minmax(0, 1fr): 두 칸을 같은 폭으로 (칸이 카드 밖으로 넘치지 않게) */
+.spendRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 30px;
+  align-items: center;
+}
+.spendRow :global(.field) {
+  margin: 0;
+}
+/* justify-self: end → 자기 칸의 오른쪽 끝 · align-self: end → 아래쪽 */
+:global(.upload-file) .spendDelete {
+  justify-self: end;
+  align-self: end;
+}
+/* 좁은 화면(휴대폰)에서는 한 줄에 한 칸씩 */
+@media (max-width: 760px) {
+  .spendRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

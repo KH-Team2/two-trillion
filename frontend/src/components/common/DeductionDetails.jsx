@@ -1,5 +1,7 @@
 import React from 'react';
 import { deductionPresentation, cardDeductionTotal } from '@/api/tax/calculation-contract.js';
+// [추가 12/08 · 이우진 · TT-247] 이 화면에서만 쓰는 스타일 (globals.css 에서 옮김)
+import styles from './DeductionDetails.module.css';
 const money = (n) => n.toLocaleString('ko-KR');
 
 function mergeCardLimitRows(details) {
@@ -63,9 +65,9 @@ export default function DeductionDetails({ details = [] }) {
       {details.length === 0 ? (
         <p className="empty">제공된 항목별 공제 내역이 없습니다.</p>
       ) : (
-        <div className="dash-table-scroll deduction-response-scroll">
+        <div className={`dash-table-scroll ${styles.deductionResponseScroll}`}>
           {/* [수정 12/03 이우진 · TT-225] 칸마다 data-label(칸 이름) 추가 · 이유: 폭 600 이하에서 표 한 줄을 카드 한 장으로 보여 줄 때 칸 이름을 CSS 가 붙임 (globals.css 20번) */}
-          <table className="dash-card-table deduction-response-table">
+          <table className={`dash-card-table ${styles.deductionResponseTable}`}>
             <caption className="sr-only">지출 집계와 별도로 제공되는 공제·감면 계산 상세</caption>
             <thead>
               <tr>
@@ -95,14 +97,14 @@ export default function DeductionDetails({ details = [] }) {
                       {item.isMergedCardLimit ? '—' : `${money(item.baseAmount)}원`}
                     </td>
                     <td data-label="적용 공제액">
-                      <b className={negative ? 'negative-amount' : ''}>
+                      <b className={negative ? styles.negativeAmount : ''}>
                         {`${money(item.deductionAmount)}원`}
                       </b>
                       {negative && (
                         <small className="block-note">카드 공제한도 적용에 따른 조정액</small>
                       )}
                       <div
-                        className="deduction-signed-track"
+                        className={styles.deductionSignedTrack}
                         role="img"
                         aria-label={`${displayName} 공제액 ${money(item.deductionAmount)}원`}
                       >

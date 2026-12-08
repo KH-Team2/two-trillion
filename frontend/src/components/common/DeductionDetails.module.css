@@ -1,0 +1,66 @@
+/* [추가 12/08 · 이우진 · TT-247] globals.css 에서 옮김 · 공제·감면 상세 표 전용 (바깥 표 .history-table · .dash-table-scroll 은 전역 클래스) */
+:global(.history-table) .deductionResponseTable th:first-child {
+  min-width: 84px;
+}
+/* 음수 한도 조정액은 중앙 0선의 왼쪽에 표시합니다. */
+.negativeAmount {
+  color: #bf3e48;
+}
+.deductionSignedTrack {
+  position: relative;
+  height: 12px;
+  margin: 12px 0;
+  background: #edf1f8;
+  border-radius: 4px;
+}
+.deductionSignedTrack::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  background: #728098;
+}
+.deductionSignedTrack span {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-radius: 3px;
+}
+/* 계산 상세는 한 번 펼치는 표로 표시하고, 기존 소비 유형 표의 스타일을 공유합니다. */
+.deductionResponseScroll {
+  overflow-x: auto;
+}
+.deductionResponseTable {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-size: var(--fs-small);
+}
+.deductionResponseTable th,
+.deductionResponseTable td {
+  padding: 10px 9px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid #edf1f7;
+  line-height: 1.7;
+}
+.deductionResponseTable thead,
+.deductionResponseTable tfoot {
+  background: #f6f9fd;
+}
+.deductionResponseTable td:last-child {
+  min-width: 150px;
+  overflow-wrap: anywhere;
+}
+.deductionResponseTable .deductionSignedTrack {
+  min-width: 85px;
+  height: 7px;
+  margin: 8px 0 2px;
+}
+@media (max-width: 600px) {
+  :global(.dash-table-scroll) > :global(.dash-card-table) .deductionSignedTrack {
+    min-width: 0;
+  }
+}

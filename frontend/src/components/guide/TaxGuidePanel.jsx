@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Sparkles, ChevronDown, House, PiggyBank, Wallet, Info } from 'lucide-react';
 import { fetchTaxGuides } from '@/api/support/guide-service.js';
+// [추가 12/08 · 이우진 · TT-247] 이 화면에서만 쓰는 스타일 (globals.css 에서 옮김)
+import styles from './TaxGuidePanel.module.css';
 
 // 추천 조건은 Spring Boot가 판단하며,
 // 프론트엔드는 해당 조건을 설명하는 문구만 표시
@@ -75,14 +77,14 @@ export default function TaxGuidePanel({ predictionId }) {
   }
 
   return (
-    <section className="card tax-guide">
+    <section className={`card ${styles.taxGuide}`}>
       {/* 기존 챗봇의 제목 스타일 재사용 */}
       <div className="chat-title">
         <span className="iconbox">
           <Sparkles size={20} />
         </span>
 
-        <div className="tax-guide-title">
+        <div className={styles.taxGuideTitle}>
           {/* [수정 12/03 이우진 · TT-225] 「맞춤」 삭제 (멘토링 의견 · 동석님 요청) */}
           <h3>절세 가이드</h3>
           <p>입력하신 정보를 바탕으로 확인할 항목을 안내합니다.</p>
@@ -92,13 +94,13 @@ export default function TaxGuidePanel({ predictionId }) {
       </div>
 
       {loading && (
-        <p className="tax-guide-status" role="status">
+        <p className={styles.taxGuideStatus} role="status">
           절세 가이드를 불러오는 중입니다...
         </p>
       )}
 
       {error && (
-        <div className="tax-guide-status" role="alert">
+        <div className={styles.taxGuideStatus} role="alert">
           <p>{error}</p>
           <button type="button" onClick={() => setRetry((value) => value + 1)}>
             다시 시도
@@ -108,17 +110,17 @@ export default function TaxGuidePanel({ predictionId }) {
 
       {!loading && !error && (
         <>
-          <div className="tax-guide-list">
+          <div className={styles.taxGuideList}>
             {items.map((item) => {
               const info = GUIDE_INFO[item.code];
               const Icon = info?.icon ?? Sparkles;
               const isOpen = opened === item.code;
 
               return (
-                <article className="tax-guide-item" key={item.code}>
+                <article className={styles.taxGuideItem} key={item.code}>
                   <button
                     type="button"
-                    className="tax-guide-toggle"
+                    className={styles.taxGuideToggle}
                     aria-expanded={isOpen}
                     onClick={() => setOpened(isOpen ? null : item.code)}
                   >
@@ -126,7 +128,7 @@ export default function TaxGuidePanel({ predictionId }) {
                       <Icon size={18} />
                     </span>
 
-                    <span className="tax-guide-name">
+                    <span className={styles.taxGuideName}>
                       <strong>{item.name}</strong>
                       <small className="tag">{info?.type}</small>
                     </span>
@@ -135,7 +137,7 @@ export default function TaxGuidePanel({ predictionId }) {
                   </button>
 
                   {isOpen && (
-                    <div className="tax-guide-body">
+                    <div className={styles.taxGuideBody}>
                       <div>
                         <h4>왜 추천하나요?</h4>
                         <p>{info?.reason}</p>
@@ -162,7 +164,7 @@ export default function TaxGuidePanel({ predictionId }) {
             })}
           </div>
 
-          <p className="tax-guide-notice">
+          <p className={styles.taxGuideNotice}>
             <Info size={14} />
             실제 공제 여부와 절세 효과는 귀속 연도, 개인별 요건 및 납입 내역에 따라 달라질 수
             있습니다.

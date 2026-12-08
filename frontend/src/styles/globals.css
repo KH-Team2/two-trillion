@@ -1691,9 +1691,6 @@ footer > span:last-child {
 .history-table > tbody > tr > td {
   overflow-wrap: anywhere;
 }
-.history-table .deduction-response-table th:first-child {
-  min-width: 84px;
-}
 table {
   width: 100%;
   border-collapse: collapse;
@@ -3705,57 +3702,6 @@ button:disabled {
   color: #7b879b;
   margin-top: 5px;
 }
-.comparison-bars {
-  height: 350px;
-  display: flex;
-  gap: 18px;
-  align-items: stretch;
-  margin-top: 28px;
-}
-.comparison-bar {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  text-align: center;
-  gap: 10px;
-}
-.comparison-bar strong {
-  font-size: var(--fs-small);
-  white-space: nowrap;
-}
-.bar-track {
-  height: 180px;
-  width: 100%;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  border-bottom: 1px solid #e0e6f0;
-}
-.bar-track > div {
-  width: 60%;
-  border-radius: 8px 8px 0 0;
-  max-width: 70px;
-}
-.comparison-bar b {
-  font-size: var(--fs-small);
-  line-height: 1.7;
-  overflow-wrap: anywhere;
-}
-.comparison-bar small {
-  font-size: var(--fs-caption);
-  color: #7b879b;
-  line-height: 1.6;
-}
-.stats-explanation {
-  margin-top: 24px;
-}
-.stats-explanation p {
-  line-height: 1.9;
-  color: #637087;
-  font-size: var(--fs-small);
-}
 .transaction-examples table {
   min-width: 780px;
 }
@@ -3778,76 +3724,12 @@ button:disabled {
     padding: 11px 9px;
     font-size: var(--fs-small);
   }
-  .comparison-bars {
-    gap: 9px;
-  }
-  .comparison-bar strong {
-    font-size: var(--fs-caption);
-  }
   .auth-card {
     padding: 24px !important;
   }
   .upload-file {
     padding: 12px;
   }
-}
-/* 음수 한도 조정액은 중앙 0선의 왼쪽에 표시합니다. */
-.negative-amount {
-  color: #bf3e48;
-}
-.deduction-signed-track {
-  position: relative;
-  height: 12px;
-  margin: 12px 0;
-  background: #edf1f8;
-  border-radius: 4px;
-}
-.deduction-signed-track::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: -3px;
-  bottom: -3px;
-  width: 1px;
-  background: #728098;
-}
-.deduction-signed-track span {
-  position: absolute;
-  top: 0;
-  height: 100%;
-  border-radius: 3px;
-}
-
-/* 계산 상세는 한 번 펼치는 표로 표시하고, 기존 소비 유형 표의 스타일을 공유합니다. */
-.deduction-response-scroll {
-  overflow-x: auto;
-}
-.deduction-response-table {
-  width: 100%;
-  min-width: 640px;
-  border-collapse: collapse;
-  font-size: var(--fs-small);
-}
-.deduction-response-table th,
-.deduction-response-table td {
-  padding: 10px 9px;
-  text-align: left;
-  vertical-align: top;
-  border-bottom: 1px solid #edf1f7;
-  line-height: 1.7;
-}
-.deduction-response-table thead,
-.deduction-response-table tfoot {
-  background: #f6f9fd;
-}
-.deduction-response-table td:last-child {
-  min-width: 150px;
-  overflow-wrap: anywhere;
-}
-.deduction-response-table .deduction-signed-track {
-  min-width: 85px;
-  height: 7px;
-  margin: 8px 0 2px;
 }
 
 /* 환급 · 추가 납부 금액 색 (settlementTone) · 표기 글자와 함께 씀 */
@@ -3879,137 +3761,6 @@ button:disabled {
 .dash-ai:empty {
   display: none;
 }
-
-/* 기존 card, chat-title, iconbox, tag 재사용 */
-.tax-guide {
-  padding: 0;
-  margin: 0;
-  overflow: hidden;
-}
-
-.tax-guide-title {
-  flex: 1;
-  min-width: 0;
-}
-
-.tax-guide-title p {
-  margin: 0;
-  color: #8290a6;
-  font-size: var(--fs-caption);
-  line-height: 1.7;
-}
-
-.tax-guide .chat-title .tag {
-  font-size: var(--fs-caption);
-  white-space: nowrap;
-}
-
-.tax-guide-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-}
-
-.tax-guide-item {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-.tax-guide-toggle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  border: 0;
-  padding: 13px 11px;
-  background: #fff;
-  text-align: left;
-  cursor: pointer;
-}
-
-.tax-guide-toggle:hover,
-.tax-guide-toggle[aria-expanded='true'] {
-  background: #f4f8ff;
-}
-
-.tax-guide-name {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 5px;
-}
-
-.tax-guide-name strong {
-  font-size: var(--fs-small);
-  color: #17345d;
-}
-
-.tax-guide-name .tag {
-  font-size: var(--fs-caption);
-}
-
-.tax-guide-toggle > svg {
-  flex-shrink: 0;
-  color: #8290a6;
-  transition: transform 0.2s;
-}
-
-.tax-guide-toggle > svg.is-open {
-  transform: rotate(180deg);
-}
-
-.tax-guide-body {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 16px 14px;
-  border-top: 1px solid var(--line);
-}
-
-.tax-guide-body h4 {
-  margin: 0 0 8px;
-  color: #273f61;
-  font-size: var(--fs-small);
-}
-
-.tax-guide-body p {
-  margin: 0;
-  color: #63728a;
-  font-size: var(--fs-small);
-  line-height: 1.85;
-  overflow-wrap: anywhere;
-}
-
-.tax-guide-notice {
-  display: flex;
-  gap: 7px;
-  margin: 0;
-  padding: 14px;
-  border-top: 1px solid var(--line);
-  color: #8290a6;
-  font-size: var(--fs-caption);
-  line-height: 1.7;
-}
-
-.tax-guide-notice svg {
-  flex-shrink: 0;
-}
-
-.tax-guide-status {
-  padding: 20px 16px;
-  color: #63728a;
-  font-size: var(--fs-small);
-}
-
-.tax-guide-status button {
-  margin-top: 10px;
-  color: var(--blue);
-  cursor: pointer;
-}
 /* 시뮬레이션 결과의 오른쪽 맞춤 절세 가이드 */
 .simulation-guide-grid > .dash-ai {
   min-width: 0;
@@ -4019,30 +3770,6 @@ button:disabled {
   max-height: calc(100dvh - 110px);
   display: flex;
   flex-direction: column;
-}
-/* [수정 11/30] 절세 가이드 전용 스크롤 (대시보드 · 시뮬레이션 공통)
-   - 가이드 카드(.tax-guide)가 오른쪽 칸 높이(max-height) 안에 들어가도록 줄어들 수 있게 함 (min-height: 0)
-   - 제목 · 안내 문구는 줄어들지 않게 고정 (flex-shrink: 0)
-   - 추천 목록만 남은 높이에 맞춰 줄어들고, 넘치는 부분은 목록 안에서 스크롤 (본문 스크롤과 따로 움직임) */
-.dash-ai > .tax-guide {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-.dash-ai > .tax-guide > * {
-  flex-shrink: 0;
-}
-.dash-ai > .tax-guide > .tax-guide-list {
-  flex-shrink: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain; /* 목록 끝까지 스크롤해도 본문까지 같이 스크롤되지 않게 */
-  scrollbar-width: thin;
-}
-/* 추천 항목 하나하나는 찌그러지지 않게 고정 → 넘치면 목록에 스크롤이 생김
-   (이게 없으면 항목들이 납작하게 눌려서 스크롤 대신 내용이 잘림) */
-.dash-ai > .tax-guide > .tax-guide-list > * {
-  flex-shrink: 0;
 }
 
 @media (max-width: 1000px) {
@@ -4066,11 +3793,6 @@ button:disabled {
 body {
   word-break: keep-all;
   overflow-wrap: break-word;
-}
-/*    keep-all 로 생긴 넘침 막기: 띄어쓰기 없는 긴 이름이 좁은 칸보다 길면 그때만 끊음
-      (예: 절세 가이드 「주택청약종합저축」 115px > 칸 109px · 폭 1024~1440 에서 확인) */
-.tax-guide-name {
-  overflow-wrap: anywhere;
 }
 
 /* 2) 공통 · 마지막 줄에 한 단어만 남는 것 줄이기
@@ -4186,9 +3908,6 @@ th,
 @media (max-width: 380px) {
   .profile-hero {
     flex-wrap: wrap;
-  }
-  .comparison-bar strong {
-    font-size: var(--fs-caption);
   }
 }
 
@@ -4359,9 +4078,6 @@ th,
     font-size: 12px;
     color: #8794a6;
   }
-  .dash-table-scroll > .dash-card-table .deduction-signed-track {
-    min-width: 0;
-  }
 }
 
 /* 21) 시뮬레이션 비교 · 결과 이력 표 · 표가 좁으면 「이름」 칸이 줄어 글자가 세로로 쌓임 (폭 360: 9px · 폭 1024: 78px)
@@ -4446,19 +4162,6 @@ th,
   white-space: nowrap;
 }
 
-/* 24) 그룹 통계 · 아래 설명 카드 「서로 다른 두 집단입니다」 문단이 붙어 있어 읽기 어려움 (고은님 요청 · 폭 1350 기준)
-       - 왜: 문단(소제목) 사이 간격이 0 이라 9개 문단이 한 덩어리로 보이고, 「나의 예상 결과 보기」 버튼이 마지막 줄에 붙어 있음
-       - 문단 사이 12px · 제목 아래 14px · 버튼 위 22px */
-.stats-explanation > h3 {
-  margin-bottom: 14px;
-}
-.stats-explanation > p + p {
-  margin-top: 12px;
-}
-.stats-explanation > .btn {
-  margin-top: 22px;
-}
-
 /* [추가 12/03 고은] 정보 입력의 읽기 전용 · 선택 불가 칸은 회색 바탕 (INC-05)
    이유: 고칠 수 있는 칸과 똑같이 흰색이라 구분이 안 됐음
    [readonly] · :disabled : 읽기 전용 / 사용 불가 상태인 칸만 고르는 선택자
@@ -4469,37 +4172,4 @@ th,
   background: #eef1f6 !important;
   color: #5b6678;
   cursor: not-allowed;
-}
-
-/* [추가 12/03 고은] 시뮬레이션 가상 소비 금액 칸 · 위에 제목이 없어서 「원」을 세로 가운데에 둠 */
-.spend-amount input {
-  width: 100%;
-}
-.spend-amount .input-unit {
-  top: 50%;
-  transform: translateY(-50%);
-}
-
-/* [추가 12/03 고은] 시뮬레이션 가상 항목 카드 · 두 칸씩 두 줄
-   첫 줄: 소비 유형 · 결제수단 / 둘째 줄: 금액 · 삭제 버튼(오른쪽)
-   minmax(0, 1fr): 두 칸을 같은 폭으로 (칸이 카드 밖으로 넘치지 않게) */
-.spend-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 30px;
-  align-items: center;
-}
-.spend-row .field {
-  margin: 0;
-}
-/* justify-self: end → 자기 칸의 오른쪽 끝 · align-self: end → 아래쪽 */
-.upload-file .spend-delete {
-  justify-self: end;
-  align-self: end;
-}
-/* 좁은 화면(휴대폰)에서는 한 줄에 한 칸씩 */
-@media (max-width: 760px) {
-  .spend-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }

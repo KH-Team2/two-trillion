@@ -2,6 +2,8 @@
 // TaxInfoForm 안에 있던 코드를 옮기고, 지출 파일 카드와 같은 모양(카드 · 선택 삭제)으로 바꿨어요.
 // 이유: 선택 상태 등 이 영역에서만 쓰는 값이 생겨서, 파일을 나누는 편이 읽기 쉬움
 import React, { useState } from 'react';
+// [추가 12/08 · 이우진 · TT-247] 이 화면에서만 쓰는 스타일 (globals.css 에서 옮김)
+import styles from './SimulationSpend.module.css';
 
 // [서버에 보내는 코드, 화면 이름]
 const CATEGORY_OPTIONS = [
@@ -112,7 +114,7 @@ export function SimulationSpend({ rows, onChange, notify }) {
                 togglePick(i);
               }}
             >
-              <div className="spend-row">
+              <div className={styles.spendRow}>
                 <select
                   aria-label={`가상 소비 유형 ${i + 1}`}
                   value={row.category}
@@ -136,7 +138,7 @@ export function SimulationSpend({ rows, onChange, notify }) {
                   ))}
                 </select>
                 {/* 「원」 단위를 흐리게 보이려고 감쌈 (다른 금액 칸과 같은 모양) */}
-                <div className="field spend-amount">
+                <div className={`field ${styles.spendAmount}`}>
                   <input
                     aria-label={`가상 추가 금액 ${i + 1}`}
                     // number 칸은 쉼표를 표시할 수 없어서 text · 휴대폰에서는 숫자 키패드
@@ -162,7 +164,7 @@ export function SimulationSpend({ rows, onChange, notify }) {
                 </div>
                 <button
                   type="button"
-                  className="text-btn danger spend-delete"
+                  className={`text-btn danger ${styles.spendDelete}`}
                   onClick={() => removeOne(i)}
                 >
                   가상 항목 삭제

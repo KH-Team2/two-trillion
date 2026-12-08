@@ -2,6 +2,18 @@
 
 최신 작업이 맨 위에 오도록 기록한다.
 
+### [2026-12-08] globals.css 의 페이지 전용 스타일을 *.module.css 로 분리 (TT-247)
+- **작업 내용**:
+  - 한 컴포넌트에서만 쓰는 클래스의 규칙(미디어 쿼리 안 포함)을 `globals.css`에서 옮김 · 클래스 이름은 모듈 방식(camelCase)으로 · 다른 전역 클래스와 같이 쓰는 선택자는 `:global(...)`
+    - `components/expense/SimulationSpend.module.css`: `.spend-row` · `.spend-amount` · `.spend-delete` (리뷰 예시)
+    - `components/guide/TaxGuidePanel.module.css`: `.tax-guide` · `-title` · `-list` · `-item` · `-toggle` · `-name` · `-body` · `-notice` · `-status` (대시보드 `.dash-ai` 안 스크롤 규칙 포함)
+    - `pages/statistics/GroupStats.module.css`: `.comparison-bars` · `.comparison-bar` · `.bar-track` · `.stats-explanation`
+    - `components/common/DeductionDetails.module.css`: `.deduction-response-scroll` · `.deduction-response-table` · `.deduction-signed-track` · `.negative-amount`
+  - `globals.css` 329줄 → 각 모듈 · 4개 컴포넌트 `className` 을 `styles.이름` 으로 · `AGENTS.md` 규칙 한 줄
+  - 모듈 CSS 는 `main.jsx` 에서 `globals.css` 보다 먼저 읽혀서, `.card` 와 같은 칸(padding)을 덮어쓰는 `.tax-guide` 는 `:global(.card).taxGuide` 로 우선순위를 올림
+- **변경 사유**: 발표 후 개선 메모 10번 · PR #103 리뷰 「페이지 안에서만 쓰는 스타일(예: .spend-row)은 *.module.css 로」 · 여러 화면이 같이 쓰는 클래스(`.card` · `.upload-file` · `.dash-*` 등)는 그대로 둠
+- **검증 결과**: 옮기기 전 · 후 같은 화면(가상 소비 카드 · 절세 가이드(대시보드 칸 안 · 밖) · 그룹 통계 · 공제 상세 표(결과 이력 표 안 · 밖))을 브라우저에 띄워 요소 339개의 계산된 스타일 · 크기를 비교 → 폭 1280 · 700 · 360 모두 차이 0 · `npm test` 통과 · `vite build` 성공 · prettier 통과
+
 ### [2026-12-08] components/ui 를 용도별 폴더로 묶기 (TT-246)
 - **작업 내용** (파일 위치 · import 경로만 · 컴포넌트 내용 변경 없음):
   - shadcn/ui 기본 구성(한 폴더 60개) → `ui/button/`(4) · `ui/input/`(15 · input · input-group · input-otp · textarea · switch · select 등) · `ui/message/`(5 · message · message-scroller 등) · `ui/overlay/`(11) · `ui/navigation/`(5) · `ui/layout/`(11) · `ui/feedback/`(10)

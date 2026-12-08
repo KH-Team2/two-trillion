@@ -2,6 +2,8 @@
 import React from 'react';
 import { Info, ArrowRight } from 'lucide-react';
 import { groupComparison } from '@/utils/group-model.js';
+// [추가 12/08 · 이우진 · TT-247] 이 화면에서만 쓰는 스타일 (globals.css 에서 옮김)
+import styles from './GroupStats.module.css';
 // result: 서버 계산 결과 · groupStats: 서버가 찾은 내 그룹(없으면 통계 스냅샷에서 찾음)
 // [수정 11/23] 체험용 계산(isDemo) 분기 삭제 · 이유: 체험판 기능 삭제 결정 (결과가 없으면 App이 이 화면 대신 안내를 띄워요)
 export default function GroupStats({ data, go, result, groupStats = null }) {
@@ -39,18 +41,18 @@ export default function GroupStats({ data, go, result, groupStats = null }) {
                 <span className="tag gray">원 · 집단 평균 / 나의 계산 결과</span>
               </div>
               <div
-                className="comparison-bars"
+                className={styles.comparisonBars}
                 role="img"
                 aria-label={
                   key === 'decidedTax' ? '결정세액 3개 막대 비교' : '환급세액 3개 막대 비교'
                 }
               >
                 {m.rows.map((row, i) => (
-                  <div className="comparison-bar" key={row.label}>
+                  <div className={styles.comparisonBar} key={row.label}>
                     <strong>
                       {row[key] === null ? '확인 필요' : `${row[key].toLocaleString()}원`}
                     </strong>
-                    <div className="bar-track">
+                    <div className={styles.barTrack}>
                       <div
                         style={{
                           height:
@@ -80,7 +82,7 @@ export default function GroupStats({ data, go, result, groupStats = null }) {
           );
         })}
       </div>
-      <section className="card stats-explanation">
+      <section className={`card ${styles.statsExplanation}`}>
         <h3>서로 다른 두 집단입니다</h3>
         <p>
           <b>성별·연령 집단:</b>{' '}
