@@ -32,12 +32,22 @@ for (const [name, entry] of Object.entries(sourceModules)) {
   });
 }
 const { ageOn } = await import(pathToFileURL(path.join(dir, 'account-service.mjs')).href);
-const { uploadTotals, transactionExamples, flagDuplicates, removeUpload, makeMeta, uploadBlocker } =
-  await import(pathToFileURL(path.join(dir, 'expense-service.mjs')).href);
+const {
+  uploadTotals,
+  transactionExamples,
+  flagDuplicates,
+  removeUpload,
+  makeMeta,
+  uploadBlocker,
+  uploadProblem,
+} = await import(pathToFileURL(path.join(dir, 'expense-service.mjs')).href);
 const {
   initial,
   normalizeTaxData,
   validateTaxData,
+  taxDataProblem,
+  submitProblem,
+  FIELD_STEP,
   settlementLabel,
   settlementTone,
   settlementText,
@@ -108,6 +118,19 @@ assert.equal(converted.legacyAnnualRent, 12000000);
 assert.equal(converted.legacyRentNeedsReview, true);
 assert.match(validateTaxData({ ...initial, family: 1, children: 2 }), /자녀/);
 assert.equal(validateTaxData({ ...initial, family: 2, children: 2 }), '');
+// [추가 12/08 · TT-243] 틀린 칸 이름도 같이 돌려줌 (화면이 그 칸을 빨갛게 · 그 단계로 이동)
+assert.deepEqual(taxDataProblem({ ...initial, family: 1, children: 2 })?.field, 'children');
+assert.equal(taxDataProblem({ ...initial, family: 2, children: 2 }), null);
+assert.equal(taxDataProblem({ ...initial, salary: NaN })?.field, 'salary');
+assert.equal(taxDataProblem({ ...initial, irp: 100_000_001 })?.field, 'irp');
+assert.equal(taxDataProblem({ ...initial, companySize: '모름' })?.field, 'companySize');
+assert.equal(FIELD_STEP.irp, 5);
+assert.equal(FIELD_STEP.upload, 2);
+assert.equal(submitProblem({ ...initial, sme: '확인 필요', consent: true })?.field, 'sme');
+assert.equal(submitProblem({ ...initial, sme: '아니요', consent: false })?.field, 'consent');
+assert.equal(submitProblem({ ...initial, sme: '예', consent: true }), null);
+assert.equal(uploadProblem(unknown)?.field, 'upload');
+assert.equal(uploadProblem(a), null);
 
 // 환급 · 추가 납부 표기 (색 클래스 + 글자 표기)
 assert.equal(settlementLabel(-300000), '예상 추가 납부액');
