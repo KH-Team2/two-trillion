@@ -10,6 +10,15 @@
 - **변경 사유**: 발표 후 개선 메모 (12/03 강사님 피드백) · 회원 화면의 「연결됨」이 서버 연결 상태라 상담사가 들어온 것으로 오해할 수 있었음 (TT-227 에서 문구만 임시로 바꿈)
 - **검증 결과**: `mvnw verify` 통과 (Tests run: 405, Failures: 0 · `ConsultPresenceTest` 5개 포함)
 
+### [2026-12-08] 상담 채팅 내 방 확인 API 추가 (TT-238 · CONSULT-04)
+- **작업 내용**:
+  - `consult/controller/ConsultController.java`: `GET /api/consult/rooms/me` 추가 → `{roomId}` (방이 없으면 null · 방을 만들지 않음)
+  - `consult/service/ConsultService.java`: `findMyRoom()` 추가 (관리자는 자기 방이 없으므로 null)
+  - `consult/dto/ConsultMyRoomDTO.java` 새로 만듦 (CONSULT-01 응답과 달리 「없음」을 나타내려고 `Long`)
+  - `ConsultServiceTest`: 방이 없으면 null이고 방을 만들지 않음 · 있으면 그 번호 · 다른 회원 · 관리자는 null 검사 추가
+- **변경 사유**: 고객센터 상담 채팅 탭에 다시 들어오면 이전 대화가 안 보이고 「상담 시작하기」를 눌러야 같은 방이 열렸음 (강사님 12/03) · 기존 CONSULT-01(POST)은 「없으면 만든다」라서 탭만 봐도 방이 생기지 않게 버튼을 눌러야만 불렀음
+- **검증 결과**: ConsultServiceTest에 검사 추가 · `/rooms/me`는 숫자가 아니라 `/rooms/{roomId}/messages`와 겹치지 않음 · 로그인 토큰 필요(`/api/**`)
+
 ### [2026-12-04] README 프로젝트 구조도 현행화 (TT-233)
 - **작업 내용** (README `📂 프로젝트 구조`만 수정 · 코드 · API · DB 변경 없음):
   - 없는 파일 삭제: `backend/docs/tasks.md` (11/30 삭제된 파일)
@@ -85,6 +94,7 @@
   - 아이디만 같거나 이메일만 같게 가입하면 409 `RESTORE_MISMATCH` · 30일이 지나면 복구 불가
   - 이메일 인증을 켠 환경에서의 복구 가능
   
+
 ### [2026-12-01] 남의 데이터 요청을 ACCESS_LOG 에 DENIED 로 기록 (F-09-01 · F-09-02)
 - **작업 내용**:
   - `NotFoundException`: `othersData(메시지)` 추가 (데이터는 있지만 다른 회원 것) · 응답은 그냥 404 와 같음
@@ -155,6 +165,7 @@
   - Spring Boot `GuideServiceTest` 단위 테스트 10개 통과
   - Spring Boot 전체 테스트 326개 통과 및 Spotless 검사 통과
   
+
 ### [2026-11-26] 관리자 예측 결과 조회 (F-08-02 ② · TT-156 · TT-157)
 - **작업 내용** (새로 작성 · 원래 코드 없음)
   - `GET /api/admin/predictions?keyword=&taxYear=&kind=&page=&size=`: 전체 회원의 예측 결과(`PREDICTION`) 목록 · 최신순(계산 일시 → 번호) · 이메일 일부 가림(회원 관리와 같은 식) · 계산에 쓴 총급여(`PREDICTION_INPUT` LEFT JOIN) · 과세표준 · 산출세액 · 결정세액 · 예상 환급액
@@ -240,6 +251,7 @@
   - `mvnw.cmd -B clean verify` 245개 통과 · `npm test` 통과
   - 실사용(공용 DB · 회원 test1234 ↔ 관리자 admin): 실시간 주고받기 · 방을 안 보고 있을 때 종 알림 · 안 읽은 알림 중복 안 쌓임 · 방을 보고 있으면 알림 없음 · 관리자 답장 시 회원 알림
   - 
+
 ### [2026-11-24] 재설정 코드 발송 횟수 제한 · 입사일 미래 날짜 막기 (리뷰 의견 반영)
 - **작업 내용**:
   - `PasswordResetService.sendCode`: 최근 60분 동안 받은 코드가 5개 이상이면 429 `RESET_SEND_LIMIT` 「인증 코드를 너무 많이 요청했어요. 1시간 뒤에 다시 시도해 주세요」 · 메일 · 저장 안 함
@@ -495,6 +507,7 @@
 - **검증 결과**: `mvnw clean verify` 195건 통과 · 로그인 후 화면에서 CSV 업로드 · 업로드 목록 · 삭제 동작 확인
   - 참고: 처음 `verify`에서 `contextLoads` 1건 실패 → 다른 브랜치(feature/admin)에서 빌드한 `target/classes/mapper/admin/*.xml`이 남아 있던 것 · `mvnw clean verify`로 해결 (코드 문제 아님)
   
+
 ### [2026-11-17] 세액 계산 · 시뮬레이션의 중소기업 감면 확인을 한 메서드로 (TT-117 · PR #32)
 - **작업 내용**: `CalculationService`의 `calculate()` · `simulate()`에 똑같이 있던 감면 확인 블록을 `applySmeEligibility()` 하나로 · 감면 신청(Y)인데 진단이 「해당」이 아니면 N (기존과 같음)
 - **변경 사유**: PR #22 · #27에서 같은 블록이 복사돼 두 곳에 있었음 · 시뮬레이션에도 계산과 같은 로그(회원번호 · 연도만)가 남게
@@ -566,6 +579,7 @@
 - **변경 사유**: F-01-02 구현. 리프레시 토큰 없음 · 로그아웃 메모리 목록 · 화면 localStorage 보관안 확정 (11/16). 새 파일은 README · AGENTS.md 폴더 구조 안에서 최소로 만듦
 - **검증 결과**: `./mvnw test` 79건 통과 (신규 `SecurityConfigTest` 6 · `TokenServiceTest` 6 · `LoginServiceTest` 12 · `MemberControllerTest` 로그인 3건 추가)
 - **미검증**: 실제 Oracle DB에서 로그인 · 잠금 · ACCESS_LOG 저장 (SQL은 Mapper 대역으로만 테스트) · 화면 연결 안 함
+
 ### [2026-11-16] 거래내역 조회·삭제 API (F-02-04 · TT-111)
 - **작업 내용**:
   - `GET /api/card-uploads`: 본인의 업로드 이력 (번호 · 파일 이름 · 건수 · 업로드일 · 최신순)
@@ -649,6 +663,7 @@
   - 프로젝트에 `@EnableWebSecurity` · `SecurityFilterChain` 없음 → `SecurityConfig` 새로 만들어야 함 (`common/` 수정 · 라이브러리 추가 승인 필요)
   - 기능명세서 원본은 저장소에 없음 → 로그인 기능 ID · 요구사항은 시트 확인 필요
 - **변경 사유**: 로그인 · 로그아웃 구현 전 방식 결정과 팀 공지 내용 기록
+
 ### [2026-11-12] 카드내역 업로드 저장 API (F-02-02 · TT-109)
 - **작업 내용**:
   - `POST /api/card-uploads` (multipart: `file` · 선택 `payMethod` · `allowDuplicate`): 파일 확인(빈 파일 · 확장자 csv · xlsx · xls · 결제수단) → 계산 서버 `POST /card/parse` 호출 → 중복 확인 → 저장 → 분류별 건수 응답

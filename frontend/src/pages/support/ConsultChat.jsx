@@ -13,6 +13,7 @@ import {
   fetchConsultMessages,
   fetchConsultPresence,
   fetchConsultRooms,
+  fetchMyConsultRoom,
   formatConsultTime,
   isMine,
   mergeMessages,
@@ -66,9 +67,28 @@ export default function ConsultChat({ notify }) {
 }
 
 // 회원: 버튼을 눌러야 방을 열어요 (탭만 봐도 방이 생기지 않게)
+// [수정 12/08 이우진] 전에 나눈 대화(방)가 있으면 들어오자마자 그 방을 보여 줌 (방이 없을 때만 「상담 시작하기」)
+// 이유: 다시 들어오면 이전 대화가 안 보이고 「상담 시작하기」를 눌러야 같은 방이 열렸음 (강사님 12/03)
+// 내 방 확인(CONSULT-04)은 방을 만들지 않음 · 확인에 실패하면 지금처럼 버튼을 보여 줌
 function MemberConsult({ notify }) {
   const [roomId, setRoomId] = useState(null);
   const [opening, setOpening] = useState(false);
+  const [checking, setChecking] = useState(true);
+
+  useEffect(() => {
+    let ignore = false;
+    fetchMyConsultRoom()
+      .then((found) => {
+        if (!ignore && found) setRoomId(found);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!ignore) setChecking(false);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   async function start() {
     setOpening(true);
@@ -82,6 +102,7 @@ function MemberConsult({ notify }) {
   }
 
   if (roomId) return <ConsultRoom roomId={roomId} admin={false} notify={notify} />;
+  if (checking) return <p className="muted">전에 나눈 대화를 확인하는 중…</p>;
   return (
     <div className="empty">
       <Headphones size={32} />

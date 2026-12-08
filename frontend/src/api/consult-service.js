@@ -1,4 +1,4 @@
-// [추가 11/24 · 이우진 · TT-154] 관리자 상담 채팅 REST 호출 (API 명세서 CONSULT-01 ~ 03 · 05 · 기능명세서 F-07-03)
+// [추가 11/24 · 이우진 · TT-154] 관리자 상담 채팅 REST 호출 (API 명세서 CONSULT-01 ~ 05 · 기능명세서 F-07-03)
 // 실시간 메시지(보내기 · 받기)는 consult-socket.js (STOMP) · 여기는 방 열기 · 지난 메시지 · 상담사 접속 여부 · 관리자 방 목록만
 // 누가 보냈는지는 서버가 로그인 토큰에서만 꺼내요 → 화면은 회원번호를 보내지 않아요
 import { apiRequest, apiError, readAccessToken } from './api-client.js';
@@ -10,6 +10,15 @@ export const PAGE_SIZE = 30; // 지난 메시지 한 번에 30개 (서버 Consul
 export async function openConsultRoom(request = apiRequest) {
   const data = await request('/api/consult/rooms', { method: 'POST' });
   return data.roomId;
+}
+
+/**
+ * CONSULT-04 [추가 12/08 · 이우진] 내 상담 방 확인 (방을 만들지 않음) → 방 번호 · 없으면 null
+ * 탭에 다시 들어왔을 때 전에 나눈 대화가 있으면 「상담 시작하기」를 누르지 않아도 바로 보여 주려고 씀
+ */
+export async function fetchMyConsultRoom(request = apiRequest) {
+  const data = await request('/api/consult/rooms/me');
+  return Number.isInteger(data?.roomId) && data.roomId > 0 ? data.roomId : null;
 }
 
 /** CONSULT-02 지난 메시지: beforeId 보다 오래된 30개 (없으면 가장 최근 30개) · 오래된 순 */
