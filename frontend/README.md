@@ -42,7 +42,7 @@ Frontend 주요 디렉터리는 다음과 같습니다.
 frontend/
 ├── public/
 ├── src/
-│   ├── api/             # 데이터 서비스·API 연동
+│   ├── api/             # 데이터 서비스·API 연동 (기능별 폴더: common · member · tax · expense · simulation · statistics · support · notification · admin)
 │   ├── components/      # 공통 UI·레이아웃
 │   ├── pages/           # 화면별 컴포넌트
 │   ├── routes/          # 해시 라우팅

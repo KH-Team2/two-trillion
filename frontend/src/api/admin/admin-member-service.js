@@ -3,7 +3,7 @@
 // - PUT /api/admin/members/{id}/role  본문 { role: 'ADMIN' | 'USER' }  : 관리자 권한 부여 · 해제
 //   관리자(ROLE=ADMIN) 토큰만 통과 (아니면 403) · 조회 · 변경할 때마다 서버가 ACCESS_LOG에 기록해요
 // - 실패 코드(409): SELF_DEMOTE(자기 자신 해제) · GENDER_REQUIRED(성별 없는 관리자) · SAME_ROLE · WITHDRAWN_MEMBER
-import { apiError, apiRequest } from './api-client.js';
+import { apiError, apiRequest } from '../common/api-client.js';
 
 // DB 값 → 화면 이름 (CK_MEMBER_ROLE · CK_MEMBER_STATUS와 같은 값)
 export const ROLE_LABEL = { USER: '일반 회원', ADMIN: '관리자' };

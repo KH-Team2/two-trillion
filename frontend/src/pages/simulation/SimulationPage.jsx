@@ -1,8 +1,8 @@
 import DeductionDetails from '@/components/common/DeductionDetails.jsx';
 import React, { Fragment, useEffect, useState } from 'react';
 import { ArrowRight, SlidersHorizontal, Info } from 'lucide-react';
-import { settlementLabel, settlementTone, settlementText } from '@/api/services.js';
-import { fetchPrediction, fetchPredictions } from '@/api/prediction-service.js';
+import { settlementLabel, settlementTone, settlementText } from '@/api/tax/services.js';
+import { fetchPrediction, fetchPredictions } from '@/api/simulation/prediction-service.js';
 import { money, Btn, Tag } from '@/components/common/site-primitives.jsx';
 import TaxGuidePanel from '@/components/guide/TaxGuidePanel.jsx';
 

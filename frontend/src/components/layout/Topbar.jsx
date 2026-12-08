@@ -2,7 +2,7 @@ import { getTaxYear } from '@/utils/tax-year.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronRight, Bell, Menu, ChevronDown, UserRound, LogOut } from 'lucide-react';
 import { nav } from '@/components/common/site-primitives.jsx';
-import { alertTimeLabel } from '@/api/notification-service.js';
+import { alertTimeLabel } from '@/api/notification/notification-service.js';
 
 // 기존 상단바의 구조·버튼·알림 상태를 유지합니다.
 // 알림을 눌렀을 때 갈 수 있는 화면 (서버가 준 값을 그대로 쓰지 않고 이 목록 안에서만)

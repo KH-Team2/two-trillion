@@ -1,7 +1,7 @@
 // 청년 혜택 자격 진단 API 연결 (F-03-02 · S-05) · GET /api/benefits/{taxYear}
 // 판정은 서버(계산 서버의 BENEFIT_CONDITION 규칙)가 해요. 화면은 받은 결과를 그대로 보여 주기만 해요.
 // 요청 · 봉투 풀기 · 오류 처리 · 개발용 회원번호는 api-client.js 공통 함수를 써요.
-import { apiError, apiRequest, checkTaxYear } from './api-client.js';
+import { apiError, apiRequest, checkTaxYear } from '../common/api-client.js';
 
 /** 서버 응답 상태값 → 화면 표시 (true 해당 · false 비해당 · null 정보 부족) */
 export function benefitStatus(eligible) {

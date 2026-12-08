@@ -3,7 +3,7 @@
 //   전체 회원의 예상 세액 계산 결과 한 쪽 (+ 쪽 정보 meta) · 최신순 · 이메일은 일부 가림
 //   관리자(ROLE=ADMIN) 토큰만 통과 (아니면 403) · 조회할 때마다 서버가 ACCESS_LOG에 기록해요
 // - 보기만 하는 기능이라 수정 · 삭제 함수는 없어요
-import { apiError, apiRequest } from './api-client.js';
+import { apiError, apiRequest } from '../common/api-client.js';
 
 // 종류 검색값 → 화면 이름 · CURRENT = 처음 계산(시나리오 이름 「현재」) · SCENARIO = 조건 변경 시뮬레이션
 export const KIND_LABEL = { CURRENT: '현재 결과', SCENARIO: '시나리오' };

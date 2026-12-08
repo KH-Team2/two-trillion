@@ -1,7 +1,7 @@
 // 챗봇 화면과 버튼 표시
 import React, { useEffect, useRef, useState } from 'react';
 import { MessageCircle, X, Send, ChevronLeft, BookOpen } from 'lucide-react';
-import { getFaqCategories, listFaqQuestions, loadFaqs } from '../../api/faq-service.js';
+import { getFaqCategories, listFaqQuestions, loadFaqs } from '../../api/support/faq-service.js';
 import { useFaq } from './FaqContext.jsx';
 export default function FaqChatbot() {
   const { open, setOpen, messages, busy, submit, remainingSeconds } = useFaq();

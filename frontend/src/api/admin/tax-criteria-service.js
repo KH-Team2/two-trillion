@@ -5,7 +5,7 @@
 // - POST /api/admin/tax-criteria/years              : 새 연도 추가 (있는 연도를 통째로 복사)
 // - GET  /api/admin/tax-criteria/history?targetType=&id= : 한 행의 변경 이력 (DB 트리거가 남김 · 최신순 100줄)
 //   관리자(ROLE=ADMIN) 토큰만 통과 · 고친 값은 계산 서버가 5분 동안 기억해서 최대 5분 뒤부터 계산에 반영
-import { apiError, apiRequest } from './api-client.js';
+import { apiError, apiRequest } from '../common/api-client.js';
 
 const BASE = '/api/admin/tax-criteria';
 const OFFLINE_MESSAGE = '지금 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.';

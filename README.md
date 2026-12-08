@@ -144,34 +144,44 @@
  │   ├── src/
  │   │   ├── main.jsx                         # React 진입점
  │   │   ├── App.jsx                          # 앱 최상위 컴포넌트·상태 연결
- │   │   ├── api/                             # Spring Boot API 호출 · 화면용 데이터 변환
- │   │   │   ├── api-client.js                # JWT 포함 공통 HTTP 요청 처리
- │   │   │   ├── faq-service.js               # FAQ 목록·상세·질문 분류 API 호출
- │   │   │   ├── guide-service.js             # 맞춤 절세 가이드 생성·조회 API 호출
- │   │   │   ├── account-service.js           # 로그인 · 로그아웃 · 현재 로그인 회원
- │   │   │   ├── card-upload-service.js       # 카드 업로드 · 거래 내역 서버 API 호출 (업로드 · 이력 · 거래 목록 · 삭제)
- │   │   │   ├── calculation-contract.js      # 계산 응답 계약 관련 로직
- │   │   │   ├── erd-contract.js              # ERD 관련 데이터 계약
- │   │   │   ├── expense-service.js           # 지출·업로드 관련 서비스
- │   │   │   ├── income-service.js            # 소득 · 공제 정보 저장 · 조회 API 호출
- │   │   │   ├── calculation-service.js       # 예상 세액 계산 · 저장된 계산 결과 조회 API 호출
- │   │   │   ├── benefit-service.js           # 청년 혜택 자격 진단 API 호출 · 준비 서류 안내
- │   │   │   ├── prediction-service.js        # 조건 변경 시뮬레이션 · 카드 합계 조회 API 호출
- │   │   │   ├── statistics-service.js        # 그룹 비교 통계 API 호출
- │   │   │   ├── notification-service.js      # 알림 목록 · 모두 읽음 API 호출
- │   │   │   ├── notification-stream.js       # 실시간 알림(SSE) 연결 · 끊기면 다시 연결
- │   │   │   ├── consult-service.js           # 상담 방 만들기 · 지난 메시지 · 관리자 방 목록 API 호출
- │   │   │   ├── consult-socket.js            # 상담 채팅 WebSocket(STOMP) 연결 · 구독 · 보내기
- │   │   │   ├── http.js                      # 공통 응답 봉투 {success, data, meta, error} 처리 · 오류를 ApiError로
- │   │   │   ├── member-api.js                # 회원가입 · 로그인 · 아이디 찾기 · 비밀번호 재설정 · 회원정보 수정 · 탈퇴
- │   │   │   ├── qualification-service.js     # 자격 정보(군 복무 · 입사일 · 회사 규모 · 무주택 세대주) 저장 · 조회
- │   │   │   ├── inquiry-service.js           # 고객센터 문의 작성 · 내 문의 목록 · 상세
- │   │   │   ├── admin-member-service.js      # 관리자 회원 목록 · 관리자 권한 부여/해제
- │   │   │   ├── admin-prediction-service.js  # 관리자 예측 결과 조회
- │   │   │   ├── tax-criteria-service.js      # 관리자 세법 기준값 조회 · 수정 · 구간 추가 · 새 연도 · 변경 이력
- │   │   │   ├── access-log-service.js        # 관리자 접근 기록 조회
- │   │   │   ├── *.test.js                    # http · member-api · qualification-service 단위 테스트
- │   │   │   └── services.js                  # 입력 기본값 · 입력 검사 · 화면 표기
+ │   │   ├── api/                             # Spring Boot API 호출 · 화면용 데이터 변환 (12/08 기능별 폴더 · TT-245)
+ │   │   │   ├── common/                      # 공통 요청 · 응답 처리
+ │   │   │   │   ├── api-client.js            # JWT 포함 공통 HTTP 요청 처리
+ │   │   │   │   ├── http.js                  # 공통 응답 봉투 {success, data, meta, error} 처리 · 오류를 ApiError로
+ │   │   │   │   └── http.test.js             # http.js 단위 테스트
+ │   │   │   ├── member/                      # 로그인 · 회원정보 · 자격 정보
+ │   │   │   │   ├── account-service.js       # 로그인 · 로그아웃 · 현재 로그인 회원
+ │   │   │   │   ├── member-api.js            # 회원가입 · 로그인 · 아이디 찾기 · 비밀번호 재설정 · 회원정보 수정 · 탈퇴
+ │   │   │   │   ├── qualification-service.js # 자격 정보(군 복무 · 입사일 · 회사 규모 · 무주택 세대주) 저장 · 조회
+ │   │   │   │   └── *.test.js                # member-api · qualification-service 단위 테스트
+ │   │   │   ├── tax/                         # 정보 입력 · 세액 계산 · 혜택 진단
+ │   │   │   │   ├── services.js              # 입력 기본값 · 입력 검사 · 화면 표기
+ │   │   │   │   ├── income-service.js        # 소득 · 공제 정보 저장 · 조회 API 호출
+ │   │   │   │   ├── calculation-service.js   # 예상 세액 계산 · 저장된 계산 결과 조회 API 호출
+ │   │   │   │   ├── calculation-contract.js  # 계산 응답 계약 관련 로직
+ │   │   │   │   ├── erd-contract.js          # ERD 관련 데이터 계약
+ │   │   │   │   └── benefit-service.js       # 청년 혜택 자격 진단 API 호출 · 준비 서류 안내
+ │   │   │   ├── expense/                     # 카드 · 현금영수증 업로드 · 지출 집계
+ │   │   │   │   ├── expense-service.js       # 지출·업로드 관련 서비스
+ │   │   │   │   └── card-upload-service.js   # 카드 업로드 · 거래 내역 서버 API 호출 (업로드 · 이력 · 거래 목록 · 삭제)
+ │   │   │   ├── simulation/                  # 조건 변경 시뮬레이션
+ │   │   │   │   └── prediction-service.js    # 조건 변경 시뮬레이션 · 카드 합계 조회 API 호출
+ │   │   │   ├── statistics/                  # 그룹 비교 통계
+ │   │   │   │   └── statistics-service.js    # 그룹 비교 통계 API 호출
+ │   │   │   ├── support/                     # 고객센터 · FAQ · 절세 가이드 · 상담 채팅
+ │   │   │   │   ├── inquiry-service.js       # 고객센터 문의 작성 · 내 문의 목록 · 상세
+ │   │   │   │   ├── faq-service.js           # FAQ 목록·상세·질문 분류 API 호출
+ │   │   │   │   ├── guide-service.js         # 맞춤 절세 가이드 생성·조회 API 호출
+ │   │   │   │   ├── consult-service.js       # 상담 방 만들기 · 지난 메시지 · 관리자 방 목록 API 호출
+ │   │   │   │   └── consult-socket.js        # 상담 채팅 WebSocket(STOMP) 연결 · 구독 · 보내기
+ │   │   │   ├── notification/                # 알림
+ │   │   │   │   ├── notification-service.js  # 알림 목록 · 모두 읽음 API 호출
+ │   │   │   │   └── notification-stream.js   # 실시간 알림(SSE) 연결 · 끊기면 다시 연결
+ │   │   │   └── admin/                       # 관리자
+ │   │   │       ├── admin-member-service.js  # 관리자 회원 목록 · 관리자 권한 부여/해제
+ │   │   │       ├── admin-prediction-service.js # 관리자 예측 결과 조회
+ │   │   │       ├── tax-criteria-service.js  # 관리자 세법 기준값 조회 · 수정 · 구간 추가 · 새 연도 · 변경 이력
+ │   │   │       └── access-log-service.js    # 관리자 접근 기록 조회
  │   │   ├── components/
  │   │   │   ├── common/                      # 공통 표현 컴포넌트
  │   │   │   │   ├── ComingSoon.jsx           # 서버 API 전 화면의 「준비 중」 안내

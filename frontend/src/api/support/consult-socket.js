@@ -6,7 +6,7 @@
 // 브라우저 WebSocket 은 처음 연결할 때 Authorization 헤더를 못 붙여요 → STOMP CONNECT 헤더에 토큰을 실어요
 // (주소에 ?token= 을 붙이면 서버 로그 · 방문 기록에 남아서 쓰지 않아요 · SSE 알림과 같은 생각)
 import { Client } from '@stomp/stompjs';
-import { bearerHeader, readAccessToken } from './api-client.js';
+import { bearerHeader, readAccessToken } from '../common/api-client.js';
 
 export const SOCKET_PATH = '/ws';
 export const ERROR_QUEUE = '/user/queue/errors'; // 나에게만 오는 오류 {code, message}

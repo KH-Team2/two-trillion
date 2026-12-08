@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 const dir = fs.mkdtempSync(path.join(process.cwd(), 'tests/.notification-'));
 try {
   await build({
-    entryPoints: ['src/api/notification-stream.js'],
+    entryPoints: ['src/api/notification/notification-stream.js'],
     outfile: `${dir}/notification.mjs`,
     platform: 'node',
     format: 'esm',
@@ -192,7 +192,7 @@ try {
 
   // 12. [추가 12/01 · TT-216] 종 목록 시각: 오늘은 시각만 · 지난 알림은 날짜도
   await build({
-    entryPoints: ['src/api/notification-service.js'],
+    entryPoints: ['src/api/notification/notification-service.js'],
     outfile: `${dir}/notification-service.mjs`,
     platform: 'node',
     format: 'esm',

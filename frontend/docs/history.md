@@ -2,6 +2,14 @@
 
 최신 작업이 맨 위에 오도록 기록한다.
 
+### [2026-12-08] src/api 파일을 기능별 폴더로 나누기 (TT-245)
+- **작업 내용** (파일 위치 · import 경로만 · 코드 내용 변경 없음):
+  - `api/common/`(api-client · http) · `member/`(account · member-api · qualification) · `tax/`(services · income · calculation · calculation-contract · erd-contract · benefit) · `expense/`(expense · card-upload) · `simulation/`(prediction) · `statistics/`(statistics) · `support/`(inquiry · faq · guide · consult · consult-socket) · `notification/`(notification · notification-stream) · `admin/`(admin-member · admin-prediction · tax-criteria · access-log) · 단위 테스트(`*.test.js`)는 대상 파일 옆
+  - 화면 · 컴포넌트 · `tests/*.mjs` · `package.json` test 스크립트의 경로 수정 (55개 파일 · 스크립트로 일괄 변환 후 남은 옛 경로 0건 확인)
+  - 루트 README 구조도 · `frontend/README.md` · `AGENTS.md` · `docs/PROJECT_STRUCTURE.md`
+- **변경 사유**: 발표 후 개선 메모 8번 · PR #103 리뷰 「api 파일을 페이지 · 기능별 폴더로」
+- **검증 결과**: `npm test` 통과 (화면 렌더 · 전체 모듈 번들 128 포함) · `vite build` 성공 · 바꾼 파일 prettier 통과
+
 ### [2026-12-08] 그룹 통계 원본 · 갱신 스크립트를 database/ 로 이동 (TT-244)
 - **작업 내용**: `src/data/statistics/` 원본 · 정제 파일 5개와 `scripts/refresh-group-stat.mjs` 를 `database/statistics` · `database/scripts` 로 옮김 · 화면이 읽는 `group-stat-2024.json` · `group-stat-metadata.json` 은 그대로 (`utils/group-model.js`) · `docs/PROJECT_STRUCTURE.md` 목록
 - **변경 사유**: 발표 후 개선 메모 7번 · PR #103 리뷰 (자세한 내용은 `database/docs/history.md`)

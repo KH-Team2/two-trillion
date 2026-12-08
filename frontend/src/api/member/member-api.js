@@ -1,8 +1,8 @@
 // 회원가입(F-01-01) · 로그인(F-01-02) · 아이디 찾기 · 비밀번호 재설정(F-01-03) · 회원정보 수정(F-01-04) · 회원 탈퇴(F-01-05) back API 호출 함수입니다.
 // 화면 입력값 이름을 API 이름으로 바꾸는 일도 여기서 합니다 (화면 username → API loginId 등).
 // TODO: 중복확인 · 이메일 인증 · 아이디 찾기 · 비밀번호 재설정 · 회원정보 수정 · 탈퇴 주소는 팀 API 명세에 없는 제안 주소입니다. 명세 추가 필요.
-import { apiRequest } from './http.js';
-import { consentVersions } from '../config/consent-versions.js';
+import { apiRequest } from '../common/http.js';
+import { consentVersions } from '../../config/consent-versions.js';
 import { ageOn } from './account-service.js';
 
 // 이메일 인증을 가입 화면에 보여 주고 · 가입 전에 꼭 마치게 할지 [추가 11/17 · 수정 11/20 환경변수로]

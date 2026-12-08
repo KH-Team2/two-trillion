@@ -1,5 +1,5 @@
 import React from 'react';
-import { deductionPresentation, cardDeductionTotal } from '@/api/calculation-contract.js';
+import { deductionPresentation, cardDeductionTotal } from '@/api/tax/calculation-contract.js';
 const money = (n) => n.toLocaleString('ko-KR');
 
 function mergeCardLimitRows(details) {

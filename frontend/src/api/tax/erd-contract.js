@@ -1,8 +1,8 @@
 // Oracle 연결은 Spring Boot에서 수행합니다. 여기서는 확인된 v3.8 경계만 구성합니다.
 import { categoryCodes } from './services.js';
-import { payCode } from './expense-service.js';
-import { getTaxYear } from '../utils/tax-year.js';
-import { requireConsentVersions } from '../config/consent-versions.js';
+import { payCode } from '../expense/expense-service.js';
+import { getTaxYear } from '../../utils/tax-year.js';
+import { requireConsentVersions } from '../../config/consent-versions.js';
 const yesNo = (value) =>
   ['예', '해당'].includes(value) ? 'Y' : ['아니요', '미해당'].includes(value) ? 'N' : null;
 export function memberProfileDTO(gender) {

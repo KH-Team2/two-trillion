@@ -14,7 +14,7 @@ import {
   Leaf,
 } from 'lucide-react';
 import { dashboardModel, TAX_GUIDANCE } from '@/utils/dashboard-model.js';
-import { settlementLabel, settlementTone } from '@/api/services.js';
+import { settlementLabel, settlementTone } from '@/api/tax/services.js';
 // [수정 11/29 고은] 값이 숫자가 아니면(NaN · null · 정보 입력 전) '-'로 표시
 // 이유: 총급여 기본값을 없애서(services.js initial) 입력 전에는 'NaN원'이 보이거나 null이면 오류가 남
 const money = (value) => (Number.isFinite(value) ? value.toLocaleString('ko-KR') : '-');

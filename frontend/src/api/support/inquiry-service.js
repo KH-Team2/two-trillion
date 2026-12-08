@@ -7,7 +7,7 @@
 // - GET /api/admin/inquiries?status=      : 전체 문의 목록 (최신순 · 상태로 거르기 · 비우면 전체)
 // - PUT /api/admin/inquiries/{id}/answer  : [확인 중] {status:'CHECKING'} · 답변 등록 {status:'ANSWERED', answer}
 //   이미 답변 완료된 문의를 다시 바꾸면 409 ALREADY_ANSWERED
-import { apiError, apiRequest } from './api-client.js';
+import { apiError, apiRequest } from '../common/api-client.js';
 
 // 문의 유형 · 처리 상태 코드 → 화면 이름 (서버 · DB 코드값과 같음 · D-12 · D-22)
 export const INQUIRY_TYPE_LABEL = { ERROR: '오류', QUESTION: '문의', ETC: '기타' };

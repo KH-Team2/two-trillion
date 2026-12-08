@@ -26,7 +26,7 @@ const token = `eyJhbGciOiJIUzI1NiJ9.${payload}.signature`;
 const dir = fs.mkdtempSync(path.join(process.cwd(), 'tests/.consult-'));
 try {
   await build({
-    entryPoints: ['src/api/consult-service.js', 'src/api/consult-socket.js'],
+    entryPoints: ['src/api/support/consult-service.js', 'src/api/support/consult-socket.js'],
     outdir: dir,
     outExtension: { '.js': '.mjs' },
     platform: 'node',

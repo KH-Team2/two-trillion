@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 const dir = fs.mkdtempSync(path.join(process.cwd(), 'tests/.calculation-'));
 try {
   await build({
-    entryPoints: ['src/api/calculation-service.js'],
+    entryPoints: ['src/api/tax/calculation-service.js'],
     outfile: `${dir}/calculation.mjs`,
     platform: 'node',
     format: 'esm',
@@ -19,7 +19,7 @@ try {
     pathToFileURL(`${dir}/calculation.mjs`)
   );
   await build({
-    entryPoints: ['src/api/income-service.js'],
+    entryPoints: ['src/api/tax/income-service.js'],
     outfile: `${dir}/income.mjs`,
     platform: 'node',
     format: 'esm',

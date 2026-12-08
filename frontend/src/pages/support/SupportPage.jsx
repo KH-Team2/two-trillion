@@ -11,7 +11,7 @@ import {
   fetchInquiries,
   fetchInquiry,
   formatDateTime,
-} from '@/api/inquiry-service.js';
+} from '@/api/support/inquiry-service.js';
 import { Btn, Tag, Field } from '@/components/common/site-primitives.jsx';
 // [추가 11/24 · 이우진 · TT-154] 관리자 상담 채팅 탭 (화면 코드는 ConsultChat.jsx)
 import ConsultChat from '@/pages/support/ConsultChat.jsx';

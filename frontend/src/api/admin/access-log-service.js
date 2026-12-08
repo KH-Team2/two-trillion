@@ -2,7 +2,7 @@
 // - GET /api/admin/access-logs?startDate=&endDate=&ipAddress=&page=&size=
 //   관리자(ROLE=ADMIN) 토큰만 통과 (아니면 403) · 조회할 때마다 서버가 「누가 봤는지」를 ACCESS_LOG에 남겨요
 // - 응답: data = 기록 목록, meta = { page, size, total, totalPages } (팀 공통 PageMeta · 페이지는 1부터)
-import { apiError, apiRequest } from './api-client.js';
+import { apiError, apiRequest } from '../common/api-client.js';
 
 // 결과 코드 → 화면 이름 (DB CK_ACCESS_LOG_RESULT와 같은 값)
 export const ACCESS_RESULT_LABEL = { SUCCESS: '성공', FAIL: '실패', DENIED: '권한 없음' };

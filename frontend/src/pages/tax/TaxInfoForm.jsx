@@ -17,17 +17,17 @@ import {
   amountLimitError,
   draftStore,
   reviveAmounts,
-} from '@/api/services.js';
-import { uploadTotals, uploadBlocker } from '@/api/expense-service.js';
-import { SCENARIO_NAME_MAX } from '@/api/prediction-service.js';
+} from '@/api/tax/services.js';
+import { uploadTotals, uploadBlocker } from '@/api/expense/expense-service.js';
+import { SCENARIO_NAME_MAX } from '@/api/simulation/prediction-service.js';
 import { ExpenseUpload } from '@/components/expense/ExpenseUpload.jsx';
 // [추가 11/27 고은] 내 회원정보 조회(GET /api/members/me)와 성별 코드표 (TT-131)
-import { memberApi, GENDER_CODE } from '@/api/member-api.js';
+import { memberApi, GENDER_CODE } from '@/api/member/member-api.js';
 // [추가 12/01 고은] 서버 회원정보의 자격 정보 → 화면 칸 값 (회사 규모 · 무주택 세대주 모양 바꾸기 포함)
-import { qualificationToInput } from '@/api/qualification-service.js';
+import { qualificationToInput } from '@/api/member/qualification-service.js';
 // [추가 12/02 고은] 서버에 저장된 소득 조회(GET /api/incomes/{연도}) · 서버 값 → 화면 칸 값 (INC-08)
 // [수정 12/03 고은] saveIncomeStep 추가 (2단계를 벗어날 때 서버 저장)
-import { fetchIncome, incomeToInput, saveIncomeStep } from '@/api/income-service.js';
+import { fetchIncome, incomeToInput, saveIncomeStep } from '@/api/tax/income-service.js';
 import { SimulationSpend } from '@/components/expense/SimulationSpend.jsx';
 const steps = ['기본 정보', '소득 정보', '지출 정보', '부양가족', '주거 정보', '공제·감면'];
 // [추가 12/03 · 이우진 · TT-225] 단계 제목 조사: 받침 있으면 「을」 (부양가족을 · 공제·감면을) · 없으면 「를」

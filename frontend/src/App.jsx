@@ -1,5 +1,5 @@
-import { uploadTotals } from '@/api/expense-service.js';
-import { migrateCalculationHistory } from '@/api/calculation-contract.js';
+import { uploadTotals } from '@/api/expense/expense-service.js';
+import { migrateCalculationHistory } from '@/api/tax/calculation-contract.js';
 import { useHashRouting } from '@/routes/useHashRouting.js';
 import React from 'react';
 import { useState, useEffect, useRef } from 'react';
@@ -10,21 +10,28 @@ import {
   userService,
   draftStore,
   reviveAmounts,
-} from '@/api/services.js';
-import { fetchLatestCalculation, saveAndCalculate } from '@/api/calculation-service.js';
-import { fetchGroupStats } from '@/api/statistics-service.js';
-import { AUTH_EXPIRED_EVENT } from '@/api/api-client.js';
-import { notificationFromEvent, openNotificationStream } from '@/api/notification-stream.js';
-import { fetchNotifications, markNotificationsRead, toAlert } from '@/api/notification-service.js';
+} from '@/api/tax/services.js';
+import { fetchLatestCalculation, saveAndCalculate } from '@/api/tax/calculation-service.js';
+import { fetchGroupStats } from '@/api/statistics/statistics-service.js';
+import { AUTH_EXPIRED_EVENT } from '@/api/common/api-client.js';
+import {
+  notificationFromEvent,
+  openNotificationStream,
+} from '@/api/notification/notification-stream.js';
+import {
+  fetchNotifications,
+  markNotificationsRead,
+  toAlert,
+} from '@/api/notification/notification-service.js';
 import {
   cardTotalsByMethod,
   fetchCardTotals,
   homelessHeadToInput,
   simulate,
-} from '@/api/prediction-service.js';
-import { memberApi } from '@/api/member-api.js';
-import { fetchIncome, incomeDiffFromResult, incomeToInput } from '@/api/income-service.js';
-import { accountService, newPrototypeId } from '@/api/account-service.js';
+} from '@/api/simulation/prediction-service.js';
+import { memberApi } from '@/api/member/member-api.js';
+import { fetchIncome, incomeDiffFromResult, incomeToInput } from '@/api/tax/income-service.js';
+import { accountService, newPrototypeId } from '@/api/member/account-service.js';
 import { CheckCircle2, X } from 'lucide-react';
 import AdminPage from '@/pages/admin/AdminPage.jsx';
 import SupportPage from '@/pages/support/SupportPage.jsx';

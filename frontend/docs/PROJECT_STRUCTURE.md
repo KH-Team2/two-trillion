@@ -27,15 +27,15 @@ hope-refund/
   postcss.config.js
   public/favicon.svg
   src/App.jsx
-  src/api/account-service.js
-  src/api/api-client.js
-  src/api/benefit-service.js
-  src/api/calculation-contract.js
-  src/api/calculation-service.js
-  src/api/erd-contract.js
-  src/api/expense-service.js
-  src/api/income-service.js
-  src/api/services.js
+  src/api/member/account-service.js
+  src/api/common/api-client.js
+  src/api/tax/benefit-service.js
+  src/api/tax/calculation-contract.js
+  src/api/tax/calculation-service.js
+  src/api/tax/erd-contract.js
+  src/api/expense/expense-service.js
+  src/api/tax/income-service.js
+  src/api/tax/services.js
   src/components/common/ComingSoon.jsx
   src/components/common/DeductionDetails.jsx
   src/components/common/site-primitives.jsx

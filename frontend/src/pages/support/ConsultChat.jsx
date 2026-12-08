@@ -4,7 +4,7 @@
 // 글자만 보내요 · 사진 · 파일은 보내지 않음 (11/24 결정 · 증명서 사진의 민감 정보 보관 책임 · 기한)
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Headphones, RefreshCw, Send } from 'lucide-react';
-import { accountService } from '@/api/account-service.js';
+import { accountService } from '@/api/member/account-service.js';
 import {
   CONTENT_MAX,
   PAGE_SIZE,
@@ -18,8 +18,8 @@ import {
   myMemberId,
   openConsultRoom,
   senderLabel,
-} from '@/api/consult-service.js';
-import { openConsultSocket } from '@/api/consult-socket.js';
+} from '@/api/support/consult-service.js';
+import { openConsultSocket } from '@/api/support/consult-socket.js';
 import { Btn } from '@/components/common/site-primitives.jsx';
 import styles from './ConsultChat.module.css';
 

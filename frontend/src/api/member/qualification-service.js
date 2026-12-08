@@ -8,9 +8,9 @@
 //   - 회사 규모: 화면 「중소기업 · 중견기업 · 대기업 · 확인 필요」 ↔ 서버 SME · MID · LARGE · null
 //   - 무주택 세대주: 화면 두 칸(주택 보유 상태 · 세대주 여부) ↔ 서버 Y/N 한 칸 (prediction-service 함수 그대로 씀)
 //   - 입사일: 화면 칸 이름 employed ↔ 서버 hireDate
-import { apiRequest } from './api-client.js';
+import { apiRequest } from '../common/api-client.js';
 import { COMPANY_SIZE_OPTIONS, toProfileRequest } from './member-api.js';
-import { homelessHeadToInput, homelessHeadYn } from './prediction-service.js';
+import { homelessHeadToInput, homelessHeadYn } from '../simulation/prediction-service.js';
 
 // [['SME', '중소기업'], ...] → { SME: '중소기업', ... } (서버 → 화면)
 const COMPANY_LABEL = Object.fromEntries(COMPANY_SIZE_OPTIONS);

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Sparkles, ChevronDown, House, PiggyBank, Wallet, Info } from 'lucide-react';
-import { fetchTaxGuides } from '@/api/guide-service.js';
+import { fetchTaxGuides } from '@/api/support/guide-service.js';
 
 // 추천 조건은 Spring Boot가 판단하며,
 // 프론트엔드는 해당 조건을 설명하는 문구만 표시

@@ -1,7 +1,7 @@
 // 소득 저장 · 조회 API 연결 (S-02 → INCOME) · GET · PUT /api/incomes/{taxYear}
 // PUT은 보낸 값으로 한 해 소득 전체를 덮어써요 → 항상 모든 칸을 보내요.
-import { apiError, apiRequest, checkTaxYear } from './api-client.js';
-import { getTaxYear } from '../utils/tax-year.js';
+import { apiError, apiRequest, checkTaxYear } from '../common/api-client.js';
+import { getTaxYear } from '../../utils/tax-year.js';
 
 // 선택 입력(보험료 · 저축 등)은 비어 있으면 0원 (back 기본값과 같음)
 const won = (value) => (Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0);

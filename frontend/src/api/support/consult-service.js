@@ -1,7 +1,7 @@
 // [추가 11/24 · 이우진 · TT-154] 관리자 상담 채팅 REST 호출 (API 명세서 CONSULT-01 ~ 03 · 기능명세서 F-07-03)
 // 실시간 메시지(보내기 · 받기)는 consult-socket.js (STOMP) · 여기는 방 열기 · 지난 메시지 · 관리자 방 목록만
 // 누가 보냈는지는 서버가 로그인 토큰에서만 꺼내요 → 화면은 회원번호를 보내지 않아요
-import { apiRequest, apiError, readAccessToken } from './api-client.js';
+import { apiRequest, apiError, readAccessToken } from '../common/api-client.js';
 
 export const CONTENT_MAX = 1000; // CONSULT_MESSAGE.CONTENT 1000자 (서버도 같은 기준으로 다시 확인)
 export const PAGE_SIZE = 30; // 지난 메시지 한 번에 30개 (서버 ConsultService.PAGE_SIZE)

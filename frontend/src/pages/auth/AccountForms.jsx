@@ -8,13 +8,13 @@
 //   - recordAccess(브라우저 접근 기록) 삭제 → 로그인 기록은 서버(ACCESS_LOG)가 남겨요
 //   - devCode → devCode 이름 변경 (서버가 개발 환경에서만 보내 주는 인증번호라서)
 import React, { useState, useEffect, useRef } from 'react';
-import { accountService } from '@/api/account-service.js';
+import { accountService } from '@/api/member/account-service.js';
 import {
   EMAIL_VERIFICATION_REQUIRED,
   memberApi,
   passwordResetFormError,
   signupFormError,
-} from '@/api/member-api.js';
+} from '@/api/member/member-api.js';
 import { consentVersions } from '@/config/consent-versions.js';
 // 동의서 버전은 별도 설정합니다. 미확정 버전의 서버 DTO는 생성할 수 없습니다.
 const agreements = [

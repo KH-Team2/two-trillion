@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 const dir = fs.mkdtempSync(path.join(process.cwd(), 'tests/.inquiry-'));
 try {
   await build({
-    entryPoints: ['src/api/inquiry-service.js'],
+    entryPoints: ['src/api/support/inquiry-service.js'],
     outfile: `${dir}/inquiry.mjs`,
     platform: 'node',
     format: 'esm',

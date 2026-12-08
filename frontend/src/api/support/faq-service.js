@@ -1,4 +1,4 @@
-import { apiRequest } from './api-client.js';
+import { apiRequest } from '../common/api-client.js';
 
 // FAQ 원본 데이터는 FastAPI에서 관리하고 React에는 별도 JSON을 저장하지 않음
 const FAQ_URL = '/api/faqs';

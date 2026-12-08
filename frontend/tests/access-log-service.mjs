@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 const dir = fs.mkdtempSync(path.join(process.cwd(), 'tests/.access-log-'));
 try {
   await build({
-    entryPoints: ['src/api/access-log-service.js'],
+    entryPoints: ['src/api/admin/access-log-service.js'],
     outfile: `${dir}/access-log.mjs`,
     platform: 'node',
     format: 'esm',

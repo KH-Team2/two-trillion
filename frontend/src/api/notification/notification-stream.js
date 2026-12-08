@@ -3,7 +3,7 @@
 //
 // 브라우저 기본 EventSource 는 Authorization 헤더를 못 붙여요.
 // 주소에 토큰을 붙이면(?token=) 서버 로그 · 방문 기록에 남으니, fetch 로 직접 읽어서 다른 API 와 같은 Bearer 헤더를 써요.
-import { bearerHeader, expireLogin, readAccessToken } from './api-client.js';
+import { bearerHeader, expireLogin, readAccessToken } from '../common/api-client.js';
 import { toAlert } from './notification-service.js';
 
 export const NOTIFICATION_STREAM_PATH = '/api/notifications/stream';

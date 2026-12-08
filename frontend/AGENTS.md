@@ -53,7 +53,7 @@ src/
 
 ## back API 연동
 
-- back API 호출은 `src/api/`에 모은다. 주소 · 방식 · 주고받는 이름은 **API 명세**(팀 노션 「희망환급 API 공통 규칙」 6번 표)를 그대로 따른다. 명세에 없는 이름을 지어 쓰지 않는다.
+- back API 호출은 `src/api/`에 모은다. 기능별 폴더(`common` · `member` · `tax` · `expense` · `simulation` · `statistics` · `support` · `notification` · `admin`)에 둔다 (12/08 · TT-245). 주소 · 방식 · 주고받는 이름은 **API 명세**(팀 노션 「희망환급 API 공통 규칙」 6번 표)를 그대로 따른다. 명세에 없는 이름을 지어 쓰지 않는다.
 - 공통 규칙: 주소는 `/api/복수형명사/...` · 조회 GET / 생성·실행 POST / 한 건 전체 저장 PUT / 삭제 DELETE · JSON 이름 camelCase
 - PUT은 보낸 값으로 전체를 덮어쓴다 → GET으로 불러온 값에 고친 칸을 합쳐 **모든 칸**을 보낸다.
 - 응답은 성공 · 실패 모두 공통 봉투 `{"success", "data", "meta", "error"}`다 (11/09 팀 합의). back API는 `src/api/api-client.js`의 `apiRequest()`로 부른다 → 성공이면 `data`만 돌려주고, 실패면 `error.code` · `error.message`(서버 오류 500 · 503에는 `errorId`)를 가진 Error로 바꿔 준다. `code`로 분기하고 `message`를 화면에 띄운다.

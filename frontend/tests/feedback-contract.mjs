@@ -6,10 +6,10 @@ import { pathToFileURL } from 'node:url';
 const dir = fs.mkdtempSync(path.join(process.cwd(), 'tests/.feedback-'));
 const modules = {
   year: 'src/utils/tax-year.js',
-  result: 'src/api/calculation-contract.js',
-  expense: 'src/api/expense-service.js',
-  erd: 'src/api/erd-contract.js',
-  services: 'src/api/services.js',
+  result: 'src/api/tax/calculation-contract.js',
+  expense: 'src/api/expense/expense-service.js',
+  erd: 'src/api/tax/erd-contract.js',
+  services: 'src/api/tax/services.js',
 };
 // [수정 11/23] 체험판 기능 삭제에 맞춰 정리 · 이유: 테스트하던 코드가 삭제됨
 //   parseUploadCSV(브라우저 파일 해석) → 서버 업로드 결과 모양의 거래를 직접 만들어 검사

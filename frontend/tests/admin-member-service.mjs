@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 const dir = fs.mkdtempSync(path.join(process.cwd(), 'tests/.admin-member-'));
 try {
   await build({
-    entryPoints: ['src/api/admin-member-service.js'],
+    entryPoints: ['src/api/admin/admin-member-service.js'],
     outfile: `${dir}/admin-member.mjs`,
     platform: 'node',
     format: 'esm',

@@ -3,7 +3,7 @@
 // - GET  /api/expenses?uploadId= : 방금 저장된 거래 목록 + 분류 근거를 다시 받아 옴
 // 브라우저에서 파일을 직접 읽던 방식(expense-service.js의 parseUploadFile)과 달리,
 // 여기서 올린 거래는 DB(EXPENSE)에 들어가서 세액 계산에도 반영돼요.
-import { apiError, apiRequest } from './api-client.js';
+import { apiError, apiRequest } from '../common/api-client.js';
 
 // 서버 결제수단 코드 → 화면 이름 (기존 화면이 쓰는 이름과 같게)
 const PAY_LABEL = { CREDIT: '신용카드', CHECK: '체크카드', CASH: '현금영수증' };

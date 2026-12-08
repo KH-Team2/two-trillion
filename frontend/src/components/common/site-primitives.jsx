@@ -7,7 +7,7 @@ import {
   UserRound,
   Headphones,
 } from 'lucide-react';
-import { categories } from '@/api/services.js';
+import { categories } from '@/api/tax/services.js';
 
 // 원본의 공통 로고·버튼·태그·입력 틀·차트와 메뉴 상수입니다.
 export const money = (n) => n.toLocaleString('ko-KR');

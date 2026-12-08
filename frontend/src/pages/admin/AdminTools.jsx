@@ -14,10 +14,10 @@ import {
   fetchAdminInquiries,
   formatDateTime,
   updateInquiryAnswer,
-} from '@/api/inquiry-service.js';
+} from '@/api/support/inquiry-service.js';
 // [추가 11/25 고은] F-21 접근 기록 서버 API
 //   이유: develop의 체험판 삭제(#64)와 병합하면서 접근 기록 탭(AccessLog)이 같이 지워져서 되살림
-import { ACCESS_RESULT_LABEL, PAGE_SIZE, fetchAccessLogs } from '@/api/access-log-service.js';
+import { ACCESS_RESULT_LABEL, PAGE_SIZE, fetchAccessLogs } from '@/api/admin/access-log-service.js';
 // [추가 11/23 고은] F-20 회원 관리 서버 API
 import {
   MEMBER_PAGE_SIZE,
@@ -25,7 +25,7 @@ import {
   STATUS_LABEL,
   fetchMembers,
   updateMemberRole,
-} from '@/api/admin-member-service.js';
+} from '@/api/admin/admin-member-service.js';
 // [추가 11/26 고은] F-08-02 ② 예측 결과 조회 서버 API
 import {
   KIND_LABEL as PREDICTION_KIND_LABEL,
@@ -34,7 +34,7 @@ import {
   kindOf,
   refundText,
   wonText,
-} from '@/api/admin-prediction-service.js';
+} from '@/api/admin/admin-prediction-service.js';
 // [추가 11/26 고은] F-19 세법 기준값 관리 서버 API
 import {
   BRACKET_LABEL,
@@ -55,7 +55,7 @@ import {
   missingRequired,
   saveTaxCriteria,
   toRequestBody,
-} from '@/api/tax-criteria-service.js';
+} from '@/api/admin/tax-criteria-service.js';
 // [추가 11/26 고은] F-19 화면 전용 모양 (모달 · 작은 버튼 · 필수 표시) · CSS Module이라 다른 화면과 이름이 안 겹쳐요
 import styles from './AdminCriteria.module.css';
 // [수정 11/20] F-18 문의 관리: 브라우저 체험 데이터(inquiryService) → 서버 API

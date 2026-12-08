@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 const dir = fs.mkdtempSync(path.join(process.cwd(), 'tests/.tax-criteria-'));
 try {
   await build({
-    entryPoints: ['src/api/tax-criteria-service.js'],
+    entryPoints: ['src/api/admin/tax-criteria-service.js'],
     outfile: `${dir}/tax-criteria.mjs`,
     platform: 'node',
     format: 'esm',

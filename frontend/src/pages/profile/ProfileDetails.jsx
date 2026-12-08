@@ -8,10 +8,10 @@ import {
   passwordChangeFormError,
   profileFormError,
   todayDate,
-} from '@/api/member-api.js';
+} from '@/api/member/member-api.js';
 import { Btn, Field } from '@/components/common/site-primitives.jsx';
 // [추가 12/01 고은] 비밀번호 변경 뒤 로그인 정보까지 지우려고 (accountService.changePassword)
-import { accountService } from '@/api/account-service.js';
+import { accountService } from '@/api/member/account-service.js';
 
 // 서버 응답 → 폼 값 (빈 값은 '' · select · input에 null을 넣지 않음)
 function toForm(profile) {

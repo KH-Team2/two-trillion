@@ -1,4 +1,4 @@
-import { apiError, apiRequest } from './api-client.js';
+import { apiError, apiRequest } from '../common/api-client.js';
 
 // 동시에 같은 계산 결과의 가이드를 중복 요청하지 않도록 관리
 const pending = new Map();

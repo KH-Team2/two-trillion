@@ -26,7 +26,7 @@ const dir = fs.mkdtempSync(path.join(process.cwd(), 'tests/.render-'));
 const source = `
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { initial } from '@/api/services.js';
+import { initial } from '@/api/tax/services.js';
 import App from '@/App.jsx';
 import Auth from '@/pages/auth/AuthPage.jsx';
 import Dashboard from '@/pages/dashboard/Dashboard.jsx';

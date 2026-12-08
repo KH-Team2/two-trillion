@@ -13,12 +13,12 @@ const dir = fs.mkdtempSync(path.join(process.cwd(), 'tests/.hope-flow-'));
 //   브라우저 문의 · 기준값 · 접근 기록(prototype-records)
 //   남긴 검사: 나이 계산 · 업로드 묶음 · 중복 · 집계 · 입력 검사 · 표기 · 그룹 통계 · ERD DTO
 const sourceModules = {
-  'account-service': 'src/api/account-service.js',
-  services: 'src/api/services.js',
-  'expense-service': 'src/api/expense-service.js',
+  'account-service': 'src/api/member/account-service.js',
+  services: 'src/api/tax/services.js',
+  'expense-service': 'src/api/expense/expense-service.js',
   'dashboard-model': 'src/utils/dashboard-model.js',
   'group-model': 'src/utils/group-model.js',
-  'erd-contract': 'src/api/erd-contract.js',
+  'erd-contract': 'src/api/tax/erd-contract.js',
 };
 for (const [name, entry] of Object.entries(sourceModules)) {
   await build({

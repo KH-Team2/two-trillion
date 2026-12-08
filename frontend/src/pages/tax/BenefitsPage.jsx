@@ -1,5 +1,5 @@
-import { benefitStatus, fetchBenefits, PREPARE_DOCS } from '@/api/benefit-service.js';
-import { COMPANY_SIZE_OPTIONS, memberApi } from '@/api/member-api.js';
+import { benefitStatus, fetchBenefits, PREPARE_DOCS } from '@/api/tax/benefit-service.js';
+import { COMPANY_SIZE_OPTIONS, memberApi } from '@/api/member/member-api.js';
 import { getTaxYear } from '@/utils/tax-year.js';
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, FilePenLine, Info, CheckCircle2, Building2, Users } from 'lucide-react';

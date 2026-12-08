@@ -3,12 +3,12 @@
 //   GET  /api/predictions?year=      현재(기준 결과) + 시나리오 목록
 //   GET  /api/predictions/{id}       결과 하나 다시 열기 (항목별 내역 포함)
 //   GET  /api/expense-totals?year=   서버에 저장된 카드 사용액 합계 (시뮬레이션 출발값 · 기준 계산과 같은 EXPENSE 합계)
-import { apiError, apiRequest, checkTaxYear } from './api-client.js';
-import { parseCalculationResult } from './calculation-contract.js';
-import { incomeRequest } from './income-service.js';
-import { payCode } from './expense-service.js';
-import { categoryCodes } from './services.js';
-import { getTaxYear } from '../utils/tax-year.js';
+import { apiError, apiRequest, checkTaxYear } from '../common/api-client.js';
+import { parseCalculationResult } from '../tax/calculation-contract.js';
+import { incomeRequest } from '../tax/income-service.js';
+import { payCode } from '../expense/expense-service.js';
+import { categoryCodes } from '../tax/services.js';
+import { getTaxYear } from '../../utils/tax-year.js';
 
 // 분류 코드(services.js categoryCodes와 같은 이름) → SPEND_CATEGORY.CATEGORY_ID
 // 업로드 거래는 한글 이름(일반)이라 categoryCodes로 코드(GENERAL)로 바꾼 뒤 번호로, 가상 추가 사용액은 처음부터 코드

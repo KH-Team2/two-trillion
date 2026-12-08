@@ -10,7 +10,7 @@ import {
   toUploadRow,
   loadServerUploads,
   deleteUpload,
-} from '@/api/card-upload-service.js';
+} from '@/api/expense/card-upload-service.js';
 import {
   payCode,
   transactionExamples,
@@ -19,7 +19,7 @@ import {
   flagDuplicates,
   excludedReason, // [수정 12/03 고은] isCounted 대신 (제외 이유까지 알려 줌)
   removeUpload,
-} from '@/api/expense-service.js';
+} from '@/api/expense/expense-service.js';
 // [수정 11/23 고은] recordAccess(브라우저 접근 기록) 삭제 · 이유: 체험판 기능 삭제 결정 · 접근 기록은 서버(ACCESS_LOG)가 남겨요
 // [추가 12/03 고은] 파일 크기 상한 5MB (back application.yml max-file-size와 같게)
 // 1024 * 1024 = 1MB(바이트 단위)

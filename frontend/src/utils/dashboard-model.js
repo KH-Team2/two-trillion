@@ -1,8 +1,8 @@
 import { getTaxYear, getDefaultTaxYear } from './tax-year.js';
 // 화면용 거래 합계와 자격 안내 상태를 구성합니다. 실제 법정 자격 확정 로직은 아직 연결되지 않았습니다.
 import { groupComparison } from './group-model.js';
-import { isCounted } from '../api/expense-service.js';
-import { categories } from '../api/services.js';
+import { isCounted } from '../api/expense/expense-service.js';
+import { categories } from '../api/tax/services.js';
 export const TAX_YEAR = getDefaultTaxYear();
 export const TAX_GUIDANCE =
   'https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?cntntsId=7794&mi=2458';

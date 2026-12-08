@@ -1,6 +1,6 @@
 // 알림 목록 · 읽음 API 연결 (TT-159) · 서버: GET /api/notifications · PUT /api/notifications/read (TT-158)
 // 알림은 서버 NOTIFICATION 에 저장돼 있어서, 새로고침 · 다른 기기에서도 같은 목록이 보여요.
-import { apiRequest } from './api-client.js';
+import { apiRequest } from '../common/api-client.js';
 
 /** 서버 알림 한 건(NotificationDTO) → 종 아이콘 목록 한 줄 · 번호가 없으면(서버 저장 실패) 화면에서 임시 번호 */
 export function toAlert(n) {

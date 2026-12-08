@@ -1,10 +1,10 @@
 // 세액 계산 API 연결 (F-03-01) · POST /api/calculations/{taxYear}
 // back이 저장된 소득 · 카드 내역으로 계산 서버를 불러 계산하고 결과를 저장해요. 요청 본문은 없어요.
-import { apiRequest, checkTaxYear } from './api-client.js';
+import { apiRequest, checkTaxYear } from '../common/api-client.js';
 import { parseCalculationResult } from './calculation-contract.js';
 import { saveIncome } from './income-service.js';
-import { saveQualification } from './qualification-service.js'; // [추가 12/01 고은]
-import { getTaxYear } from '../utils/tax-year.js';
+import { saveQualification } from '../member/qualification-service.js'; // [추가 12/01 고은]
+import { getTaxYear } from '../../utils/tax-year.js';
 
 /** 계산 요청 → 응답 모양 검사 (빠진 값을 임의로 채우지 않아요) */
 export async function requestCalculation(taxYear, options = {}) {
