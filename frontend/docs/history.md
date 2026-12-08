@@ -2,22 +2,34 @@
 
 최신 작업이 맨 위에 오도록 기록한다.
 
-### [2026-12-08] 상담 채팅 상담사가 들어왔을 때만 「상담사가 연결되었어요」 (TT-239)
-- **작업 내용**:
-  - `api/consult-socket.js`: 방 구독으로 온 글 가운데 `type: 'PRESENCE'` 는 메시지 목록에 넣지 않고 `onPresence(adminOnline)` 로 넘김
-  - `api/consult-service.js`: `fetchConsultPresence(roomId)` 추가 (CONSULT-05 · 연결될 때마다 한 번)
-  - `ConsultChat.jsx`: 회원 화면 상태 문구 · 상담사가 방에 있으면 「상담사가 연결되었어요」, 없으면 「상담사를 기다리고 있어요 · 메시지를 남기면 확인 후 답변해요」 · 아직 모르면 지금 문구 · 관리자 화면은 그대로 「연결됨」
-  - `tests/consult-chat.mjs`: 접속 여부 조회 주소 · PRESENCE 알림이 메시지로 들어가지 않는지 검사 추가
-- **변경 사유**: 발표 후 개선 메모 (12/03 강사님 피드백) · TT-227 에서 임시로 바꾼 문구를 실제 상담사 접속 여부에 맞게
-- **검증 결과**: `tests/consult-chat.mjs` 통과 · 고친 파일 prettier 통과
+### [2026-12-08] src/api 파일을 기능별 폴더로 나누기 (TT-245)
+- **작업 내용** (파일 위치 · import 경로만 · 코드 내용 변경 없음):
+  - `api/common/`(api-client · http) · `member/`(account · member-api · qualification) · `tax/`(services · income · calculation · calculation-contract · erd-contract · benefit) · `expense/`(expense · card-upload) · `simulation/`(prediction) · `statistics/`(statistics) · `support/`(inquiry · faq · guide · consult · consult-socket) · `notification/`(notification · notification-stream) · `admin/`(admin-member · admin-prediction · tax-criteria · access-log) · 단위 테스트(`*.test.js`)는 대상 파일 옆
+  - 화면 · 컴포넌트 · `tests/*.mjs` · `package.json` test 스크립트의 경로 수정 (55개 파일 · 스크립트로 일괄 변환 후 남은 옛 경로 0건 확인)
+  - 루트 README 구조도 · `frontend/README.md` · `AGENTS.md` · `docs/PROJECT_STRUCTURE.md`
+- **변경 사유**: 발표 후 개선 메모 8번 · PR #103 리뷰 「api 파일을 페이지 · 기능별 폴더로」
+- **검증 결과**: `npm test` 통과 (화면 렌더 · 전체 모듈 번들 128 포함) · `vite build` 성공 · 바꾼 파일 prettier 통과
 
-### [2026-12-08] 상담 채팅 다시 들어오면 이전 대화 바로 보이기 (TT-238)
+### [2026-12-08] 그룹 통계 원본 · 갱신 스크립트를 database/ 로 이동 (TT-244)
+- **작업 내용**: `src/data/statistics/` 원본 · 정제 파일 5개와 `scripts/refresh-group-stat.mjs` 를 `database/statistics` · `database/scripts` 로 옮김 · 화면이 읽는 `group-stat-2024.json` · `group-stat-metadata.json` 은 그대로 (`utils/group-model.js`) · `docs/PROJECT_STRUCTURE.md` 목록
+- **변경 사유**: 발표 후 개선 메모 7번 · PR #103 리뷰 (자세한 내용은 `database/docs/history.md`)
+- **검증 결과**: `npm test` 통과 · `vite build` 성공 (화면 코드 · import 변경 없음)
+
+### [2026-12-08] 정보 입력 · 시뮬레이션에서 빠지거나 틀린 칸을 빨간색으로 표시 (TT-243)
 - **작업 내용**:
-  - `api/consult-service.js`: `fetchMyConsultRoom()` 추가 (CONSULT-04 `GET /api/consult/rooms/me` · 방이 없으면 null)
-  - `pages/support/ConsultChat.jsx` 회원 화면: 들어오자마자 내 방을 확인해서 방이 있으면 바로 대화 표시 · 없을 때만 「상담 시작하기」 · 확인 중에는 「전에 나눈 대화를 확인하는 중…」 · 확인에 실패하면 지금처럼 버튼
-  - `tests/consult-chat.mjs`: 주소 · 방식 검사에 CONSULT-04 추가 · 방이 없으면 null 검사
-- **변경 사유**: 다시 들어오면 이전 대화가 안 보이고 「상담 시작하기」를 눌러야 같은 방이 열렸음 (강사님 12/03 · 발표 후 개선 메모 2번)
-- **검증 결과**: `npm test` 통과 · prettier 통과 · 방 확인은 방을 만들지 않으므로 탭만 봐도 방이 생기지 않음은 그대로
+  - `api/services.js`: `taxDataProblem()` 추가 · `validateTaxData()` 와 같은 검사인데 문구와 함께 틀린 칸 이름(`field`)도 돌려줌 (`validateTaxData` 는 그대로 문구만) · `amountLimitProblem()` (상한 넘은 칸) · `submitProblem()` (계산 버튼에서만: 중소기업 감면 신청 여부 · 예상 결과 안내 확인 체크) · `FIELD_STEP` (칸 → 단계 번호)
+  - `api/expense-service.js`: `uploadProblem()` 추가 (결제수단 없는 파일 → `field: 'upload'`) · `uploadBlocker` 는 그대로 문구만
+  - `TaxInfoForm.jsx`: 틀린 칸을 빨간 테두리 + 연한 빨간 배경 · `aria-invalid` 로 표시 → 그 칸으로 포커스 · 화면 가운데로 스크롤 · 다른 단계 칸이면 그 단계로 이동 · 그 칸을 고치면 표시와 안내 문구 해제 · 브라우저 필수 검사(말풍선)에 걸린 칸도 `onInvalidCapture` 로 같이 표시 · 중소기업 감면 「확인 필요」를 서버 요청 전에 폼에서 먼저 막음
+  - `ExpenseUpload.jsx`: `markUnknown` · 결제수단 없는 파일 카드와 결제수단 선택 칸을 빨갛게
+  - `styles/globals.css`: `.field-invalid` · `.checkline.field-invalid` · `.upload-file-invalid`
+  - `tests/prototype-flows.mjs`: 칸 이름 · 단계 · 계산 버튼 검사 추가
+- **변경 사유**: 발표 후 개선 메모 18번 · 필수값을 빼고 다음 단계 · 계산을 누르면 토스트나 폼 아래 안내만 나와 어느 칸인지 알 수 없었음 · 중소기업 감면은 서버 요청 직전에야 토스트로 막혔음
+- **검증 결과**: `npm test` 통과 · `vite build` 성공 · prettier 통과 · 브라우저(Playwright)로 확인: 총급여 · 기납부 빈칸 · 자녀 수 > 부양가족 · 무주택 세대주 「확인 필요」 · 안내 확인 체크 · 중소기업 감면 「확인 필요」 · IRP 상한 · 결제수단 없는 파일 → 각각 그 칸만 빨갛게 · 포커스 · 1단계에서 6단계 버튼을 누르면 2단계 총급여로 이동 · 고치면 해제 · 다 맞으면 계산 진행
+
+### [2026-12-08] 정보 입력 6단계 자격 정보 안내 문구 현행화 (TT-242)
+- **작업 내용**: `TaxInfoForm.jsx` 6단계 노란 안내 · 「법정 자격 판정·계산은 아직 연결되지 않아 이 입력만으로 공제·감면을 확정하지 않습니다」 · 「시나리오 저장 컬럼이 없어」 → 계산할 때 회원정보에 저장되어 청년 혜택 자격 진단에 쓰임 · 무주택 세대주는 월세 · 주택청약 공제에도 반영 · 중소기업 감면은 신청 여부로 계산 · 입사일 · 군 복무 · 회사 규모는 시뮬레이션에서 바꿀 수 없음 (화면 문구만 · 동작 변경 없음)
+- **변경 사유**: 발표 후 개선 메모 13번 · 12/01 자격 정보 저장(`qualification-service.js`) 뒤로 서버가 이 값으로 진단 · 계산하는데 안내는 11월 초 문구 그대로였음
+- **검증 결과**: 근거 확인 · 계산 서버 `tax_calculator.py` (무주택 세대주 → 주택청약 · 월세 · `sme_reduction_yn` → 중소기업 감면) · `HttpCalcClient` (혜택 진단에 입사일 · 군 복무 · 회사 규모) · prettier 통과
 
 ### [2026-12-03] 시뮬레이션 시작 전 저장된 소득과 마지막 계산 결과 비교 (TT-228 · F-04-01)
 - **작업 내용**:

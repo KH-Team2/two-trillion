@@ -11,23 +11,28 @@ import {
   Users,
 } from 'lucide-react';
 // [수정 12/03 고은] amountLimitError(금액 상한) · draftStore(임시 보관) · reviveAmounts 추가
+// [수정 12/08 · 이우진 · TT-243] validateTaxData · uploadBlocker 대신 틀린 칸 이름도 돌려주는 taxDataProblem · uploadProblem
+//   + amountLimitProblem(상한) · submitProblem(계산 버튼 검사) · FIELD_STEP(칸 → 단계)
 import {
   normalizeTaxData,
-  validateTaxData,
+  taxDataProblem,
   amountLimitError,
+  amountLimitProblem,
+  submitProblem,
+  FIELD_STEP,
   draftStore,
   reviveAmounts,
-} from '@/api/services.js';
-import { uploadTotals, uploadBlocker } from '@/api/expense-service.js';
-import { SCENARIO_NAME_MAX } from '@/api/prediction-service.js';
+} from '@/api/tax/services.js';
+import { uploadTotals, uploadProblem } from '@/api/expense/expense-service.js';
+import { SCENARIO_NAME_MAX } from '@/api/simulation/prediction-service.js';
 import { ExpenseUpload } from '@/components/expense/ExpenseUpload.jsx';
 // [추가 11/27 고은] 내 회원정보 조회(GET /api/members/me)와 성별 코드표 (TT-131)
-import { memberApi, GENDER_CODE } from '@/api/member-api.js';
+import { memberApi, GENDER_CODE } from '@/api/member/member-api.js';
 // [추가 12/01 고은] 서버 회원정보의 자격 정보 → 화면 칸 값 (회사 규모 · 무주택 세대주 모양 바꾸기 포함)
-import { qualificationToInput } from '@/api/qualification-service.js';
+import { qualificationToInput } from '@/api/member/qualification-service.js';
 // [추가 12/02 고은] 서버에 저장된 소득 조회(GET /api/incomes/{연도}) · 서버 값 → 화면 칸 값 (INC-08)
 // [수정 12/03 고은] saveIncomeStep 추가 (2단계를 벗어날 때 서버 저장)
-import { fetchIncome, incomeToInput, saveIncomeStep } from '@/api/income-service.js';
+import { fetchIncome, incomeToInput, saveIncomeStep } from '@/api/tax/income-service.js';
 import { SimulationSpend } from '@/components/expense/SimulationSpend.jsx';
 const steps = ['기본 정보', '소득 정보', '지출 정보', '부양가족', '주거 정보', '공제·감면'];
 // [추가 12/03 · 이우진 · TT-225] 단계 제목 조사: 받침 있으면 「을」 (부양가족을 · 공제·감면을) · 없으면 「를」
@@ -46,9 +51,11 @@ const STEP_AMOUNT_KEYS = {
   4: ['rent', 'housingSaving'],
   5: ['pensionSaving', 'irp'],
 };
-function Field({ label, children, hint }) {
+// [수정 12/08 · 이우진 · TT-243] name · invalid 추가: 틀린 칸(invalid)이 이 칸(name)이면 빨간 테두리
+// data-field: 틀린 칸을 찾아 포커스 · 스크롤할 때 씀
+function Field({ label, children, hint, name, invalid }) {
   return (
-    <label className="field">
+    <label className={name && name === invalid ? 'field field-invalid' : 'field'} data-field={name}>
       <span>{label}</span>
       {children}
       {hint && <small>{hint}</small>}
@@ -87,7 +94,9 @@ export default function TaxInfoForm({
     [step, setStep] = useState(restored?.step ?? 0),
     [saveNote, setSaveNote] = useState(''), // [추가 12/03 고은] 2단계 서버 저장에 실패했을 때 안내
     [profileError, setProfileError] = useState(''), // [추가 11/27 고은] 회원정보를 못 불러왔을 때 안내 문구
-    [err, setErr] = useState('');
+    [err, setErr] = useState(''),
+    // [추가 12/08 · 이우진 · TT-243] 빠지거나 틀린 칸 이름 (없으면 null) · 빨간 테두리 + 포커스
+    [invalid, setInvalid] = useState(null);
   // [추가 11/20 고은] 입력 폼(<form>)을 가리키는 손잡이
   // 이유: 위쪽 단계 버튼은 폼 바깥에 있어서, 눌러도 브라우저의 「이 입력란을 작성하세요」 검사가 돌지 않음
   //   → 단계 버튼을 누를 때 이 손잡이로 폼을 찾아 검사를 직접 시킴
@@ -198,19 +207,36 @@ export default function TaxInfoForm({
     (d.children ?? 0) > d.family
       ? '20세 이하 자녀 수는 추가 부양가족 수(본인 제외)보다 많을 수 없습니다.'
       : '';
-  // [추가 12/03 고은] 금액 상한 안내는 상담 채팅 알림과 같은 토스트로 보여 줌 (폼 안의 빨간 글씨는 지움)
-  const showLimit = (message) => {
-    setErr('');
-    notify(message);
+  // [추가 12/08 · 이우진 · TT-243] 틀린 칸 표시: 안내 문구 + 그 칸을 빨갛게 · 그 칸이 다른 단계면 그 단계로 이동
+  // toast: 금액 상한은 지금처럼 토스트로 (12/03 고은 · 폼 안의 빨간 글씨는 지움)
+  const flag = (problem, toast = false) => {
+    if (toast) {
+      setErr('');
+      notify(problem.message);
+    } else setErr(problem.message);
+    setInvalid(problem.field);
+    const target = FIELD_STEP[problem.field];
+    if (target !== undefined && target !== step) setStep(target);
   };
+  // 틀린 칸이 정해지면(또는 그 단계로 이동하면) 그 칸을 화면 가운데로 · 포커스
+  useEffect(() => {
+    if (!invalid) return;
+    const box = formRef.current?.querySelector(`[data-field="${invalid}"]`);
+    if (!box) return;
+    const control = box.matches('input, select, textarea')
+      ? box
+      : box.querySelector('input, select, textarea');
+    box.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    control?.focus({ preventScroll: true });
+  }, [invalid, step]);
   const move = (next) => {
     touched.current = true; // [추가 12/03 고은] 단계 이동도 「만진 것」
     // [추가 12/03 고은] 지금 단계의 금액이 상한을 넘으면 「이전」 · 「다음」 · 위 단계 버튼 모두 막음 (INC-18)
     // 이유: 「이전」으로는 넘어갈 수 있었고, 그 뒤 앞 단계에서 같은 오류로 막혀 고치러 돌아오지 못할 수 있었음
     // ?? []: 금액 칸이 없는 단계는 빈 목록 → 검사할 것이 없음
-    const limitError = amountLimitError(d, STEP_AMOUNT_KEYS[step] ?? []);
-    if (limitError) {
-      showLimit(limitError); // [수정 12/03 고은] setErr → 토스트
+    const limit = amountLimitProblem(d, STEP_AMOUNT_KEYS[step] ?? []);
+    if (limit) {
+      flag(limit, true); // [수정 12/03 고은] setErr → 토스트 · [수정 12/08 TT-243] 그 칸도 빨갛게
       return;
     }
     // [추가 12/03 고은] 2단계를 벗어날 때 국민연금 · 건강·고용보험료가 빈칸(NaN)이면 0으로 채움
@@ -227,6 +253,7 @@ export default function TaxInfoForm({
       // [추가 11/20 고은] 앞으로 넘어갈 때 지금 단계 입력칸을 브라우저 규칙(필수 · 정수 · 0 이상)으로 검사
       // reportValidity(): 틀린 칸이 있으면 그 칸에 말풍선을 띄우고 false를 돌려줌 → 넘어가지 않음
       // formRef.current가 아직 없으면(null) 검사를 건너뜀 (오류 방지)
+      // [수정 12/08 · TT-243] 걸린 칸은 아래 <form onInvalidCapture> 가 빨갛게 표시
       if (formRef.current && !formRef.current.reportValidity()) return;
       // [수정 11/23 고은] 기본 정보(0) → 소득 정보(1)로 갈 때는 전체 검사(validateTaxData)를 건너뜀
       // 이유: 전체 검사는 아직 안 지나간 소득 정보 칸까지 봐서, 소득 칸을 비우고 뒤로 왔다가
@@ -234,26 +261,33 @@ export default function TaxInfoForm({
       //   → 귀속 연도 같은 기본 정보 칸은 바로 위 reportValidity가 검사하고,
       //     소득 정보 칸은 소득 정보를 지나갈 때(1 → 2 이상) 지금처럼 전체 검사로 막음
       const toIncomeOnly = step === 0 && next === 1;
-      const error = toIncomeOnly
-        ? ''
-        : validateTaxData(data) || (step >= 2 && mode !== 'simulation' ? uploadBlocker(tx) : '');
-      if (error) {
-        setErr(error);
+      const problem = toIncomeOnly
+        ? null
+        : taxDataProblem(data) || (step >= 2 && mode !== 'simulation' ? uploadProblem(tx) : null);
+      if (problem) {
+        flag(problem);
         return;
       }
       if (step === 1 && (!Number.isFinite(d.salary) || !Number.isFinite(d.paid))) {
-        setErr('총급여·기납부 소득세는 필수입니다.');
+        flag({
+          field: Number.isFinite(d.salary) ? 'paid' : 'salary',
+          message: '총급여·기납부 소득세는 필수입니다.',
+        });
         return;
       }
       // 주거 정보(5단계)를 넘어갈 때 무주택 세대주 여부가 정해져야 함 (정보 입력 · 시뮬레이션 공통)
       // 단계 번호를 눌러 건너뛰어도 같이 막음 · 기준은 prediction-service homelessHeadYn과 같음
       if (step <= 4 && next > 4 && housingUnconfirmed(d)) {
-        setErr('주택 보유 상태와 무주택 세대주 여부를 선택해주세요.');
-        if (step !== 4) setStep(4);
+        // [수정 12/08 · TT-243] 정해지지 않은 칸을 빨갛게 (주택 보유 상태가 「확인 필요」면 그 칸 · 아니면 세대주 칸)
+        flag({
+          field: d.housing === '확인 필요' ? 'housing' : 'headOfHousehold',
+          message: '주택 보유 상태와 무주택 세대주 여부를 선택해주세요.',
+        });
         return;
       }
     }
     setErr('');
+    setInvalid(null);
     // [추가 12/03 고은] 위 검사를 통과해 2단계를 벗어나면 서버 저장
     // 시뮬레이션은 제외: 「만약에」 값이라 저장하면 실제 소득(연도별 1행)을 덮어씀
     if (step === 1 && next !== 1 && mode !== 'simulation' && serverMember) saveStepIncome(data);
@@ -265,8 +299,9 @@ export default function TaxInfoForm({
   //   - type="text" + inputMode="numeric": 글자 칸이지만 휴대폰에서는 숫자 키패드가 뜸
   //   - placeholder: 비어 있을 때 흐리게 보이는 예시 문구 (값이 아님 · 지우지 않아도 됨)
   const f = (key, label, type = 'number', hint = '', unit = '원', placeholder = '') => (
-    <Field label={label} hint={hint}>
+    <Field label={label} hint={hint} name={key} invalid={invalid}>
       <input
+        aria-invalid={invalid === key || undefined}
         // [수정 12/03 고은] 빈칸을 0으로 보는 칸은 필수(required)에서 뺌 · 흐린 0을 보여 줌
         required={!BLANK_AS_ZERO.includes(key)}
         type={type === 'number' ? 'text' : type}
@@ -351,11 +386,23 @@ export default function TaxInfoForm({
         ref={formRef}
         className="card form-card"
         // [추가 12/03 고은] 폼 안에서 값을 바꾸거나 버튼을 누르면 임시 보관 시작 (Capture: 안쪽 요소보다 먼저 알아챔)
-        onChangeCapture={() => {
+        onChangeCapture={(e) => {
           touched.current = true;
+          // [추가 12/08 · TT-243] 빨갛게 표시한 칸을 고치면 표시 · 그 칸 안내 문구 해제
+          if (invalid && e.target.closest?.('[data-field]')?.dataset.field === invalid) {
+            setInvalid(null);
+            setErr('');
+          }
         }}
         onClickCapture={() => {
           touched.current = true;
+        }}
+        // [추가 12/08 · 이우진 · TT-243] 브라우저 검사(필수 · 최솟값 등)에 걸리면 첫 번째 칸을 빨갛게
+        // 「다음 단계」 · 「계산하기」(submit)와 위 단계 버튼(reportValidity) 모두 invalid 이벤트가 생김
+        // 말풍선은 잠깐 떴다 사라져서 어느 칸인지 놓치기 쉬웠음
+        onInvalidCapture={() => {
+          const first = formRef.current?.querySelector(':invalid')?.closest('[data-field]');
+          if (first) setInvalid(first.dataset.field);
         }}
         onSubmit={(e) => {
           e.preventDefault();
@@ -368,26 +415,27 @@ export default function TaxInfoForm({
             return;
           }
           // [추가 12/03 고은] 마지막 「저장하고 계산하기」에서도 금액 상한은 토스트로 안내
-          const limitError = amountLimitError(d);
-          if (limitError) {
-            showLimit(limitError);
+          const limit = amountLimitProblem(d);
+          if (limit) {
+            flag(limit, true);
             return;
           }
-          const error =
-            validateTaxData(d) || (step >= 2 && mode !== 'simulation' ? uploadBlocker(tx) : '');
-          if (error) {
-            setErr(error);
+          // [수정 12/08 · 이우진 · TT-243] 틀린 칸 이름도 받아 빨갛게 · 중소기업 감면 신청 여부 · 안내 확인 체크도 여기서
+          // [수정 11/23] 「시연용 예시 결과」 문구 → 예상 결과 안내 · 이유: 체험판 기능 삭제 결정 (계산은 서버가 해요)
+          const problem =
+            taxDataProblem(d) ||
+            (step >= 2 && mode !== 'simulation' ? uploadProblem(tx) : null) ||
+            submitProblem(d);
+          if (problem) {
+            flag(problem);
             return;
           }
           setErr('');
-          // [수정 11/23] 「시연용 예시 결과」 문구 → 예상 결과 안내 · 이유: 체험판 기능 삭제 결정 (계산은 서버가 해요)
-          if (!d.consent) setErr('예상 결과 안내를 확인하고 체크해 주세요.');
-          else {
-            try {
-              onSubmit(d, tx, uploadMeta);
-            } catch (error) {
-              setErr(error.message || '계산 요청을 확인해주세요.');
-            }
+          setInvalid(null);
+          try {
+            onSubmit(d, tx, uploadMeta);
+          } catch (error) {
+            setErr(error.message || '계산 요청을 확인해주세요.');
           }
         }}
       >
@@ -412,8 +460,11 @@ export default function TaxInfoForm({
               <Field
                 label="귀속 연도"
                 hint="기본 연도는 서비스 정책에 따라 1~3월 전년도, 4~12월 해당 연도로 선택합니다."
+                name="taxYear"
+                invalid={invalid}
               >
                 <input
+                  aria-invalid={invalid === 'taxYear' || undefined}
                   type="number"
                   required
                   min="1900"
@@ -539,6 +590,7 @@ export default function TaxInfoForm({
                 />
               ) : (
                 <ExpenseUpload
+                  markUnknown={invalid === 'upload'} // [추가 12/08 · TT-243] 결제수단 없는 파일 카드를 빨갛게
                   taxYear={d.taxYear} // [추가 12/03 고은] 거래 조회의 「집계 포함 합계」에서 다른 연도를 빼려고
                   rows={tx}
                   meta={uploadMeta}
@@ -554,8 +606,14 @@ export default function TaxInfoForm({
           )}
           {step === 3 && (
             <>
-              <Field label="추가 부양가족 수 (본인 제외)" hint="소득·연령·중복 공제 요건 별도 확인">
+              <Field
+                label="추가 부양가족 수 (본인 제외)"
+                hint="소득·연령·중복 공제 요건 별도 확인"
+                name="family"
+                invalid={invalid}
+              >
                 <input
+                  aria-invalid={invalid === 'family' || undefined}
                   required
                   type="number"
                   min="0"
@@ -565,8 +623,14 @@ export default function TaxInfoForm({
                   onChange={(e) => setD({ ...d, family: Number(e.target.value) })}
                 />
               </Field>
-              <Field label="20세 이하 자녀 수" hint="추가 부양가족 중 해당 자녀 수를 입력해주세요.">
+              <Field
+                label="20세 이하 자녀 수"
+                hint="추가 부양가족 중 해당 자녀 수를 입력해주세요."
+                name="children"
+                invalid={invalid}
+              >
                 <input
+                  aria-invalid={invalid === 'children' || undefined}
                   required
                   type="number"
                   min="0"
@@ -593,15 +657,20 @@ export default function TaxInfoForm({
           )}
           {step === 4 && (
             <>
-              <Field label="주택 보유 상태">
-                <select value={d.housing} onChange={(e) => setD({ ...d, housing: e.target.value })}>
+              <Field label="주택 보유 상태" name="housing" invalid={invalid}>
+                <select
+                  aria-invalid={invalid === 'housing' || undefined}
+                  value={d.housing}
+                  onChange={(e) => setD({ ...d, housing: e.target.value })}
+                >
                   <option>무주택</option>
                   <option>주택 보유</option>
                   <option>확인 필요</option>
                 </select>
               </Field>
-              <Field label="무주택 세대주 여부">
+              <Field label="무주택 세대주 여부" name="headOfHousehold" invalid={invalid}>
                 <select
+                  aria-invalid={invalid === 'headOfHousehold' || undefined}
                   required
                   value={d.headOfHousehold}
                   onChange={(e) => setD({ ...d, headOfHousehold: e.target.value })}
@@ -630,8 +699,9 @@ export default function TaxInfoForm({
           )}
           {step === 5 && (
             <>
-              <Field label="중소기업 취업자 감면 신청 여부">
+              <Field label="중소기업 취업자 감면 신청 여부" name="sme" invalid={invalid}>
                 <select
+                  aria-invalid={invalid === 'sme' || undefined}
                   value={{ 해당: '예', 미해당: '아니요' }[d.sme] || d.sme}
                   onChange={(e) => setD({ ...d, sme: e.target.value })}
                 >
@@ -643,8 +713,9 @@ export default function TaxInfoForm({
               {f('pensionSaving', '연금저축 연간 납입액')}
               {f('irp', 'IRP 연간 납입액')}
               {f('employed', '입사일', 'date')}
-              <Field label="군 복무 개월 수">
+              <Field label="군 복무 개월 수" name="militaryMonths" invalid={invalid}>
                 <input
+                  aria-invalid={invalid === 'militaryMonths' || undefined}
                   required
                   type="number"
                   min="0"
@@ -657,8 +728,9 @@ export default function TaxInfoForm({
                 />
                 <small>복무 이력이 없으면 0개월을 입력해주세요.</small>
               </Field>
-              <Field label="회사 규모">
+              <Field label="회사 규모" name="companySize" invalid={invalid}>
                 <select
+                  aria-invalid={invalid === 'companySize' || undefined}
                   disabled={mode === 'simulation'}
                   required
                   value={d.companySize}
@@ -672,10 +744,11 @@ export default function TaxInfoForm({
               </Field>
               <div className="notice amber full">
                 <Info size={16} />
-                입사일·병역·기업 규모·무주택 세대주 정보는 자격 검토용으로 구분합니다.
-                입사일·병역·기업 규모는 시나리오 저장 컬럼이 없어 시뮬레이션에서 변경할 수 없습니다.
-                법정 자격 판정·계산은 아직 연결되지 않아 이 입력만으로 공제·감면을 확정하지
-                않습니다.
+                {/* [수정 12/08 · 이우진 · TT-242] 「법정 자격 판정·계산은 아직 연결되지 않아 …」 → 지금 동작에 맞게 */}
+                입사일·군 복무·회사 규모·무주택 세대주 정보는 계산할 때 회원정보에 저장되어 청년
+                혜택 자격 진단에 쓰입니다. 무주택 세대주 여부는 월세·주택청약 공제에도 반영되고,
+                중소기업 취업자 감면은 위의 신청 여부로 계산합니다. 입사일·군 복무·회사 규모는
+                시뮬레이션에서 바꿀 수 없습니다.
               </div>
               <div className="review full">
                 {mode === 'simulation' && (
@@ -710,8 +783,12 @@ export default function TaxInfoForm({
                     {d.family}명 / {d.children ?? 0}명
                   </b>
                 </div>
-                <label className="checkline">
+                <label
+                  className={invalid === 'consent' ? 'checkline field-invalid' : 'checkline'}
+                  data-field="consent"
+                >
                   <input
+                    aria-invalid={invalid === 'consent' || undefined}
                     type="checkbox"
                     required
                     checked={d.consent}
