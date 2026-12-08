@@ -107,7 +107,16 @@ export function transactionExamples(rows, category, limit = 15, taxYear) {
   };
 }
 export function uploadBlocker(rows) {
+  return uploadProblem(rows)?.message || '';
+}
+// [추가 12/08 · 이우진 · TT-243] 결제수단 없는 거래가 있으면 { field: 'upload', message } (없으면 null)
+// field 가 있어야 화면이 3단계로 이동해 그 파일 카드를 빨갛게 표시할 수 있음
+export function uploadProblem(rows) {
   return rows.some((r) => r.paymentMethod === '확인 필요' || !r.paymentMethod)
-    ? '결제수단을 알 수 없는 파일이 있습니다. 파일 목록에서 신용카드·체크카드를 선택하거나 해당 파일을 삭제해주세요.'
-    : '';
+    ? {
+        field: 'upload',
+        message:
+          '결제수단을 알 수 없는 파일이 있습니다. 파일 목록에서 신용카드·체크카드를 선택하거나 해당 파일을 삭제해주세요.',
+      }
+    : null;
 }

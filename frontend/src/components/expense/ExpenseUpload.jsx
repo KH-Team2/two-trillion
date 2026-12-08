@@ -24,7 +24,8 @@ import {
 // [추가 12/03 고은] 파일 크기 상한 5MB (back application.yml max-file-size와 같게)
 // 1024 * 1024 = 1MB(바이트 단위)
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
-export function ExpenseUpload({ rows, meta, onChange, taxYear }) {
+// [수정 12/08 · 이우진 · TT-243] markUnknown: 계산 · 다음 단계가 결제수단 없는 파일 때문에 막혔을 때 그 카드를 빨갛게
+export function ExpenseUpload({ rows, meta, onChange, taxYear, markUnknown = false }) {
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
     [source, setSource] = useState('card'),
@@ -489,7 +490,11 @@ export function ExpenseUpload({ rows, meta, onChange, taxYear }) {
           return (
             // [수정 12/01 고은] 카드를 누르면 선택 / 다시 누르면 해제 · 선택하면 selected 클래스(파란 테두리)
             <article
-              className={'upload-file' + (isPicked ? ' selected' : '')}
+              className={
+                'upload-file' +
+                (isPicked ? ' selected' : '') +
+                (unknown && markUnknown ? ' upload-file-invalid' : '')
+              }
               key={file.id}
               onClick={(e) => {
                 // 카드 안의 버튼 · 선택창 · 중복 안내를 누른 것은 카드 선택으로 치지 않음
@@ -529,9 +534,13 @@ export function ExpenseUpload({ rows, meta, onChange, taxYear }) {
                 </p>
               )}
               {unknown && (
-                <label className="field">
+                <label
+                  className={markUnknown ? 'field field-invalid' : 'field'}
+                  data-field="upload"
+                >
                   <span>누락된 결제수단 선택 · 선택 전 집계 제외</span>
                   <select
+                    aria-invalid={markUnknown || undefined}
                     aria-label={`${file.name} 결제수단`}
                     defaultValue=""
                     onChange={(e) => {

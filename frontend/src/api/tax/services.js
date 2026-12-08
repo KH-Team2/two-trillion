@@ -69,12 +69,41 @@ const AMOUNT_LIMITS = [
 /** 상한을 넘은 첫 번째 칸의 안내 문구 (없으면 빈 글자) */
 // keys: 검사할 칸 이름 목록 (안 주면 모든 칸)
 export function amountLimitError(d, keys) {
-  // find: 조건에 맞는 첫 번째 줄을 찾음 · ?.[2]: 찾았으면 3번째 값(문구), 못 찾았으면 undefined
-  // (!keys || keys.includes(key)): 목록이 없거나, 목록에 있는 칸일 때만
-  return (
-    AMOUNT_LIMITS.find(([key, max]) => (!keys || keys.includes(key)) && d[key] > max)?.[2] || ''
-  );
+  return amountLimitProblem(d, keys)?.message || '';
 }
+/**
+ * [추가 12/08 · 이우진 · TT-243] 상한을 넘은 첫 번째 칸 → { field: 칸 이름, message: 안내 문구 } (없으면 null)
+ * 화면이 그 칸을 빨갛게 표시하려고 칸 이름도 같이 돌려줌
+ */
+export function amountLimitProblem(d, keys) {
+  // find: 조건에 맞는 첫 번째 줄을 찾음 · (!keys || keys.includes(key)): 목록이 없거나, 목록에 있는 칸일 때만
+  const hit = AMOUNT_LIMITS.find(([key, max]) => (!keys || keys.includes(key)) && d[key] > max);
+  return hit ? { field: hit[0], message: hit[2] } : null;
+}
+
+// [추가 12/08 · 이우진 · TT-243] 칸 이름 → 그 칸이 있는 단계 번호(0부터) · 틀린 칸이 다른 단계면 그 단계로 이동
+export const FIELD_STEP = {
+  taxYear: 0,
+  salary: 1,
+  paid: 1,
+  nationalPension: 1,
+  healthEmploymentInsurance: 1,
+  upload: 2,
+  simulationSpend: 2,
+  family: 3,
+  children: 3,
+  housing: 4,
+  headOfHousehold: 4,
+  rent: 4,
+  housingSaving: 4,
+  sme: 5,
+  pensionSaving: 5,
+  irp: 5,
+  employed: 5,
+  militaryMonths: 5,
+  companySize: 5,
+  consent: 5,
+};
 
 // ───────── [추가 12/03 고은] 새로고침해도 남는 「입력 중 임시 보관」 ─────────
 // sessionStorage: 브라우저 탭 하나가 열려 있는 동안 값을 보관하는 곳 (새로고침 O · 탭을 닫으면 사라짐)
@@ -116,12 +145,20 @@ export function reviveAmounts(d) {
 }
 
 export function validateTaxData(d) {
+  return taxDataProblem(d)?.message || '';
+}
+/**
+ * [추가 12/08 · 이우진 · TT-243] validateTaxData 와 같은 검사 · 문구와 함께 틀린 칸 이름(field)도 돌려줌
+ * → { field, message } · 문제 없으면 null (화면이 그 칸을 빨갛게 표시 · 포커스)
+ */
+export function taxDataProblem(d) {
+  const problem = (field, message) => ({ field, message });
   if (!Number.isInteger(d.taxYear) || d.taxYear < 1900 || d.taxYear > 9999)
-    return '귀속 연도를 확인해주세요.';
+    return problem('taxYear', '귀속 연도를 확인해주세요.');
   if (!['확인 필요', '예', '아니요'].includes(d.headOfHousehold))
-    return '무주택 세대주 여부를 확인해주세요.';
+    return problem('headOfHousehold', '무주택 세대주 여부를 확인해주세요.');
   if (!['확인 필요', '예', '아니요', '해당', '미해당'].includes(d.sme))
-    return '감면 신청 여부를 확인해주세요.';
+    return problem('sme', '감면 신청 여부를 확인해주세요.');
   if (
     !Number.isInteger(d.family) ||
     d.family < 0 ||
@@ -130,7 +167,10 @@ export function validateTaxData(d) {
     (d.children ?? 0) < 0 ||
     (d.children ?? 0) > d.family
   )
-    return '20세 이하 자녀 수는 추가 부양가족 수(본인 제외) 이하여야 합니다.';
+    return problem(
+      Number.isInteger(d.family) && d.family >= 0 && d.family <= 20 ? 'children' : 'family',
+      '20세 이하 자녀 수는 추가 부양가족 수(본인 제외) 이하여야 합니다.',
+    );
   // [수정 12/01 고은] 최대 120 → 999 · 이유: DB(MILITARY_MONTHS NUMBER(3)) · 서버 검사(@Max 999) ·
   //   마이페이지(member-api.js)와 같게 맞춤 (계산에서 인정하는 최대 72개월은 계산 서버가 따로 처리)
   if (
@@ -138,30 +178,45 @@ export function validateTaxData(d) {
     (d.militaryMonths ?? 0) < 0 ||
     (d.militaryMonths ?? 0) > 999
   )
-    return '군 복무 개월 수는 0~999 사이의 정수로 입력해주세요.';
-  if (
-    [
-      d.salary,
-      d.paid,
-      d.credit,
-      d.debit,
-      d.cash,
-      d.rent,
-      d.nationalPension ?? 0,
-      d.healthEmploymentInsurance ?? 0,
-      d.housingSaving ?? 0,
-      d.pensionSaving ?? 0,
-      d.irp ?? 0,
-      ...(d.simulationSpend || []).map((r) => r.amount),
-    ].some((v) => !Number.isFinite(v) || v < 0)
-  )
-    return '금액은 0 이상으로 입력해주세요.';
+    return problem('militaryMonths', '군 복무 개월 수는 0~999 사이의 정수로 입력해주세요.');
+  // [수정 12/08 · TT-243] 금액 목록 → [칸 이름, 값] 목록 (어느 칸이 틀렸는지 알려 주려고 · 검사 기준은 그대로)
+  // credit · debit · cash 는 업로드 거래 합계라 칸이 없음 → 3단계(upload)로
+  const amounts = [
+    ['salary', d.salary],
+    ['paid', d.paid],
+    ['upload', d.credit],
+    ['upload', d.debit],
+    ['upload', d.cash],
+    ['rent', d.rent],
+    ['nationalPension', d.nationalPension ?? 0],
+    ['healthEmploymentInsurance', d.healthEmploymentInsurance ?? 0],
+    ['housingSaving', d.housingSaving ?? 0],
+    ['pensionSaving', d.pensionSaving ?? 0],
+    ['irp', d.irp ?? 0],
+    ...(d.simulationSpend || []).map((r) => ['simulationSpend', r.amount]),
+  ];
+  const badAmount = amounts.find(([, v]) => !Number.isFinite(v) || v < 0);
+  if (badAmount) return problem(badAmount[0], '금액은 0 이상으로 입력해주세요.');
   // [추가 12/03 고은] 상한 검사 → 해당 단계의 「다음 단계」에서 바로 막힘 (INC-18 · INC-19)
-  const limitError = amountLimitError(d);
-  if (limitError) return limitError;
+  const limit = amountLimitProblem(d);
+  if (limit) return limit;
   if (!['중소기업', '중견기업', '대기업', '확인 필요'].includes(d.companySize ?? '확인 필요'))
-    return '회사 규모를 선택해주세요.';
-  return '';
+    return problem('companySize', '회사 규모를 선택해주세요.');
+  return null;
+}
+/**
+ * [추가 12/08 · 이우진 · TT-243] 계산 버튼(마지막 단계)에서만 보는 검사 → { field, message } 또는 null
+ * 중소기업 감면 신청 여부는 서버 요청 직전(income-service incomeRequest)에서야 막혀 토스트만 떴음 → 폼에서 먼저
+ * (단계 이동 검사에는 넣지 않음: 6단계에 가기 전에는 「확인 필요」가 기본값이라)
+ */
+export function submitProblem(d) {
+  if (!['예', '아니요', '해당', '미해당'].includes(d.sme))
+    return {
+      field: 'sme',
+      message: '중소기업 취업자 감면 신청 여부(예/아니요)를 선택해주세요.',
+    };
+  if (!d.consent) return { field: 'consent', message: '예상 결과 안내를 확인하고 체크해 주세요.' };
+  return null;
 }
 export function settlementLabel(refund) {
   return refund > 0 ? '예상 환급액' : refund < 0 ? '예상 추가 납부액' : '환급 및 추가 납부 예상액';
